@@ -128,6 +128,7 @@ class MainActivity : ComponentActivity() {
                 owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { session.ui.collect { value = it } }
             }
             val screenStates = rememberSaveableStateHolder()
+            var searchOpen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
             GaleTheme(
                 dark = state.darkTheme,
                 theme = state.appTheme,
@@ -136,7 +137,15 @@ class MainActivity : ComponentActivity() {
             ) {
                 ThemedScreenContainer {
                     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                        if (!state.addSheetOpen) screenStates.SaveableStateProvider(if (state.screen == Screen.Files) "files:${state.openTorrentKey}" else state.screen.name) {
+                        if (searchOpen) {
+                        SearchScreen(
+                            onBack = { searchOpen = false },
+                            onSelectMagnet = { magnet ->
+                                searchOpen = false
+                                session.add(magnet)
+                            },
+                        )
+                    } else if (!state.addSheetOpen) screenStates.SaveableStateProvider(if (state.screen == Screen.Files) "files:${state.openTorrentKey}" else state.screen.name) {
                         when (state.screen) {
                             Screen.Prepare -> {
                                 val draft = state.prepare
@@ -153,7 +162,7 @@ class MainActivity : ComponentActivity() {
                                         onCancel = session::cancelPrepare,
                                     )
                                 } else {
-                                    LibraryLayer(state)
+                                    LibraryLayer(state, onSearch = { searchOpen = true })
                                 }
                             }
                             Screen.Settings -> SettingsScreen(
@@ -191,7 +200,7 @@ class MainActivity : ComponentActivity() {
                             )
                             Screen.Files -> {
                                 val entry = state.library.find { it.key == state.openTorrentKey }
-                                if (entry == null) LibraryLayer(state)
+                                if (entry == null) LibraryLayer(state, onSearch = { searchOpen = true })
                                 else TorrentFilesScreen(
                                     entry = entry,
                                     error = state.error,
@@ -204,7 +213,7 @@ class MainActivity : ComponentActivity() {
                                     onDelete = { session.requestDelete(entry) },
                                 )
                             }
-                            Screen.Library -> LibraryLayer(state)
+                            Screen.Library -> LibraryLayer(state, onSearch = { searchOpen = true })
                         }
                         }
                     if (state.addSheetOpen) {
@@ -290,12 +299,13 @@ class MainActivity : ComponentActivity() {
     }
 
     @androidx.compose.runtime.Composable
-    private fun LibraryLayer(state: UiState) {
+    private fun LibraryLayer(state: UiState, onSearch: () -> Unit = {}) {
         LibraryScreen(
             state = state,
             onAdd = session::openAddSheet,
             onOpenFile = ::pickTorrentFile,
             onSettings = session::openSettings,
+            onSearch = onSearch,
             onPause = session::pause,
             onResume = session::resume,
             onPlay = { entry, index -> session.play(entry, index) },

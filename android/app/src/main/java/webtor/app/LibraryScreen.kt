@@ -59,6 +59,7 @@ fun LibraryScreen(
     state: UiState,
     onAdd: () -> Unit,
     onSettings: () -> Unit,
+    onSearch: () -> Unit = {},
     onOpenFile: (() -> Unit)? = null,
     onPause: (DownloadEntry) -> Unit,
     onResume: (DownloadEntry) -> Unit,
@@ -181,6 +182,9 @@ fun LibraryScreen(
                         }
                     },
                     actions = {
+                        IconButton(onClick = onSearch) {
+                            Icon(Icons.Default.Search, contentDescription = "Search torrents")
+                        }
                         val layout = state.homeLayout
                         IconButton(
                             onClick = {
