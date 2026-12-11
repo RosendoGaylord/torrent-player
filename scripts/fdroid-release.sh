@@ -90,7 +90,6 @@ for b in blocks(open(ours).read()):
 block = re.sub(r"^  - versionName: .*$", f"  - versionName: {name}", block, flags=re.M)
 block = re.sub(r"^    versionCode: .*$", f"    versionCode: {code}", block, flags=re.M)
 block = re.sub(r"^    commit: .*$", f"    commit: {commit}", block, flags=re.M)
-text = re.sub(r"^Repo: .*$", "Repo: https://github.com/RosendoGaylord/torrent-player.git", text, flags=re.M)
 block = re.sub(r"^    ndk: .*$", f"    ndk: {ndk}", block, flags=re.M)
 # Same build steps as the last block (only version and commit differ) means
 # F-Droid's checkupdates adds this version by itself; otherwise open an MR.
@@ -99,6 +98,7 @@ def steps(b):
 same = steps(block) == steps(last.group(0))
 open(plan, "w").write("recipe: same\n" if same else "recipe: changed\n")
 text = text[:last.end()].rstrip("\n") + "\n\n" + block + "\n" + text[last.end():].lstrip("\n")
+text = re.sub(r"^Repo: .*$", "Repo: https://github.com/RosendoGaylord/torrent-player.git", text, flags=re.M)
 text = re.sub(r"^CurrentVersion: .*$", f"CurrentVersion: {name}", text, flags=re.M)
 text = re.sub(r"^CurrentVersionCode: .*$", f"CurrentVersionCode: {code}", text, flags=re.M)
 open(path, "w").write(text)
