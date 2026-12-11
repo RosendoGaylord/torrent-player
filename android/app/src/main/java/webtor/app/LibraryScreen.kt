@@ -234,7 +234,7 @@ fun LibraryScreen(
             }
         },
         floatingActionButton = {
-            if (!inSelectionMode) {
+            if (!inSelectionMode && activeTab == 1) {
                 ExtendedFloatingActionButton(
                     onClick = onAdd,
                     icon = { Icon(Icons.Default.Add, contentDescription = null) },

@@ -3,6 +3,7 @@ package webtor.app
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.util.LruCache
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -38,6 +40,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -53,6 +58,8 @@ private val CardDark = Color(0xFF161024)
 private val HealthGreen = Color(0xFF22C55E)
 private val HealthYellow = Color(0xFFEAB308)
 private val HealthRed = Color(0xFFEF4444)
+
+private val posterCache = object : LruCache<String, Bitmap>(120) {}
 
 private enum class SearchSource(val label: String) {
     EMBERGLOW("All Sites"),
@@ -72,9 +79,14 @@ private enum class SearchSort(val label: String) {
     SIZE("Smallest Size"),
 }
 
-private data class TrendingMovie(
+private data class DiscoverItem(
     val title: String,
     val posterUrl: String,
+)
+
+private data class DiscoverSection(
+    val title: String,
+    val items: List<DiscoverItem>,
 )
 
 data class TorrentSearchResult(
@@ -97,6 +109,14 @@ data class TorrentSearchResult(
         ).joinToString("") { "&tr=${URLEncoder.encode(it, "UTF-8")}" }
         return "magnet:?xt=urn:btih:$infoHash&dn=$encodedName$trackers"
     }
+}
+
+private fun cleanSearchTitle(raw: String): String {
+    return raw
+        .replace(Regex("\\s*[(\\[].*?[)\\]]"), "")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+        .ifEmpty { raw.trim() }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -145,7 +165,12 @@ fun SearchTabContent(
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var searchedOnce by rememberSaveable { mutableStateOf(false) }
-    var trending by remember { mutableStateOf<List<TrendingMovie>>(emptyList()) }
+
+    var tmdbKey by remember { mutableStateOf(prefs.getString("tmdb_key", "")?.trim() ?: "") }
+    var showTmdbDialog by remember { mutableStateOf(false) }
+    var sections by remember { mutableStateOf<List<DiscoverSection>>(emptyList()) }
+    var loadingDiscover by remember { mutableStateOf(true) }
+
     var recentSearches by remember {
         mutableStateOf(
             prefs.getString("recent", "")
@@ -173,12 +198,14 @@ fun SearchTabContent(
         }
     }
 
-    LaunchedEffect(Unit) {
-        try {
-            trending = fetchTrendingMovies()
+    LaunchedEffect(tmdbKey) {
+        loadingDiscover = true
+        sections = try {
+            loadDiscoverSections(tmdbKey)
         } catch (_: Exception) {
-            // Silently skip if offline
+            emptyList()
         }
+        loadingDiscover = false
     }
 
     fun saveRecent(term: String) {
@@ -216,11 +243,7 @@ fun SearchTabContent(
             .padding(horizontal = 16.dp),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            if (!searchedOnce && !loading) {
-                Spacer(Modifier.weight(0.16f))
-            } else {
-                Spacer(Modifier.height(10.dp))
-            }
+            Spacer(Modifier.height(10.dp))
 
             OutlinedTextField(
                 value = query,
@@ -258,70 +281,110 @@ fun SearchTabContent(
             )
 
             if (!searchedOnce && !loading) {
-                Spacer(Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically,
+                Spacer(Modifier.height(8.dp))
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    contentPadding = PaddingValues(bottom = 28.dp),
                 ) {
-                    FilterChip(
-                        selected = streamMode,
-                        onClick = { onToggleStreamMode(!streamMode) },
-                        leadingIcon = if (streamMode) {
-                            { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
-                        } else null,
-                        label = {
-                            Text(
-                                if (streamMode) "Stream Mode: Auto-Clean ON" else "Stream Mode: Auto-Clean OFF",
-                                style = MaterialTheme.typography.labelSmall,
+                    item {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            FilterChip(
+                                selected = tmdbKey.isNotBlank(),
+                                onClick = { showTmdbDialog = true },
+                                leadingIcon = {
+                                    Icon(
+                                        if (tmdbKey.isNotBlank()) Icons.Default.Check else Icons.Default.Settings,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(15.dp),
+                                    )
+                                },
+                                label = {
+                                    Text(
+                                        if (tmdbKey.isNotBlank()) "TMDB Active" else "Add TMDB Key",
+                                        style = MaterialTheme.typography.labelSmall,
+                                    )
+                                },
                             )
-                        },
-                    )
-                }
-
-                if (recentSearches.isNotEmpty()) {
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        text = "Recent Searches :",
-                        color = AccentPurple.copy(alpha = 0.85f),
-                        style = MaterialTheme.typography.labelLarge.copy(fontStyle = FontStyle.Italic),
-                        modifier = Modifier.padding(start = 6.dp),
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(recentSearches) { item ->
-                            AssistChip(
-                                onClick = { runSearch(searchTerm = item) },
-                                label = { Text(item, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            )
-                        }
-                    }
-                }
-
-                if (trending.isNotEmpty()) {
-                    Spacer(Modifier.height(16.dp))
-                    Text(
-                        text = "Trending Movies",
-                        color = Color(0xFFD8CCFA),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(start = 4.dp),
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        items(trending, key = { it.title }) { movie ->
-                            MoviePosterTile(
-                                movie = movie,
-                                onClick = { runSearch(searchTerm = movie.title) },
+                            FilterChip(
+                                selected = streamMode,
+                                onClick = { onToggleStreamMode(!streamMode) },
+                                leadingIcon = if (streamMode) {
+                                    { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(15.dp)) }
+                                } else null,
+                                label = {
+                                    Text(
+                                        if (streamMode) "Auto-Clean ON" else "Auto-Clean OFF",
+                                        style = MaterialTheme.typography.labelSmall,
+                                    )
+                                },
                             )
                         }
                     }
+
+                    if (recentSearches.isNotEmpty()) {
+                        item {
+                            Column {
+                                Text(
+                                    text = "Recent Searches :",
+                                    color = AccentPurple.copy(alpha = 0.85f),
+                                    style = MaterialTheme.typography.labelLarge.copy(fontStyle = FontStyle.Italic),
+                                    modifier = Modifier.padding(start = 4.dp),
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    items(recentSearches) { item ->
+                                        AssistChip(
+                                            onClick = { runSearch(searchTerm = item) },
+                                            label = { Text(item, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (loadingDiscover && sections.isEmpty()) {
+                        item {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 32.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                CircularProgressIndicator(color = AccentPurple)
+                            }
+                        }
+                    } else {
+                        items(sections, key = { it.title }) { section ->
+                            Column {
+                                Text(
+                                    text = section.title,
+                                    color = Color(0xFFD8CCFA),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(start = 4.dp),
+                                )
+                                Spacer(Modifier.height(8.dp))
+                                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    items(section.items, key = { "${section.title}_${it.title}_${it.posterUrl}" }) { movie ->
+                                        MoviePosterTile(
+                                            movie = movie,
+                                            onClick = { runSearch(searchTerm = cleanSearchTitle(movie.title)) },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
-                Spacer(Modifier.weight(0.50f))
             } else {
                 Spacer(Modifier.height(8.dp))
 
-                // Source + Sort row
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(SearchSource.entries) { item ->
                         FilterChip(
@@ -347,7 +410,6 @@ fun SearchTabContent(
 
                 Spacer(Modifier.height(4.dp))
 
-                // Quality & Language quick filter row
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(QualityFilter.entries) { qf ->
                         FilterChip(
@@ -383,7 +445,7 @@ fun SearchTabContent(
                     else -> {
                         LazyColumn(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
-                            contentPadding = PaddingValues(bottom = 88.dp),
+                            contentPadding = PaddingValues(bottom = 28.dp),
                         ) {
                             items(displayedResults, key = { it.infoHash.lowercase() }) { item ->
                                 val healthColor = when {
@@ -445,19 +507,78 @@ fun SearchTabContent(
             }
         }
     }
+
+    if (showTmdbDialog) {
+        var draftKey by remember(tmdbKey) { mutableStateOf(tmdbKey) }
+        AlertDialog(
+            onDismissRequest = { showTmdbDialog = false },
+            title = { Text("TMDB API Key") },
+            text = {
+                Column {
+                    Text(
+                        "Paste your free TMDB API Key or Read Access Token to unlock Bollywood, South Indian, Web Series & full genre rows.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = draftKey,
+                        onValueChange = { draftKey = it },
+                        singleLine = true,
+                        placeholder = { Text("API Key or eyJ... token") },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val cleaned = draftKey.trim()
+                        tmdbKey = cleaned
+                        prefs.edit().putString("tmdb_key", cleaned).apply()
+                        showTmdbDialog = false
+                    },
+                ) {
+                    Text("Save")
+                }
+            },
+            dismissButton = {
+                Row {
+                    if (tmdbKey.isNotBlank()) {
+                        TextButton(
+                            onClick = {
+                                tmdbKey = ""
+                                prefs.edit().remove("tmdb_key").apply()
+                                showTmdbDialog = false
+                            },
+                        ) {
+                            Text("Clear")
+                        }
+                    }
+                    TextButton(onClick = { showTmdbDialog = false }) {
+                        Text("Cancel")
+                    }
+                }
+            },
+        )
+    }
 }
 
 @Composable
 private fun MoviePosterTile(
-    movie: TrendingMovie,
+    movie: DiscoverItem,
     onClick: () -> Unit,
 ) {
-    val bitmap by produceState<Bitmap?>(initialValue = null, movie.posterUrl) {
-        value = withContext(Dispatchers.IO) {
-            try {
-                URL(movie.posterUrl).openStream().use { BitmapFactory.decodeStream(it) }
-            } catch (_: Exception) {
-                null
+    val bitmap by produceState<Bitmap?>(initialValue = posterCache.get(movie.posterUrl), movie.posterUrl) {
+        if (value == null) {
+            value = withContext(Dispatchers.IO) {
+                try {
+                    val bmp = URL(movie.posterUrl).openStream().use { BitmapFactory.decodeStream(it) }
+                    if (bmp != null) posterCache.put(movie.posterUrl, bmp)
+                    bmp
+                } catch (_: Exception) {
+                    null
+                }
             }
         }
     }
@@ -500,8 +621,106 @@ private fun MoviePosterTile(
     }
 }
 
-private suspend fun fetchTrendingMovies(): List<TrendingMovie> = withContext(Dispatchers.IO) {
-    val conn = (URL("https://itunes.apple.com/in/rss/topmovies/limit=15/json").openConnection() as HttpURLConnection).apply {
+private suspend fun loadDiscoverSections(tmdbKey: String): List<DiscoverSection> = coroutineScope {
+    if (tmdbKey.isNotBlank()) {
+        val tmdbTasks = listOf(
+            "Trending Movies" to async { fetchTmdb("/trending/movie/week", tmdbKey) },
+            "Bollywood" to async { fetchTmdb("/discover/movie?with_original_language=hi&sort_by=popularity.desc", tmdbKey) },
+            "South Indian" to async { fetchTmdb("/discover/movie?with_original_language=ta|te|ml&sort_by=popularity.desc", tmdbKey) },
+            "Hollywood" to async { fetchTmdb("/discover/movie?with_original_language=en&sort_by=popularity.desc", tmdbKey) },
+            "Web Series & TV" to async { fetchTmdb("/trending/tv/week", tmdbKey) },
+            "Anime" to async { fetchJikanAnime() },
+            "Animation" to async { fetchTmdb("/discover/movie?with_genres=16&sort_by=popularity.desc", tmdbKey) },
+            "Sci-Fi" to async { fetchTmdb("/discover/movie?with_genres=878&sort_by=popularity.desc", tmdbKey) },
+            "Action" to async { fetchTmdb("/discover/movie?with_genres=28&sort_by=popularity.desc", tmdbKey) },
+        )
+        val built = tmdbTasks.mapNotNull { (title, deferred) ->
+            val list = runCatching { deferred.await() }.getOrDefault(emptyList())
+            if (list.isNotEmpty()) DiscoverSection(title, list) else null
+        }
+        if (built.size >= 2) return@coroutineScope built
+    }
+
+    val fallbackTasks = listOf(
+        "Trending Movies" to async { fetchItunesRss("https://itunes.apple.com/in/rss/topmovies/limit=15/json") },
+        "Hollywood" to async { fetchItunesRss("https://itunes.apple.com/us/rss/topmovies/limit=15/json") },
+        "Anime" to async { fetchJikanAnime() },
+        "Animation" to async { fetchItunesRss("https://itunes.apple.com/us/rss/topmovies/limit=15/genre=4402/json") },
+        "Sci-Fi" to async { fetchItunesRss("https://itunes.apple.com/us/rss/topmovies/limit=15/genre=4413/json") },
+        "Action" to async { fetchItunesRss("https://itunes.apple.com/us/rss/topmovies/limit=15/genre=4401/json") },
+    )
+    fallbackTasks.mapNotNull { (title, deferred) ->
+        val list = runCatching { deferred.await() }.getOrDefault(emptyList())
+        if (list.isNotEmpty()) DiscoverSection(title, list) else null
+    }
+}
+
+private suspend fun fetchTmdb(path: String, keyOrToken: String): List<DiscoverItem> = withContext(Dispatchers.IO) {
+    val isBearer = keyOrToken.startsWith("eyJ")
+    val urlStr = if (isBearer) {
+        "https://api.themoviedb.org/3$path"
+    } else {
+        val sep = if (path.contains("?")) "&" else "?"
+        "https://api.themoviedb.org/3$path${sep}api_key=${URLEncoder.encode(keyOrToken, "UTF-8")}"
+    }
+    val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+        connectTimeout = 10_000
+        readTimeout = 10_000
+        setRequestProperty("User-Agent", "TorrentPlayer/1.0")
+        setRequestProperty("Accept", "application/json")
+        if (isBearer) {
+            setRequestProperty("Authorization", "Bearer $keyOrToken")
+        }
+    }
+    try {
+        if (conn.responseCode !in 200..299) return@withContext emptyList()
+        val body = conn.inputStream.bufferedReader().use { it.readText() }
+        val arr = JSONObject(body).optJSONArray("results") ?: return@withContext emptyList()
+        buildList {
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                val title = obj.optString("title", "").ifBlank { obj.optString("name", "") }.trim()
+                val posterPath = if (obj.isNull("poster_path")) "" else obj.optString("poster_path", "")
+                if (title.isNotEmpty() && posterPath.startsWith("/")) {
+                    add(DiscoverItem(title = title, posterUrl = "https://image.tmdb.org/t/p/w342$posterPath"))
+                }
+            }
+        }.take(16)
+    } finally {
+        conn.disconnect()
+    }
+}
+
+private suspend fun fetchJikanAnime(): List<DiscoverItem> = withContext(Dispatchers.IO) {
+    val conn = (URL("https://api.jikan.moe/v4/top/anime?limit=15").openConnection() as HttpURLConnection).apply {
+        connectTimeout = 10_000
+        readTimeout = 10_000
+        setRequestProperty("User-Agent", "TorrentPlayer/1.0")
+    }
+    try {
+        if (conn.responseCode !in 200..299) return@withContext emptyList()
+        val body = conn.inputStream.bufferedReader().use { it.readText() }
+        val arr = JSONObject(body).optJSONArray("data") ?: return@withContext emptyList()
+        buildList {
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                val title = obj.optString("title_english", "").takeIf { it.isNotBlank() && it != "null" }
+                    ?: obj.optString("title", "")
+                val poster = obj.optJSONObject("images")
+                    ?.optJSONObject("jpg")
+                    ?.optString("image_url", "") ?: ""
+                if (title.isNotBlank() && poster.startsWith("http")) {
+                    add(DiscoverItem(title = title.trim(), posterUrl = poster))
+                }
+            }
+        }
+    } finally {
+        conn.disconnect()
+    }
+}
+
+private suspend fun fetchItunesRss(url: String): List<DiscoverItem> = withContext(Dispatchers.IO) {
+    val conn = (URL(url).openConnection() as HttpURLConnection).apply {
         connectTimeout = 10_000
         readTimeout = 10_000
         setRequestProperty("User-Agent", "TorrentPlayer/1.0")
@@ -521,7 +740,7 @@ private suspend fun fetchTrendingMovies(): List<TrendingMovie> = withContext(Dis
                     ""
                 }
                 if (title.isNotEmpty() && poster.startsWith("http")) {
-                    add(TrendingMovie(title = title, posterUrl = poster))
+                    add(DiscoverItem(title = title, posterUrl = poster))
                 }
             }
         }
