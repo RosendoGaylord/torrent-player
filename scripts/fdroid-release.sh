@@ -46,7 +46,7 @@ SDK="${ANDROID_HOME:-$HOME/Android/Sdk}"
 APKSIGNER="$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)/apksigner"
 OUT="$ROOT/artifacts/torrent-player-$NAME.apk"
 
-git ls-remote https://github.com/karmugilen/torrent-player.git | grep -q "^$COMMIT" ||
+git ls-remote https://github.com/RosendoGaylord/torrent-player.git | grep -q "^$COMMIT" ||
     git -C "$ROOT" branch -r --contains "$COMMIT" | grep -q origin/ ||
     { echo "Push $COMMIT to GitHub first" >&2; exit 1; }
 
@@ -90,6 +90,7 @@ for b in blocks(open(ours).read()):
 block = re.sub(r"^  - versionName: .*$", f"  - versionName: {name}", block, flags=re.M)
 block = re.sub(r"^    versionCode: .*$", f"    versionCode: {code}", block, flags=re.M)
 block = re.sub(r"^    commit: .*$", f"    commit: {commit}", block, flags=re.M)
+text = re.sub(r"^Repo: .*$", "Repo: https://github.com/RosendoGaylord/torrent-player.git", text, flags=re.M)
 block = re.sub(r"^    ndk: .*$", f"    ndk: {ndk}", block, flags=re.M)
 # Same build steps as the last block (only version and commit differ) means
 # F-Droid's checkupdates adds this version by itself; otherwise open an MR.

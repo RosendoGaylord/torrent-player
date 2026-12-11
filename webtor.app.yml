@@ -10,7 +10,7 @@ Changelog: https://github.com/karmugilen/torrent-player/releases
 AutoName: Torrent Player
 
 RepoType: git
-Repo: https://github.com/karmugilen/torrent-player.git
+Repo: https://github.com/RosendoGaylord/torrent-player.git
 Binaries: 
   https://github.com/karmugilen/torrent-player/releases/download/v%v/torrent-player-%v.apk
 
