@@ -60,6 +60,7 @@ fun LibraryScreen(
     onAdd: () -> Unit,
     onSettings: () -> Unit,
     onSearch: () -> Unit = {},
+    onSelectMagnet: (String) -> Unit = {},
     onOpenFile: (() -> Unit)? = null,
     onPause: (DownloadEntry) -> Unit,
     onResume: (DownloadEntry) -> Unit,
@@ -74,6 +75,10 @@ fun LibraryScreen(
     onHomeLayout: (HomeLayout) -> Unit = {},
 ) {
     val snackbar = remember { SnackbarHostState() }
+    val streamCtx = LocalContext.current
+    val streamPrefs = remember { streamCtx.getSharedPreferences("torrent_search_prefs", android.content.Context.MODE_PRIVATE) }
+    var streamMode by remember { mutableStateOf(streamPrefs.getBoolean("stream_mode", false)) }
+    var activeTab by rememberSaveable { mutableStateOf(0) }
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(LibraryFilter.ALL) }
     var sort by rememberSaveable { mutableStateOf(LibrarySort.RECENT) }
@@ -171,20 +176,28 @@ fun LibraryScreen(
                                 modifier = Modifier.size(24.dp).scale(1.7f),
                             )
                             Spacer(Modifier.width(8.dp))
-                            Text(
-                                "Torrent Player",
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 19.sp,
-                                    letterSpacing = (-0.6).sp,
-                                ),
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    "Torrent ",
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 19.sp,
+                                        letterSpacing = (-0.6).sp,
+                                    ),
+                                )
+                                Text(
+                                    "Player",
+                                    color = Color(0xFF8B5CF6),
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 19.sp,
+                                        letterSpacing = (-0.6).sp,
+                                    ),
+                                )
+                            }
                         }
                     },
                     actions = {
-                        IconButton(onClick = onSearch) {
-                            Icon(Icons.Default.Search, contentDescription = "Search torrents")
-                        }
                         val layout = state.homeLayout
                         IconButton(
                             onClick = {
@@ -231,18 +244,68 @@ fun LibraryScreen(
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                         )
                     },
-                    containerColor = colors.primaryContainer,
-                    contentColor = colors.onPrimaryContainer,
+                    containerColor = Color(0xFF7C4DFF),
+                    contentColor = Color.White,
                 )
             }
         },
     ) { padding ->
-        val smallLayout = state.homeLayout == HomeLayout.Small
-        LazyColumn(
-            state = listState,
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
+        ) {
+            if (!inSelectionMode) {
+                TabRow(
+                    selectedTabIndex = activeTab,
+                    containerColor = Color(0xFF0D0816),
+                    contentColor = Color(0xFF8B5CF6),
+                ) {
+                    Tab(
+                        selected = activeTab == 0,
+                        onClick = { activeTab = 0 },
+                        text = {
+                            Text(
+                                "Search",
+                                fontWeight = if (activeTab == 0) FontWeight.Bold else FontWeight.Medium,
+                                color = if (activeTab == 0) Color(0xFF8B5CF6) else Color(0xFF9E94B8),
+                            )
+                        },
+                    )
+                    Tab(
+                        selected = activeTab == 1,
+                        onClick = { activeTab = 1 },
+                        text = {
+                            Text(
+                                "Library",
+                                fontWeight = if (activeTab == 1) FontWeight.Bold else FontWeight.Medium,
+                                color = if (activeTab == 1) Color(0xFF8B5CF6) else Color(0xFF9E94B8),
+                            )
+                        },
+                    )
+                }
+            }
+            if (activeTab == 0 && !inSelectionMode) {
+                SearchTabContent(
+                    streamMode = streamMode,
+                    onToggleStreamMode = { enabled ->
+                        streamMode = enabled
+                        streamPrefs.edit().putBoolean("stream_mode", enabled).apply()
+                    },
+                    onSelectMagnet = { magnet ->
+                        if (streamMode && state.library.isNotEmpty()) {
+                            onDeleteBatch?.invoke(state.library.map { it.key }.toSet(), true)
+                        }
+                        activeTab = 1
+                        onSelectMagnet(magnet)
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+        val smallLayout = state.homeLayout == HomeLayout.Small
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 start = if (smallLayout) 12.dp else 16.dp,
                 end = if (smallLayout) 12.dp else 16.dp,
@@ -449,6 +512,8 @@ fun LibraryScreen(
                     onDelete = { onDelete(entry) },
                     onRetry = { onRetry(entry) },
                 )
+            }
+        }
             }
         }
     }
