@@ -43,6 +43,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -170,6 +172,8 @@ fun SearchTabContent(
     var showTmdbDialog by remember { mutableStateOf(false) }
     var sections by remember { mutableStateOf<List<DiscoverSection>>(emptyList()) }
     var loadingDiscover by remember { mutableStateOf(true) }
+    var discoverError by remember { mutableStateOf<String?>(null) }
+    var discoverReload by remember { mutableStateOf(0) }
 
     var recentSearches by remember {
         mutableStateOf(
@@ -198,14 +202,22 @@ fun SearchTabContent(
         }
     }
 
-    LaunchedEffect(tmdbKey) {
+    LaunchedEffect(tmdbKey, discoverReload) {
         loadingDiscover = true
-        sections = try {
-            loadDiscoverSections(tmdbKey)
-        } catch (_: Exception) {
-            emptyList()
+        discoverError = null
+        sections = emptyList()
+        try {
+            val loaded = loadDiscoverSectionsProgressive(tmdbKey) { updated ->
+                sections = updated
+            }
+            if (loaded.isEmpty()) {
+                discoverError = "Could not load catalog. Check connection or TMDB key."
+            }
+        } catch (e: Exception) {
+            discoverError = e.message ?: "Failed to load catalog."
+        } finally {
+            loadingDiscover = false
         }
-        loadingDiscover = false
     }
 
     fun saveRecent(term: String) {
@@ -357,6 +369,25 @@ fun SearchTabContent(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 CircularProgressIndicator(color = AccentPurple)
+                            }
+                        }
+                    } else if (sections.isEmpty() && discoverError != null) {
+                        item {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Text(
+                                    text = discoverError!!,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                                Spacer(Modifier.height(10.dp))
+                                OutlinedButton(onClick = { discoverReload++ }) {
+                                    Text("Retry")
+                                }
                             }
                         }
                     } else {
@@ -621,38 +652,58 @@ private fun MoviePosterTile(
     }
 }
 
-private suspend fun loadDiscoverSections(tmdbKey: String): List<DiscoverSection> = coroutineScope {
-    if (tmdbKey.isNotBlank()) {
-        val tmdbTasks = listOf(
-            "Trending Movies" to async { fetchTmdb("/trending/movie/week", tmdbKey) },
-            "Bollywood" to async { fetchTmdb("/discover/movie?with_original_language=hi&sort_by=popularity.desc", tmdbKey) },
-            "South Indian" to async { fetchTmdb("/discover/movie?with_original_language=ta|te|ml&sort_by=popularity.desc", tmdbKey) },
-            "Hollywood" to async { fetchTmdb("/discover/movie?with_original_language=en&sort_by=popularity.desc", tmdbKey) },
-            "Web Series & TV" to async { fetchTmdb("/trending/tv/week", tmdbKey) },
-            "Anime" to async { fetchJikanAnime() },
-            "Animation" to async { fetchTmdb("/discover/movie?with_genres=16&sort_by=popularity.desc", tmdbKey) },
-            "Sci-Fi" to async { fetchTmdb("/discover/movie?with_genres=878&sort_by=popularity.desc", tmdbKey) },
-            "Action" to async { fetchTmdb("/discover/movie?with_genres=28&sort_by=popularity.desc", tmdbKey) },
-        )
-        val built = tmdbTasks.mapNotNull { (title, deferred) ->
-            val list = runCatching { deferred.await() }.getOrDefault(emptyList())
-            if (list.isNotEmpty()) DiscoverSection(title, list) else null
+private suspend fun loadDiscoverSectionsProgressive(
+    tmdbKey: String,
+    onUpdate: (List<DiscoverSection>) -> Unit,
+): List<DiscoverSection> = supervisorScope {
+    val resultMap = LinkedHashMap<String, DiscoverSection>()
+
+    suspend fun runTasks(tasks: List<Pair<String, suspend () -> List<DiscoverItem>>>): List<DiscoverSection> {
+        val orderedTitles = tasks.map { it.first }
+        val jobs = tasks.map { (title, fetcher) ->
+            async {
+                val items = withTimeoutOrNull(8_000L) {
+                    runCatching { fetcher() }.getOrDefault(emptyList())
+                } ?: emptyList()
+                if (items.isNotEmpty()) {
+                    synchronized(resultMap) {
+                        resultMap[title] = DiscoverSection(title, items)
+                        val snapshot = orderedTitles.mapNotNull { resultMap[it] }
+                        onUpdate(snapshot)
+                    }
+                }
+            }
         }
-        if (built.size >= 2) return@coroutineScope built
+        jobs.awaitAll()
+        return orderedTitles.mapNotNull { resultMap[it] }
     }
 
-    val fallbackTasks = listOf(
-        "Trending Movies" to async { fetchItunesRss("https://itunes.apple.com/in/rss/topmovies/limit=15/json") },
-        "Hollywood" to async { fetchItunesRss("https://itunes.apple.com/us/rss/topmovies/limit=15/json") },
-        "Anime" to async { fetchJikanAnime() },
-        "Animation" to async { fetchItunesRss("https://itunes.apple.com/us/rss/topmovies/limit=15/genre=4402/json") },
-        "Sci-Fi" to async { fetchItunesRss("https://itunes.apple.com/us/rss/topmovies/limit=15/genre=4413/json") },
-        "Action" to async { fetchItunesRss("https://itunes.apple.com/us/rss/topmovies/limit=15/genre=4401/json") },
-    )
-    fallbackTasks.mapNotNull { (title, deferred) ->
-        val list = runCatching { deferred.await() }.getOrDefault(emptyList())
-        if (list.isNotEmpty()) DiscoverSection(title, list) else null
+    if (tmdbKey.isNotBlank()) {
+        val tmdbTasks: List<Pair<String, suspend () -> List<DiscoverItem>>> = listOf(
+            "Trending Movies" to { fetchTmdb("/trending/movie/week", tmdbKey) },
+            "Bollywood" to { fetchTmdb("/discover/movie?with_original_language=hi&sort_by=popularity.desc", tmdbKey) },
+            "South Indian" to { fetchTmdb("/discover/movie?with_original_language=ta%7Cte%7Cml&sort_by=popularity.desc", tmdbKey) },
+            "Hollywood" to { fetchTmdb("/discover/movie?with_original_language=en&sort_by=popularity.desc", tmdbKey) },
+            "Web Series & TV" to { fetchTmdb("/trending/tv/week", tmdbKey) },
+            "Anime" to { fetchJikanAnime() },
+            "Animation" to { fetchTmdb("/discover/movie?with_genres=16&sort_by=popularity.desc", tmdbKey) },
+            "Sci-Fi" to { fetchTmdb("/discover/movie?with_genres=878&sort_by=popularity.desc", tmdbKey) },
+            "Action" to { fetchTmdb("/discover/movie?with_genres=28&sort_by=popularity.desc", tmdbKey) },
+        )
+        val built = runTasks(tmdbTasks)
+        if (built.isNotEmpty()) return@supervisorScope built
     }
+
+    resultMap.clear()
+    val fallbackTasks: List<Pair<String, suspend () -> List<DiscoverItem>>> = listOf(
+        "Trending Movies" to { fetchItunesRss("https://itunes.apple.com/in/rss/topmovies/limit=15/json") },
+        "Hollywood" to { fetchItunesRss("https://itunes.apple.com/us/rss/topmovies/limit=15/json") },
+        "Anime" to { fetchJikanAnime() },
+        "Animation" to { fetchItunesRss("https://itunes.apple.com/us/rss/topmovies/limit=15/genre=4402/json") },
+        "Sci-Fi" to { fetchItunesRss("https://itunes.apple.com/us/rss/topmovies/limit=15/genre=4413/json") },
+        "Action" to { fetchItunesRss("https://itunes.apple.com/us/rss/topmovies/limit=15/genre=4401/json") },
+    )
+    runTasks(fallbackTasks)
 }
 
 private suspend fun fetchTmdb(path: String, keyOrToken: String): List<DiscoverItem> = withContext(Dispatchers.IO) {
