@@ -306,6 +306,7 @@ class MainActivity : ComponentActivity() {
             onOpenFile = ::pickTorrentFile,
             onSettings = session::openSettings,
             onSearch = onSearch,
+            onSelectMagnet = session::add,
             onPause = session::pause,
             onResume = session::resume,
             onPlay = { entry, index -> session.play(entry, index) },
