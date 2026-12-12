@@ -256,12 +256,6 @@ fun LibraryScreen(
                                 )
                             }
                         }
-                        IconButton(onClick = onSettings) {
-                            Icon(
-                                Icons.Default.Settings,
-                                contentDescription = "Settings",
-                            )
-                        }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent,
@@ -273,7 +267,7 @@ fun LibraryScreen(
             }
         },
         floatingActionButton = {
-            if (!inSelectionMode && activeTab == 1) {
+            if (!inSelectionMode && activeTab == 1 && state.library.isNotEmpty()) {
                 ExtendedFloatingActionButton(
                     modifier = Modifier.padding(bottom = 78.dp),
                     onClick = onAdd,

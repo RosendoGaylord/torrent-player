@@ -35,6 +35,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -75,7 +76,10 @@ private val HealthGreen = Color(0xFF22C55E)
 private val HealthYellow = Color(0xFFEAB308)
 private val HealthRed = Color(0xFFEF4444)
 
-private val posterCache = object : LruCache<String, Bitmap>(120) {}
+// Bound decoded poster memory rather than the number of images.
+private val posterCache = object : LruCache<String, Bitmap>(16 * 1024 * 1024) {
+    override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount
+}
 
 private enum class SearchSource(val label: String) {
     EMBERGLOW("All Sites"),
@@ -483,6 +487,35 @@ fun SearchTabContent(
                         }
                     }
 
+                    val featured = sections.firstOrNull {
+                        it.title == "Trending Movies" && it.items.isNotEmpty()
+                    }
+                    if (featured != null) {
+                        item(key = "featured_movies") {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    "Featured movies",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.padding(start = 4.dp),
+                                )
+                                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    items(
+                                        featured.items.distinctBy { it.posterUrl }.take(8),
+                                        key = { it.posterUrl },
+                                    ) { movie ->
+                                        MoviePosterTile(
+                                            movie = movie,
+                                            onClick = { runSearch(searchTerm = cleanSearchTitle(movie.title)) },
+                                            featured = true,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     if (loadingDiscover && sections.isEmpty()) {
                         item {
                             Box(
@@ -862,15 +895,26 @@ fun SearchTabContent(
 private fun MoviePosterTile(
     movie: DiscoverItem,
     onClick: () -> Unit,
+    featured: Boolean = false,
 ) {
     val bitmap by produceState<Bitmap?>(initialValue = posterCache.get(movie.posterUrl), movie.posterUrl) {
+        value = posterCache.get(movie.posterUrl)
         if (value == null) {
             value = withContext(Dispatchers.IO) {
                 try {
-                    val bmp = URL(movie.posterUrl).openStream().use { BitmapFactory.decodeStream(it) }
-                    if (bmp != null) posterCache.put(movie.posterUrl, bmp)
-                    bmp
-                } catch (_: Exception) {
+                    val connection = URL(movie.posterUrl).openConnection() as HttpURLConnection
+                    try {
+                        connection.connectTimeout = 5000
+                        connection.readTimeout = 8000
+                        val bmp = connection.inputStream.use { BitmapFactory.decodeStream(it) }
+                        if (bmp != null) posterCache.put(movie.posterUrl, bmp)
+                        bmp
+                    } finally {
+                        connection.disconnect()
+                    }
+                } catch (_: java.io.IOException) {
+                    null
+                } catch (_: IllegalArgumentException) {
                     null
                 }
             }
@@ -889,11 +933,18 @@ private fun MoviePosterTile(
         ),
         label = "posterScale",
     )
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(if (featured) 18.dp else 12.dp)
+    val posterWidth = if (featured) 146.dp else 92.dp
+    val posterHeight = if (featured) 210.dp else 132.dp
+    val imageAlpha by animateFloatAsState(
+        targetValue = if (bitmap != null) 1f else 0f,
+        animationSpec = tween(durationMillis = if (reduced) 0 else 240),
+        label = "posterFade",
+    )
 
     Column(
         modifier = Modifier
-            .width(92.dp)
+            .width(posterWidth)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -906,7 +957,7 @@ private fun MoviePosterTile(
     ) {
         Box(
             modifier = Modifier
-                .size(width = 92.dp, height = 132.dp)
+                .size(width = posterWidth, height = posterHeight)
                 .clip(shape)
                 .background(
                     if (dark) Color(0xFF251B39)
@@ -924,12 +975,14 @@ private fun MoviePosterTile(
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            if (bitmap != null) {
+            val loadedPoster = bitmap
+            if (loadedPoster != null) {
                 Image(
-                    bitmap = bitmap!!.asImageBitmap(),
+                    bitmap = loadedPoster.asImageBitmap(),
                     contentDescription = movie.title,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
+                    alpha = imageAlpha,
                 )
             } else {
                 Icon(
@@ -942,7 +995,7 @@ private fun MoviePosterTile(
         Spacer(Modifier.height(5.dp))
         Text(
             text = movie.title,
-            style = MaterialTheme.typography.labelSmall,
+            style = if (featured) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,

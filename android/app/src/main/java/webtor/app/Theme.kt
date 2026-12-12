@@ -509,7 +509,7 @@ fun pieceColors(theme: AppTheme, dark: Boolean, dynamicColors: Boolean): PieceCo
 val LocalPieceColors = compositionLocalOf { DefaultPieceColors }
 
 
-/** Opaque Material surfaces are shared by the system and optional colour palettes. */
+/** Shared card surfaces, with a clipped reflection in Liquid Glass mode. */
 @Composable
 fun ThemedCard(
     modifier: Modifier = Modifier,
@@ -562,7 +562,33 @@ fun ThemedCard(
         tonalElevation = tonalElevation,
         border = glassBorder,
     ) {
-        Box(content = content)
+        Box(
+            modifier = if (liquidGlass && !reduced) {
+                Modifier.drawBehind {
+                    if (size.width > 0f && size.height > 0f) {
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                0f to Color.White.copy(alpha = if (isDark) 0.15f else 0.65f),
+                                0.30f to Color.Transparent,
+                                0.75f to Color.Transparent,
+                                1f to Color(0xFF7C3AED).copy(alpha = if (isDark) 0.10f else 0.06f),
+                            ),
+                        )
+                        drawRect(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    Color(0xFF93C5FD).copy(alpha = if (isDark) 0.13f else 0.22f),
+                                    Color.Transparent,
+                                ),
+                                center = Offset(size.width * 0.12f, 0f),
+                                radius = size.width * 0.65f,
+                            ),
+                        )
+                    }
+                }
+            } else Modifier,
+            content = content,
+        )
     }
 }
 
