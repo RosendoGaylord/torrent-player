@@ -11,6 +11,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -90,6 +92,10 @@ private data class DiscoverItem(
 private data class DiscoverSection(
     val title: String,
     val items: List<DiscoverItem>,
+    val tmdbPath: String? = null,
+    val currentPage: Int = 1,
+    val isLoadingMore: Boolean = false,
+    val hasMore: Boolean = tmdbPath != null,
 )
 
 data class TorrentSearchResult(
@@ -170,6 +176,7 @@ fun SearchTabContent(
     var searchedOnce by rememberSaveable { mutableStateOf(false) }
 
     var tmdbKey by remember { mutableStateOf(prefs.getString("tmdb_key", "")?.trim() ?: "") }
+    var show18Plus by remember { mutableStateOf(prefs.getBoolean("show_18_plus", false)) }
     var showTmdbDialog by remember { mutableStateOf(false) }
     var sections by remember { mutableStateOf<List<DiscoverSection>>(emptyList()) }
     var loadingDiscover by remember { mutableStateOf(true) }
@@ -203,16 +210,63 @@ fun SearchTabContent(
         }
     }
 
-    LaunchedEffect(tmdbKey, discoverReload) {
-        loadingDiscover = true
+    fun loadNextPage(sectionTitle: String) {
+        val current = sections.find { it.title == sectionTitle } ?: return
+        val path = current.tmdbPath ?: return
+        if (tmdbKey.isBlank() || current.isLoadingMore || !current.hasMore || current.currentPage >= 5) return
+        val nextPage = current.currentPage + 1
+        sections = sections.map {
+            if (it.title == sectionTitle) it.copy(isLoadingMore = true) else it
+        }
+        scope.launch {
+            val sep = if ('?' in path) "&" else "?"
+            val more = runCatching { fetchTmdb("$path${sep}page=$nextPage", tmdbKey) }.getOrDefault(emptyList())
+            sections = sections.map { sec ->
+                if (sec.title != sectionTitle) sec
+                else {
+                    val merged = (sec.items + more).distinctBy { it.title to it.posterUrl }
+                    sec.copy(
+                        items = merged,
+                        currentPage = nextPage,
+                        isLoadingMore = false,
+                        hasMore = more.isNotEmpty() && nextPage < 5,
+                    )
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(tmdbKey, show18Plus, discoverReload) {
+        val cacheSig = "${tmdbKey.hashCode()}_$show18Plus"
+        val cacheAgeMs = System.currentTimeMillis() - prefs.getLong("discover_cache_ts", 0L)
+        val canUseCache = discoverReload == 0 &&
+            prefs.getString("discover_cache_sig", "") == cacheSig &&
+            cacheAgeMs in 0L..(12L * 60L * 60L * 1000L)
+
+        if (canUseCache) {
+            val cached = readDiscoverCache(prefs.getString("discover_cache_json", null))
+            if (cached.isNotEmpty()) {
+                sections = cached
+                loadingDiscover = false
+                discoverError = null
+                return@LaunchedEffect
+            }
+        }
+
+        if (sections.isEmpty()) loadingDiscover = true
         discoverError = null
-        sections = emptyList()
         try {
-            val loaded = loadDiscoverSectionsProgressive(tmdbKey) { updated ->
+            val loaded = loadDiscoverSectionsProgressive(tmdbKey, show18Plus) { updated ->
                 sections = updated
             }
             if (loaded.isEmpty()) {
                 discoverError = "Could not load catalog. Check connection or TMDB key."
+            } else {
+                prefs.edit()
+                    .putString("discover_cache_json", writeDiscoverCache(loaded))
+                    .putString("discover_cache_sig", cacheSig)
+                    .putLong("discover_cache_ts", System.currentTimeMillis())
+                    .apply()
             }
         } catch (e: Exception) {
             discoverError = e.message ?: "Failed to load catalog."
@@ -393,6 +447,15 @@ fun SearchTabContent(
                         }
                     } else {
                         items(sections, key = { it.title }) { section ->
+                            val rowState = rememberLazyListState()
+                            LaunchedEffect(rowState, section.items.size, section.isLoadingMore, section.hasMore) {
+                                snapshotFlow { rowState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
+                                    .collect { lastVisible ->
+                                        if (section.hasMore && !section.isLoadingMore && section.items.isNotEmpty() && lastVisible >= section.items.size - 4) {
+                                            loadNextPage(section.title)
+                                        }
+                                    }
+                            }
                             Column {
                                 Text(
                                     text = section.title,
@@ -402,12 +465,30 @@ fun SearchTabContent(
                                     modifier = Modifier.padding(start = 4.dp),
                                 )
                                 Spacer(Modifier.height(8.dp))
-                                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                LazyRow(
+                                    state = rowState,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
                                     items(section.items, key = { "${section.title}_${it.title}_${it.posterUrl}" }) { movie ->
                                         MoviePosterTile(
                                             movie = movie,
                                             onClick = { runSearch(searchTerm = cleanSearchTitle(movie.title)) },
                                         )
+                                    }
+                                    if (section.isLoadingMore) {
+                                        item(key = "${section.title}_loading") {
+                                            Box(
+                                                modifier = Modifier
+                                                    .width(64.dp)
+                                                    .height(155.dp),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                CircularProgressIndicator(
+                                                    modifier = Modifier.size(22.dp),
+                                                    strokeWidth = 2.dp,
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -560,6 +641,32 @@ fun SearchTabContent(
                         placeholder = { Text("API Key or eyJ... token") },
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    Spacer(Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                "18+ Mature Row (R / A-Rated)",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                            )
+                            Text(
+                                "Off by default. Requires TMDB key.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = show18Plus,
+                            onCheckedChange = { enabled ->
+                                show18Plus = enabled
+                                prefs.edit().putBoolean("show_18_plus", enabled).apply()
+                            },
+                        )
+                    }
                 }
             },
             confirmButton = {
@@ -655,11 +762,15 @@ private fun MoviePosterTile(
 
 private suspend fun loadDiscoverSectionsProgressive(
     tmdbKey: String,
+    show18Plus: Boolean = false,
     onUpdate: (List<DiscoverSection>) -> Unit,
 ): List<DiscoverSection> = supervisorScope {
     val resultMap = LinkedHashMap<String, DiscoverSection>()
 
-    suspend fun runTasks(tasks: List<Pair<String, suspend () -> List<DiscoverItem>>>): List<DiscoverSection> {
+    suspend fun runTasks(
+        tasks: List<Pair<String, suspend () -> List<DiscoverItem>>>,
+        pathMap: Map<String, String> = emptyMap(),
+    ): List<DiscoverSection> {
         val orderedTitles = tasks.map { it.first }
         val jobs = tasks.map { (title, fetcher) ->
             async {
@@ -668,7 +779,7 @@ private suspend fun loadDiscoverSectionsProgressive(
                 } ?: emptyList()
                 if (items.isNotEmpty()) {
                     synchronized(resultMap) {
-                        resultMap[title] = DiscoverSection(title, items)
+                        resultMap[title] = DiscoverSection(title = title, items = items, tmdbPath = pathMap[title])
                         val snapshot = orderedTitles.mapNotNull { resultMap[it] }
                         onUpdate(snapshot)
                     }
@@ -680,23 +791,32 @@ private suspend fun loadDiscoverSectionsProgressive(
     }
 
     if (tmdbKey.isNotBlank()) {
-        val tmdbTasks = mutableListOf<Pair<String, suspend () -> List<DiscoverItem>>>(
-            "Trending Movies" to { fetchTmdb("/trending/movie/week", tmdbKey) },
-            "Bollywood" to { fetchTmdb("/discover/movie?with_original_language=hi&sort_by=popularity.desc", tmdbKey) },
-            "South Indian" to { fetchTmdb("/discover/movie?with_original_language=ta%7Cte%7Cml&sort_by=popularity.desc", tmdbKey) },
-            "Hollywood" to { fetchTmdb("/discover/movie?with_original_language=en&sort_by=popularity.desc", tmdbKey) },
-            "Web Series & TV" to { fetchTmdb("/trending/tv/week", tmdbKey) },
-            "Anime" to { fetchTmdb("/discover/tv?with_genres=16&with_original_language=ja&sort_by=popularity.desc", tmdbKey) },
-            "K-Drama & Korean" to { fetchTmdb("/discover/tv?with_original_language=ko&sort_by=popularity.desc", tmdbKey) },
-            "Action" to { fetchTmdb("/discover/movie?with_genres=28&sort_by=popularity.desc", tmdbKey) },
-            "Sci-Fi" to { fetchTmdb("/discover/movie?with_genres=878&sort_by=popularity.desc", tmdbKey) },
-            "Horror" to { fetchTmdb("/discover/movie?with_genres=27&sort_by=popularity.desc", tmdbKey) },
-            "Thriller & Mystery" to { fetchTmdb("/discover/movie?with_genres=53%7C9648&sort_by=popularity.desc", tmdbKey) },
-            "Comedy" to { fetchTmdb("/discover/movie?with_genres=35&sort_by=popularity.desc", tmdbKey) },
-            "Crime" to { fetchTmdb("/discover/movie?with_genres=80&sort_by=popularity.desc", tmdbKey) },
-            "Animation" to { fetchTmdb("/discover/movie?with_genres=16&sort_by=popularity.desc", tmdbKey) },
+        val tmdbPaths = mutableListOf(
+            "Trending Movies" to "/trending/movie/week",
+            "Bollywood" to "/discover/movie?with_original_language=hi&sort_by=popularity.desc",
+            "South Indian" to "/discover/movie?with_original_language=ta%7Cte%7Cml&sort_by=popularity.desc",
+            "Hollywood" to "/discover/movie?with_original_language=en&sort_by=popularity.desc",
+            "Web Series & TV" to "/trending/tv/week",
+            "Anime" to "/discover/tv?with_genres=16&with_original_language=ja&sort_by=popularity.desc",
+            "K-Drama & Korean" to "/discover/tv?with_original_language=ko&sort_by=popularity.desc",
+            "Action" to "/discover/movie?with_genres=28&sort_by=popularity.desc",
+            "Sci-Fi" to "/discover/movie?with_genres=878&sort_by=popularity.desc",
+            "Horror" to "/discover/movie?with_genres=27&sort_by=popularity.desc",
+            "Thriller & Mystery" to "/discover/movie?with_genres=53%7C9648&sort_by=popularity.desc",
+            "Comedy" to "/discover/movie?with_genres=35&sort_by=popularity.desc",
+            "Crime" to "/discover/movie?with_genres=80&sort_by=popularity.desc",
+            "Animation" to "/discover/movie?with_genres=16&sort_by=popularity.desc",
         )
-        val built = runTasks(tmdbTasks)
+        if (show18Plus) {
+            tmdbPaths.add(
+                "18+ Mature (R / A-Rated)" to "/discover/movie?certification_country=US&certification=R%7CNC-17&sort_by=popularity.desc",
+            )
+        }
+        val pathMap = tmdbPaths.toMap()
+        val tmdbTasks: List<Pair<String, suspend () -> List<DiscoverItem>>> = tmdbPaths.map { (title, path) ->
+            title to { fetchTmdb(path, tmdbKey) }
+        }
+        val built = runTasks(tmdbTasks, pathMap)
         if (built.isNotEmpty()) return@supervisorScope built
     }
 
@@ -890,4 +1010,47 @@ private fun formatSearchSize(bytes: Long): String {
         unit++
     }
     return String.format("%.2f %s", value, units[unit])
+}
+
+
+private fun writeDiscoverCache(sections: List<DiscoverSection>): String {
+    val arr = JSONArray()
+    for (sec in sections) {
+        val obj = JSONObject()
+        obj.put("title", sec.title)
+        if (sec.tmdbPath != null) obj.put("path", sec.tmdbPath)
+        val itemsArr = JSONArray()
+        for (it in sec.items) {
+            val io = JSONObject()
+            io.put("t", it.title)
+            io.put("p", it.posterUrl)
+            itemsArr.put(io)
+        }
+        obj.put("items", itemsArr)
+        arr.put(obj)
+    }
+    return arr.toString()
+}
+
+private fun readDiscoverCache(raw: String?): List<DiscoverSection> {
+    if (raw.isNullOrBlank()) return emptyList()
+    return runCatching {
+        val arr = JSONArray(raw)
+        val out = mutableListOf<DiscoverSection>()
+        for (i in 0 until arr.length()) {
+            val obj = arr.getJSONObject(i)
+            val title = obj.optString("title", "")
+            val path = obj.optString("path", "").ifBlank { null }
+            val itemsArr = obj.optJSONArray("items") ?: continue
+            val items = mutableListOf<DiscoverItem>()
+            for (j in 0 until itemsArr.length()) {
+                val io = itemsArr.getJSONObject(j)
+                items.add(DiscoverItem(io.optString("t", ""), io.optString("p", "")))
+            }
+            if (title.isNotBlank() && items.isNotEmpty()) {
+                out.add(DiscoverSection(title = title, items = items, tmdbPath = path))
+            }
+        }
+        out
+    }.getOrDefault(emptyList())
 }
