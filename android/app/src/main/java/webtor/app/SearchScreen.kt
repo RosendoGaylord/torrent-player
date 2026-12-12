@@ -57,6 +57,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -473,7 +477,7 @@ fun SearchTabContent(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             GlassSearchPill(
-                                label = if (tmdbKey.isNotBlank()) "TMDB Active" else "Add TMDB Key",
+                                label = if (tmdbKey.isNotBlank()) "TMDB Configured" else "Add TMDB Key",
                                 selected = tmdbKey.isNotBlank(),
                                 onClick = { showTmdbDialog = true },
                                 icon = if (tmdbKey.isNotBlank()) Icons.Default.Check else Icons.Default.Settings,
@@ -839,24 +843,67 @@ fun SearchTabContent(
 
     if (showTmdbDialog) {
         var draftKey by remember(tmdbKey) { mutableStateOf(tmdbKey) }
+        var reveal by remember { mutableStateOf(false) }
+        var verifying by remember { mutableStateOf(false) }
+        var validation by remember { mutableStateOf<TmdbKeyCheck?>(null) }
+        val dialogScope = rememberCoroutineScope()
+        val clipboard = LocalClipboardManager.current
+        val links = LocalUriHandler.current
+        fun verify(save: Boolean) {
+            if (verifying || draftKey.isBlank()) return
+            val candidate = draftKey.trim()
+            verifying = true
+            validation = null
+            dialogScope.launch {
+                try {
+                    val result = checkTmdbKey(candidate)
+                    validation = result
+                    if (result == TmdbKeyCheck.Valid && save) {
+                        tmdbKey = candidate
+                        prefs.edit().putString("tmdb_key", candidate).apply()
+                        discoverReload++
+                        showTmdbDialog = false
+                    }
+                } finally { verifying = false }
+            }
+        }
         AlertDialog(
             onDismissRequest = { showTmdbDialog = false },
             title = { Text("TMDB API Key") },
             text = {
-                Column {
+                Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
                     Text(
-                        "Paste your free TMDB API Key or Read Access Token to unlock Bollywood, South Indian, Web Series & full genre rows.",
+                        "Get a TMDB developer API key or Read Access Token. Sign in on TMDB, request a key, then copy it here.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(10.dp))
+                    OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = {
+                        links.openUri("https://www.themoviedb.org/settings/api")
+                    }) { Text("Get API Key ↗") }
+                    Text("If registration is difficult on mobile, use Desktop site in your browser.",
+                        style = MaterialTheme.typography.labelSmall)
                     OutlinedTextField(
                         value = draftKey,
-                        onValueChange = { draftKey = it },
+                        onValueChange = { draftKey = it; validation = null },
+                        enabled = !verifying,
                         singleLine = true,
-                        placeholder = { Text("API Key or eyJ... token") },
+                        placeholder = { Text("API Key or Read Access Token") },
+                        visualTransformation = if (reveal) VisualTransformation.None else PasswordVisualTransformation(),
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TextButton(enabled = !verifying, onClick = {
+                            clipboard.getText()?.text?.trim()?.let { draftKey = it; validation = null }
+                        }) { Text("Paste") }
+                        TextButton(onClick = { reveal = !reveal }) { Text(if (reveal) "Hide" else "Show") }
+                        TextButton(enabled = !verifying && draftKey.isNotBlank(), onClick = { verify(false) }) { Text("Verify") }
+                    }
+                    if (verifying) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    Text(if (verifying) "Checking TMDB…" else validation?.message
+                        ?: if (tmdbKey.isNotBlank()) "Key saved · verify to check connection" else "No key configured",
+                        color = if (validation == TmdbKeyCheck.Invalid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.height(12.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -887,20 +934,17 @@ fun SearchTabContent(
             },
             confirmButton = {
                 TextButton(
-                    onClick = {
-                        val cleaned = draftKey.trim()
-                        tmdbKey = cleaned
-                        prefs.edit().putString("tmdb_key", cleaned).apply()
-                        showTmdbDialog = false
-                    },
+                    enabled = !verifying && draftKey.isNotBlank(),
+                    onClick = { verify(true) },
                 ) {
-                    Text("Save")
+                    Text("Save & Verify")
                 }
             },
             dismissButton = {
                 Row {
                     if (tmdbKey.isNotBlank()) {
                         TextButton(
+                            enabled = !verifying,
                             onClick = {
                                 tmdbKey = ""
                                 prefs.edit().remove("tmdb_key").apply()
@@ -1201,6 +1245,36 @@ private suspend fun loadDiscoverSectionsProgressive(
         "Action" to { fetchItunesRss("https://itunes.apple.com/us/rss/topmovies/limit=15/genre=4401/json") },
     )
     runTasks(fallbackTasks)
+}
+
+private enum class TmdbKeyCheck(val message: String) {
+    Valid("Connected · API credentials verified"),
+    Invalid("Invalid or unauthorized API key / token"),
+    RateLimited("TMDB rate limit reached. Try again later."),
+    Unavailable("Could not connect to TMDB. Check internet and try again.")
+}
+
+private suspend fun checkTmdbKey(key: String): TmdbKeyCheck = withContext(Dispatchers.IO) {
+    if (key.isBlank() || key.length > 4096 || key.any { it.isWhitespace() }) return@withContext TmdbKeyCheck.Invalid
+    val bearer = key.startsWith("eyJ")
+    val endpoint = "https://api.themoviedb.org/3/configuration" +
+        if (bearer) "" else "?api_key=${URLEncoder.encode(key, "UTF-8")}"
+    val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+        instanceFollowRedirects = false
+        connectTimeout = 10_000
+        readTimeout = 10_000
+        setRequestProperty("Accept", "application/json")
+        if (bearer) setRequestProperty("Authorization", "Bearer $key")
+    }
+    try {
+        when (connection.responseCode) {
+            200 -> TmdbKeyCheck.Valid
+            401, 403 -> TmdbKeyCheck.Invalid
+            429 -> TmdbKeyCheck.RateLimited
+            else -> TmdbKeyCheck.Unavailable
+        }
+    } catch (e: java.io.IOException) { TmdbKeyCheck.Unavailable }
+    finally { connection.disconnect() }
 }
 
 private suspend fun fetchTmdb(path: String, keyOrToken: String): List<DiscoverItem> = withContext(Dispatchers.IO) {

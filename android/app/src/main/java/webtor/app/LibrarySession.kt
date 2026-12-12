@@ -619,7 +619,7 @@ class LibrarySession(
         if (!_ui.value.engineReady || isShuttingDown.get()) return
         val state = _ui.value
         val baseRate = if (state.fastPeerSearch) Policy.engine.fastPeerSearchDialRatePerSec else Policy.engine.dialRatePerSec
-        val target = state.performanceMode.network(baseRate, state.peerExploration, state.thermalStatus)
+        val target = state.performanceMode.network(baseRate, state.peerExploration, state.thermalStatus, state.ghostProMode)
         try {
             val actual = withContext(io) {
                 client.setDialRatePerSec(target.dialRate) to client.setPeerExploration(target.explore)

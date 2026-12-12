@@ -13,6 +13,9 @@ class PerformanceModeTest {
         assertEquals(PerformanceMode.Network(20, false), PerformanceMode.Turbo.network(30, false, 4))
         assertEquals(PerformanceMode.Network(80, true), PerformanceMode.Turbo.network(30, false, 0))
     }
+    @Test fun turboPreservesGhostPro() {
+        assertEquals(PerformanceMode.Network(80, false), PerformanceMode.Turbo.network(30, false, 0, true))
+    }
     @Test fun fallbackAndProfiles() {
         assertEquals(PerformanceMode.Balanced, PerformanceMode.parse("unknown"))
         assertTrue(PerformanceMode.Cinema4K.forwardMiB > PerformanceMode.Balanced.forwardMiB)
