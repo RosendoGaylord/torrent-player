@@ -326,7 +326,8 @@ class PlayerActivity : ComponentActivity(), MPVLib.EventObserver {
     private val paused = mutableStateOf(false)
     /** Opening, data, seek and length waits: the rules live in [PlaybackGate]. */
     private val waits = mutableStateOf(PlaybackGate.View())
-    private val gate = PlaybackGate { waits.value = it }
+    private val profiler = PlaybackProfiler()
+    private val gate = PlaybackGate { view -> waits.value = view; profiler.gate(view, paused.value) }
     private fun obey(commands: List<PlaybackGate.Command>?) = commands?.forEach { c ->
         mpvSend { MPVLib.setPropertyBoolean("pause", c == PlaybackGate.Command.PAUSE) }
     }
@@ -365,6 +366,7 @@ class PlayerActivity : ComponentActivity(), MPVLib.EventObserver {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        profiler.open()
         detailKey = intent.getStringExtra("detail_key")
         if (BuiltInPlayer.rememberBrightness(this)) BuiltInPlayer.savedBrightness(this).takeIf { it >= 0f }?.let { saved ->
             window.attributes = window.attributes.apply { screenBrightness = saved }
@@ -733,7 +735,7 @@ class PlayerActivity : ComponentActivity(), MPVLib.EventObserver {
     override fun eventProperty(property: String, value: Boolean) {
         if (!alive) return
         when (property) {
-            "pause" -> { paused.value = value; runOnUiThread { updatePip() } }
+            "pause" -> { paused.value = value; profiler.gate(gate.view, value); runOnUiThread { updatePip() } }
             "paused-for-cache" -> gate.cacheWait(value)
             "seeking" -> gate.mpvSeeking(value)
             "idle-active" -> if (value && firstFileLoaded) runOnUiThread { if (alive) close() }
@@ -777,7 +779,10 @@ class PlayerActivity : ComponentActivity(), MPVLib.EventObserver {
                 // a length that already arrived.
                 runOnUiThread { duration.doubleValue = 0.0 }
             }
-            MPVLib.MPV_EVENT_PLAYBACK_RESTART -> gate.playbackRestarted()
+            MPVLib.MPV_EVENT_PLAYBACK_RESTART -> {
+                profiler.restarted()
+                gate.playbackRestarted()
+            }
             MPVLib.MPV_EVENT_VIDEO_RECONFIG -> runOnUiThread { updatePip(); if (inPip.value) pipBuffer(true) }
         }
     }
@@ -865,8 +870,8 @@ class PlayerActivity : ComponentActivity(), MPVLib.EventObserver {
         gate.playPressed()?.let { obey(it); return }
         mpvSend { MPVLib.command(arrayOf("cycle", "pause")) }
     }
-    fun seekBy(seconds: Int) { gate.seekRequested(); mpvSend { MPVLib.command(arrayOf("seek", seconds.toString(), "relative+keyframes")) } }
-    fun seekTo(seconds: Double) { gate.seekRequested(); mpvSend { MPVLib.command(arrayOf("seek", "%.3f".format(java.util.Locale.ROOT, seconds), "absolute+keyframes")) } }
+    fun seekBy(seconds: Int) { profiler.seek(); gate.seekRequested(); mpvSend { MPVLib.command(arrayOf("seek", seconds.toString(), "relative+keyframes")) } }
+    fun seekTo(seconds: Double) { profiler.seek(); gate.seekRequested(); mpvSend { MPVLib.command(arrayOf("seek", "%.3f".format(java.util.Locale.ROOT, seconds), "absolute+keyframes")) } }
     fun cycle(what: String) { mpvSend { MPVLib.command(arrayOf("osd-msg", "cycle", what)) } }
     fun next() = switchTo(playlistPos.intValue + 1)
     fun previous() = switchTo(playlistPos.intValue - 1)
@@ -916,6 +921,7 @@ class PlayerActivity : ComponentActivity(), MPVLib.EventObserver {
         val target = fileOf(item)
         val start = target?.second?.takeIf { it.playbackPositionMs > 1000 }?.playbackPositionMs?.div(1000.0)
         target?.let { (entry, file) -> (application as WebtorApp).session.playerSwitched(entry.key, file.index) }
+        profiler.open()
         gate.switching()
         mpvSend {
             MPVLib.setPropertyString("start", start?.let { "%.3f".format(java.util.Locale.ROOT, it) } ?: "none")
@@ -1152,7 +1158,9 @@ class PlayerActivity : ComponentActivity(), MPVLib.EventObserver {
         val (id, fileIndex) = torrentOf(item.uri) ?: run { spans.value = emptyList(); swarm.value = null; fileDone.value = null; return }
         val client = (application as WebtorApp).engineClient
         val status = runCatching { client.torrent(id) }.getOrNull() ?: return
-        directPlay.value = libraryEntry(id)?.directPlay == true
+        val entry = libraryEntry(id)
+        directPlay.value = entry?.directPlay == true
+        profiler.network(id, status.downloadSpeed)
         swarm.value = "${status.numPeers} peers · ${formatSpeed(status.downloadSpeed)}"
         val files = status.files.sortedBy { it.index }
         val file = files.find { it.index == fileIndex } ?: return
@@ -1280,7 +1288,7 @@ class PlayerActivity : ComponentActivity(), MPVLib.EventObserver {
         val isBuffering = wait.buffering
         val seekingNow = wait.seekPending
         // Never spin forever if mpv drops a seek.
-        LaunchedEffect(seekingNow) { if (seekingNow) { delay(20_000); gate.seekGaveUp() } }
+        LaunchedEffect(seekingNow) { if (seekingNow) { delay(20_000); profiler.seekTimeout(); gate.seekGaveUp() } }
 
         BackHandler(onBack = onBack)
         LaunchedEffect(controls, touchTick, isPaused, sliderDragging, trackSheet) {
@@ -1823,6 +1831,34 @@ class PlayerActivity : ComponentActivity(), MPVLib.EventObserver {
     @Composable
     private fun PlaybackDiagnosticsDialog(onDismiss: () -> Unit) {
         var sample by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+        var profile by remember { mutableStateOf(profiler.snapshot()) }
+        var device by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+        var peers by remember { mutableStateOf("Sampling…") }
+        LaunchedEffect(Unit) {
+            val sampler = PlaybackDeviceSampler(this@PlayerActivity)
+            var priorId: String? = null
+            var prior: Map<Pair<String, String>, Long> = emptyMap()
+            while (true) {
+                profile = profiler.snapshot()
+                device = withContext(Dispatchers.IO) { sampler.sample() }
+                val target = items.getOrNull(playlistPos.intValue)?.uri?.let(::torrentOf)
+                peers = if (target == null) "Not a torrent stream" else withContext(Dispatchers.IO) {
+                    val connections = runCatching { (application as WebtorApp).engineClient.connections(target.first) }.getOrNull()
+                    if (connections == null) {
+                        prior = emptyMap(); priorId = null
+                        "Unavailable"
+                    } else {
+                        val current = connections.peers.associate { (it.address to it.transport) to it.downloaded }
+                        val common = if (priorId == target.first) current.keys.intersect(prior.keys) else emptySet()
+                        val sending = common.count { key -> current.getValue(key) > prior.getValue(key) }
+                        prior = current; priorId = target.first
+                        if (common.isEmpty()) "Sampling ${current.size} connections"
+                        else "$sending / ${common.size} comparable peers sent data"
+                    }
+                }
+                delay(3000)
+            }
+        }
         LaunchedEffect(Unit) {
             while (true) {
                 sample = withContext(Dispatchers.IO) {
@@ -1839,7 +1875,8 @@ class PlayerActivity : ComponentActivity(), MPVLib.EventObserver {
                             "Resolution" to (if (w != null && h != null && w > 0 && h > 0) "${w} × ${h}" else "Unavailable"),
                             "Source FPS" to number("container-fps", " fps"),
                             "Dropped frames" to (MPVLib.getPropertyInt("frame-drop-count")?.toString() ?: "Unavailable"),
-                            "Video bitrate" to number("video-bitrate", " bit/s"),
+                            "Video bitrate" to (MPVLib.getPropertyDouble("video-bitrate")?.takeIf { it.isFinite() && it > 0 }
+                                ?.let { String.format(java.util.Locale.US, "%.2f Mbps", it / 1_000_000.0) } ?: "Unavailable"),
                             "MPV cache duration" to number("demuxer-cache-duration", " s"),
                             "Native heap used" to "${android.os.Debug.getNativeHeapAllocatedSize() / (1024 * 1024)} MiB",
                             "App Java heap used" to "${(Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / (1024 * 1024)} MiB",
@@ -1873,6 +1910,34 @@ class PlayerActivity : ComponentActivity(), MPVLib.EventObserver {
                                 fontWeight = FontWeight.SemiBold)
                         }
                     }
+                    androidx.compose.material3.HorizontalDivider()
+                    Text("Session performance", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                    val target = items.getOrNull(playlistPos.intValue)?.uri?.let(::torrentOf)
+                    val ui = (application as WebtorApp).session.ui.value
+                    val entry = target?.first?.let(::libraryEntry)
+                    val ram = if (entry?.directPlay == true) formatBytes(entry.downloaded) else "Not Direct Play"
+                    val rows = listOf(
+                        "Open → playback restart" to profile.startupLabel,
+                        "Last seek → restart" to profile.seekLabel,
+                        "Completed seeks" to profile.seeks.toString(),
+                        "Playback stalls" to profile.stalls.toString(),
+                        "Time stalled" to profile.stallLabel,
+                        "RAM cache reported" to ram,
+                        "Configured cache / torrent" to "${ui.ramCacheMiB} MiB",
+                        "Peer activity (3 s samples)" to peers,
+                    ) + device
+                    rows.forEach { (label, value) ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(value, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                    Text("Download speed · last 60 seconds", style = MaterialTheme.typography.titleSmall)
+                    PlaybackSpeedGraph(profile.speeds)
+                    Text("Startup and seek use MPV restart events, not display timestamps. Stalls exclude startup, seeks and user pauses. Peer counts compare connections present in both samples.",
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text("Heap figures are process allocator estimates, not the torrent RAM cache size.",
                         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
