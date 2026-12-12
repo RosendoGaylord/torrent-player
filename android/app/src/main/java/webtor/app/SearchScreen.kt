@@ -59,7 +59,7 @@ import java.net.URLEncoder
 private val AccentPurple = Color(0xFF8B5CF6)
 private val BgTop = Color(0xFF120A22)
 private val BgBottom = Color(0xFF07050C)
-private val CardDark = Color(0x18FFFFFF)
+private val CardDark = Color(0x5518122B)
 private val HealthGreen = Color(0xFF22C55E)
 private val HealthYellow = Color(0xFFEAB308)
 private val HealthRed = Color(0xFFEF4444)
@@ -459,7 +459,7 @@ fun SearchTabContent(
                             Column {
                                 Text(
                                     text = section.title,
-                                    color = Color(0xFFD8CCFA),
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.padding(start = 4.dp),

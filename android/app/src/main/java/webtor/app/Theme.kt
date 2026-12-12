@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
@@ -417,14 +418,16 @@ fun ThemedCard(
     border: BorderStroke? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val glassColor = Color.White.copy(alpha = 0.08f)
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val glassColor = if (isDark) Color.White.copy(alpha = 0.09f) else Color.White.copy(alpha = 0.65f)
     val glassBorder = border ?: BorderStroke(
         1.dp,
         Brush.linearGradient(
-            colors = listOf(
-                Color.White.copy(alpha = 0.28f),
-                Color.White.copy(alpha = 0.05f),
-            ),
+            colors = if (isDark) {
+                listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.05f))
+            } else {
+                listOf(Color.White.copy(alpha = 0.90f), Color(0xFF7C3AED).copy(alpha = 0.18f))
+            },
         ),
     )
     Surface(
@@ -440,7 +443,11 @@ fun ThemedCard(
 
 @Composable
 fun ThemedScreenContainer(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    val bg = Color(0xFF090714)
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val bg = if (isDark) Color(0xFF080612) else Color(0xFFF3F0FA)
+    val orb1 = if (isDark) Color(0xFF7C3AED).copy(alpha = 0.42f) else Color(0xFFA855F7).copy(alpha = 0.22f)
+    val orb2 = if (isDark) Color(0xFF06B6D4).copy(alpha = 0.28f) else Color(0xFF38BDF8).copy(alpha = 0.22f)
+    val orb3 = if (isDark) Color(0xFFA855F7).copy(alpha = 0.30f) else Color(0xFFF472B6).copy(alpha = 0.18f)
     Surface(modifier.fillMaxSize(), color = bg) {
         Box(
             Modifier
@@ -449,7 +456,7 @@ fun ThemedScreenContainer(modifier: Modifier = Modifier, content: @Composable Bo
                     drawRect(bg)
                     drawCircle(
                         brush = Brush.radialGradient(
-                            colors = listOf(Color(0xFF7C3AED).copy(alpha = 0.38f), Color.Transparent),
+                            colors = listOf(orb1, Color.Transparent),
                             center = Offset(size.width * 0.15f, size.height * 0.12f),
                             radius = size.width * 0.85f,
                         ),
@@ -458,7 +465,7 @@ fun ThemedScreenContainer(modifier: Modifier = Modifier, content: @Composable Bo
                     )
                     drawCircle(
                         brush = Brush.radialGradient(
-                            colors = listOf(Color(0xFF06B6D4).copy(alpha = 0.24f), Color.Transparent),
+                            colors = listOf(orb2, Color.Transparent),
                             center = Offset(size.width * 0.90f, size.height * 0.45f),
                             radius = size.width * 0.75f,
                         ),
@@ -467,7 +474,7 @@ fun ThemedScreenContainer(modifier: Modifier = Modifier, content: @Composable Bo
                     )
                     drawCircle(
                         brush = Brush.radialGradient(
-                            colors = listOf(Color(0xFFA855F7).copy(alpha = 0.26f), Color.Transparent),
+                            colors = listOf(orb3, Color.Transparent),
                             center = Offset(size.width * 0.25f, size.height * 0.88f),
                             radius = size.width * 0.80f,
                         ),

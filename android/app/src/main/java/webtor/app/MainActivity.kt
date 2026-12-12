@@ -136,7 +136,7 @@ class MainActivity : ComponentActivity() {
                 dynamicColors = state.dynamicColors,
             ) {
                 ThemedScreenContainer {
-                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    Surface(Modifier.fillMaxSize(), color = Color.Transparent) {
                         if (searchOpen) {
                         SearchScreen(
                             onBack = { searchOpen = false },

@@ -1,6 +1,7 @@
 package webtor.app
 
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.luminance
 
 import androidx.compose.foundation.BorderStroke
 
@@ -892,18 +893,20 @@ private val RowColors
 /** Quiet Material 3 card container for a group of settings. */
 @Composable
 private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = Color.White.copy(alpha = 0.08f),
+            containerColor = if (isDark) Color.White.copy(alpha = 0.09f) else Color.White.copy(alpha = 0.65f),
         ),
         border = BorderStroke(
             1.dp,
             Brush.linearGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = 0.28f),
-                    Color.White.copy(alpha = 0.05f),
-                ),
+                colors = if (isDark) {
+                    listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.05f))
+                } else {
+                    listOf(Color.White.copy(alpha = 0.90f), Color(0xFF7C3AED).copy(alpha = 0.18f))
+                },
             ),
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
