@@ -63,6 +63,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -110,6 +114,7 @@ private data class DiscoverItem(
     val backdropUrl: String = "",
     val year: String = "",
     val rating: Double = 0.0,
+    val overview: String = "",
 )
 
 private data class DiscoverSection(
@@ -207,6 +212,15 @@ fun SearchTabContent(
     var tmdbKey by remember { mutableStateOf(prefs.getString("tmdb_key", "")?.trim() ?: "") }
     var show18Plus by remember { mutableStateOf(prefs.getBoolean("show_18_plus", false)) }
     var showTmdbDialog by remember { mutableStateOf(false) }
+    var selectedMovie by remember { mutableStateOf<DiscoverItem?>(null) }
+    var autoCarousel by remember { mutableStateOf(prefs.getBoolean("auto_featured_carousel", true)) }
+    DisposableEffect(prefs) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == "auto_featured_carousel") autoCarousel = prefs.getBoolean(key, true)
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
     var sections by remember { mutableStateOf<List<DiscoverSection>>(emptyList()) }
     var loadingDiscover by remember { mutableStateOf(true) }
     var discoverError by remember { mutableStateOf<String?>(null) }
@@ -266,7 +280,7 @@ fun SearchTabContent(
     }
 
     LaunchedEffect(tmdbKey, show18Plus, discoverReload) {
-        val cacheSig = "v2_${tmdbKey.hashCode()}_$show18Plus"
+        val cacheSig = "v3_${tmdbKey.hashCode()}_$show18Plus"
         val cacheAgeMs = System.currentTimeMillis() - prefs.getLong("discover_cache_ts", 0L)
         val canUseCache = discoverReload == 0 &&
             prefs.getString("discover_cache_sig", "") == cacheSig &&
@@ -511,7 +525,8 @@ fun SearchTabContent(
                                 )
                                 FeaturedMovieCarousel(
                                     movies = featured.items.distinctBy { it.posterUrl }.take(8),
-                                    onMovie = { runSearch(searchTerm = cleanSearchTitle(it.title)) },
+                                    onMovie = { selectedMovie = it },
+                                    autoAdvance = autoCarousel && selectedMovie == null && !showTmdbDialog,
                                 )
                             }
                         }
@@ -574,7 +589,7 @@ fun SearchTabContent(
                                     items(section.items, key = { "${section.title}_${it.title}_${it.posterUrl}" }) { movie ->
                                         MoviePosterTile(
                                             movie = movie,
-                                            onClick = { runSearch(searchTerm = cleanSearchTitle(movie.title)) },
+                                            onClick = { selectedMovie = movie },
                                         )
                                     }
                                     if (section.isLoadingMore) {
@@ -811,6 +826,17 @@ fun SearchTabContent(
         }
     }
 
+    selectedMovie?.let { movie ->
+        MovieDetailsDialog(
+            movie = movie,
+            onDismiss = { selectedMovie = null },
+            onSearch = {
+                selectedMovie = null
+                runSearch(searchTerm = cleanSearchTitle(movie.title))
+            },
+        )
+    }
+
     if (showTmdbDialog) {
         var draftKey by remember(tmdbKey) { mutableStateOf(tmdbKey) }
         AlertDialog(
@@ -894,8 +920,18 @@ fun SearchTabContent(
 }
 
 @Composable
-private fun FeaturedMovieCarousel(movies: List<DiscoverItem>, onMovie: (DiscoverItem) -> Unit) {
+private fun FeaturedMovieCarousel(movies: List<DiscoverItem>, onMovie: (DiscoverItem) -> Unit, autoAdvance: Boolean) {
     val pager = rememberPagerState(pageCount = { movies.size })
+    val reduced = LocalReducedEffects.current
+    val dragged by pager.interactionSource.collectIsDraggedAsState()
+    LaunchedEffect(autoAdvance, reduced, dragged, pager.isScrollInProgress, pager.currentPage, movies.size) {
+        if (autoAdvance && !reduced && !dragged && !pager.isScrollInProgress && movies.size > 1) {
+            delay(6_000)
+            if (!pager.isScrollInProgress) {
+                pager.animateScrollToPage((pager.currentPage + 1) % movies.size)
+            }
+        }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         HorizontalPager(
             state = pager,
@@ -940,7 +976,7 @@ private fun FeaturedMovieCarousel(movies: List<DiscoverItem>, onMovie: (Discover
                     Row(verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         Icon(Icons.Filled.Search, contentDescription = null, tint = Color.White, modifier = Modifier.size(17.dp))
-                        Text("Find torrents", color = Color.White, style = MaterialTheme.typography.labelMedium)
+                        Text("Movie details", color = Color.White, style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
@@ -953,6 +989,40 @@ private fun FeaturedMovieCarousel(movies: List<DiscoverItem>, onMovie: (Discover
             }
         }
     }
+}
+
+@Composable
+private fun MovieDetailsDialog(movie: DiscoverItem, onDismiss: () -> Unit, onSearch: () -> Unit) {
+    val artwork = rememberCineArtwork(movie.backdropUrl.ifBlank { movie.posterUrl })
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(movie.title, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+                    .clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+                    contentAlignment = Alignment.Center) {
+                    val bitmap = artwork.bitmap
+                    if (bitmap != null) Image(bitmap.asImageBitmap(), movie.title,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = if (movie.backdropUrl.isNotBlank()) ContentScale.Crop else ContentScale.Fit)
+                    else if (artwork.loading) ArtworkShimmer(Modifier.fillMaxSize())
+                }
+                val metadata = listOfNotNull(
+                    movie.year.takeIf { it.isNotBlank() },
+                    movie.rating.takeIf { it > 0.0 }?.let { String.format(java.util.Locale.US, "★ %.1f / 10", it) }
+                ).joinToString("  ·  ")
+                if (metadata.isNotBlank()) Text(metadata, color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.labelLarge)
+                Text("Overview", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleSmall)
+                Text(movie.overview.ifBlank { "No overview available from the current catalog." },
+                    style = MaterialTheme.typography.bodyMedium)
+            }
+        },
+        confirmButton = { TextButton(onClick = onSearch) { Text("Find torrents") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+    )
 }
 
 // Only use existing catalog metadata with an exact title + year match.
@@ -1168,6 +1238,7 @@ private suspend fun fetchTmdb(path: String, keyOrToken: String): List<DiscoverIt
                         backdropUrl = if (backdrop.startsWith("/")) "https://image.tmdb.org/t/p/w780$backdrop" else "",
                         year = date.take(4).takeIf { it.length == 4 && it.all(Char::isDigit) }.orEmpty(),
                         rating = obj.optDouble("vote_average", 0.0).takeIf { it in 0.0..10.0 } ?: 0.0,
+                        overview = obj.optString("overview", "").take(4000),
                     ))
                 }
             }
@@ -1336,6 +1407,7 @@ private fun writeDiscoverCache(sections: List<DiscoverSection>): String {
             io.put("b", it.backdropUrl)
             io.put("y", it.year)
             io.put("r", it.rating)
+            io.put("o", it.overview)
             itemsArr.put(io)
         }
         obj.put("items", itemsArr)
@@ -1360,7 +1432,7 @@ private fun readDiscoverCache(raw: String?): List<DiscoverSection> {
                 items.add(DiscoverItem(
                     io.optString("t", ""), io.optString("p", ""),
                     io.optString("b", ""), io.optString("y", ""),
-                    io.optDouble("r", 0.0),
+                    io.optDouble("r", 0.0), io.optString("o", ""),
                 ))
             }
             if (title.isNotBlank() && items.isNotEmpty()) {

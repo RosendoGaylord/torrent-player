@@ -67,6 +67,8 @@ import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.ScreenLockRotation
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.Audiotrack
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.Lock
@@ -1262,6 +1264,7 @@ class PlayerActivity : ComponentActivity(), MPVLib.EventObserver {
         var speedLocked by remember { mutableStateOf(false) }
         val view = androidx.compose.ui.platform.LocalView.current
         var trackSheet by remember { mutableStateOf<String?>(null) }
+        var showDiagnostics by remember { mutableStateOf(false) }
         // Double-tap skip streak, like MX Player: side (-1 / +1) and seconds so far.
         var skipSide by remember { mutableIntStateOf(0) }
         var skipTotal by remember { mutableIntStateOf(0) }
@@ -1502,6 +1505,9 @@ class PlayerActivity : ComponentActivity(), MPVLib.EventObserver {
                             if (info.isNotEmpty()) Text(info, color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.labelMedium,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
+                        IconButton(onClick = { showDiagnostics = true; touchTick++ }) {
+                            Icon(Icons.Outlined.Info, "Playback diagnostics", tint = Color.White, modifier = Modifier.size(iconSize))
+                        }
                         IconButton(onClick = { trackSheet = "audio"; controls = false }) {
                             Icon(Icons.Filled.Audiotrack, "Audio", tint = Color.White, modifier = Modifier.size(iconSize))
                         }
@@ -1649,6 +1655,8 @@ class PlayerActivity : ComponentActivity(), MPVLib.EventObserver {
                     }
                 }
             }
+
+            if (showDiagnostics) PlaybackDiagnosticsDialog(onDismiss = { showDiagnostics = false; controls = true; touchTick++ })
 
             trackSheet?.let { type ->
                 // The small player is too short for the list: show it over the whole window.
@@ -1809,6 +1817,68 @@ class PlayerActivity : ComponentActivity(), MPVLib.EventObserver {
             drawRoundRect(Color.White, Offset(0f, y), Size(fraction * size.width, h), r)
             drawCircle(Color.White, radius = (if (active) 10.dp else 8.dp).toPx(), center = Offset(fraction * size.width, size.height / 2))
         }
+    }
+
+    /** Read-only sampling. No player or network policy is changed, and the UI never waits for mpv. */
+    @Composable
+    private fun PlaybackDiagnosticsDialog(onDismiss: () -> Unit) {
+        var sample by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+        LaunchedEffect(Unit) {
+            while (true) {
+                sample = withContext(Dispatchers.IO) {
+                    mpv {
+                        fun str(key: String) = MPVLib.getPropertyString(key)?.takeIf { it.isNotBlank() } ?: "Unavailable"
+                        fun number(key: String, suffix: String): String =
+                            MPVLib.getPropertyDouble(key)?.takeIf { it.isFinite() && it >= 0.0 }
+                                ?.let { String.format(java.util.Locale.US, "%.2f%s", it, suffix) } ?: "Unavailable"
+                        val w = MPVLib.getPropertyInt("video-params/w")
+                        val h = MPVLib.getPropertyInt("video-params/h")
+                        listOf(
+                            "Decoder" to str("hwdec-current"),
+                            "Video codec" to str("video-codec"),
+                            "Resolution" to (if (w != null && h != null && w > 0 && h > 0) "${w} × ${h}" else "Unavailable"),
+                            "Source FPS" to number("container-fps", " fps"),
+                            "Dropped frames" to (MPVLib.getPropertyInt("frame-drop-count")?.toString() ?: "Unavailable"),
+                            "Video bitrate" to number("video-bitrate", " bit/s"),
+                            "MPV cache duration" to number("demuxer-cache-duration", " s"),
+                            "Native heap used" to "${android.os.Debug.getNativeHeapAllocatedSize() / (1024 * 1024)} MiB",
+                            "App Java heap used" to "${(Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / (1024 * 1024)} MiB",
+                        )
+                    }.orEmpty()
+                }
+                delay(1500)
+            }
+        }
+        val wait by waits
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text("Playback diagnostics") },
+            text = {
+                Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text(when {
+                        wait.waitingForLength -> "Reading video information"
+                        wait.seekPending || wait.mpvSeeking -> "Seeking"
+                        wait.buffering -> "Buffering"
+                        paused.value -> "Paused"
+                        else -> "Playing"
+                    }, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    swarm.value?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                    if (sample.isEmpty()) Text("Collecting player information…", style = MaterialTheme.typography.bodySmall)
+                    sample.forEach { (label, value) ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(value, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                    Text("Heap figures are process allocator estimates, not the torrent RAM cache size.",
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
+            confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        )
     }
 
     /** Material panel to pick an audio or subtitle track. */

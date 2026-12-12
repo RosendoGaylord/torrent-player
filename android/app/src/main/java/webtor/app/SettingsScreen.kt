@@ -328,7 +328,7 @@ private fun SettingsHub(
     LazyColumn(
         modifier = modifier,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 40.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         HubGroups.forEach { (groupTitle, categories) ->
             item(key = groupTitle) {
@@ -348,11 +348,11 @@ private fun HubCategoryRow(category: SettingsCategory, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     ListItem(
         leadingContent = {
-            Icon(
-                imageVector = category.icon,
-                contentDescription = null,
-                tint = colors.onSurfaceVariant,
-            )
+            Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFF7C3AED), Color(0xFF527CDE)))),
+                contentAlignment = Alignment.Center) {
+                Icon(category.icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+            }
         },
         headlineContent = {
             Text(category.title, style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
@@ -536,8 +536,16 @@ private fun AppearanceMotionSection(
     state: UiState,
     onReducedEffects: (Boolean) -> Unit,
 ) {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("torrent_search_prefs", android.content.Context.MODE_PRIVATE) }
+    var autoCarousel by remember { mutableStateOf(prefs.getBoolean("auto_featured_carousel", true)) }
     SettingsGroup("Motion") {
         SwitchSetting("Reduce motion", "Fewer animations.", state.reducedEffects, onReducedEffects)
+        GroupDivider()
+        SwitchSetting("Automatic featured carousel", "Advance every 6 seconds; pauses during swipes and when Reduce motion is on.", autoCarousel) {
+            autoCarousel = it
+            prefs.edit().putBoolean("auto_featured_carousel", it).apply()
+        }
     }
 }
 
