@@ -1,5 +1,20 @@
 package webtor.app
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.shadow
+
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.luminance
 
@@ -894,25 +909,46 @@ private val RowColors
 @Composable
 private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isDark) Color.White.copy(alpha = 0.09f) else Color.White.copy(alpha = 0.65f),
-        ),
-        border = BorderStroke(
-            1.dp,
-            Brush.linearGradient(
-                colors = if (isDark) {
-                    listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.05f))
-                } else {
-                    listOf(Color.White.copy(alpha = 0.90f), Color(0xFF7C3AED).copy(alpha = 0.18f))
-                },
-            ),
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        shape = MaterialTheme.shapes.large,
-        content = content,
+    val cardShape = RoundedCornerShape(22.dp)
+    val glassBg = Brush.verticalGradient(
+        colors = if (isDark) {
+            listOf(
+                Color.White.copy(alpha = 0.13f),
+                Color(0xFF1A1432).copy(alpha = 0.42f),
+            )
+        } else {
+            listOf(
+                Color.White.copy(alpha = 0.78f),
+                Color.White.copy(alpha = 0.52f),
+            )
+        },
     )
+    val rimBorder = Brush.linearGradient(
+        colors = if (isDark) {
+            listOf(
+                Color.White.copy(alpha = 0.42f),
+                Color(0xFFA855F7).copy(alpha = 0.22f),
+                Color.White.copy(alpha = 0.10f),
+            )
+        } else {
+            listOf(
+                Color.White.copy(alpha = 0.98f),
+                Color(0xFF8B5CF6).copy(alpha = 0.24f),
+                Color.White.copy(alpha = 0.65f),
+            )
+        },
+    )
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(cardShape)
+            .background(glassBg)
+            .border(BorderStroke(1.dp, rimBorder), cardShape),
+        color = Color.Transparent,
+        shape = cardShape,
+    ) {
+        Column(content = content)
+    }
 }
 
 /** A titled surface of related settings — quiet label, soft card, no nested chrome. */
@@ -1009,7 +1045,7 @@ private fun SwitchSetting(title: String, supporting: String?, checked: Boolean, 
             }
         },
         trailingContent = {
-            Switch(checked = checked, onCheckedChange = null)
+            LiquidGlassSwitch(checked = checked)
         },
         colors = RowColors,
         modifier = Modifier
@@ -1037,29 +1073,34 @@ private fun <T> ChoiceSetting(
     ) {
         SettingText(title, supporting)
         if (segmented && options.size in 2..5) {
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                options.forEachIndexed { index, (value, label) ->
-                    SegmentedButton(
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                options.forEach { (value, label) ->
+                    LiquidGlassPill(
+                        label = label,
                         selected = selected == value,
-                        onClick = { if (enabled) onSelect(value) },
                         enabled = enabled,
-                        shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                    ) {
-                        Text(label)
-                    }
+                        showCheck = selected == value,
+                        modifier = Modifier.weight(1f),
+                        onClick = { if (enabled) onSelect(value) },
+                    )
                 }
             }
         } else {
             FlowRow(
                 modifier = Modifier.selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 options.forEach { (value, label) ->
-                    FilterChip(
+                    LiquidGlassPill(
+                        label = label,
                         selected = selected == value,
                         enabled = enabled,
-                        onClick = { onSelect(value) },
-                        label = { Text(label) },
+                        showCheck = false,
+                        onClick = { if (enabled) onSelect(value) },
                     )
                 }
             }
@@ -1084,3 +1125,153 @@ private fun ValueBadge(text: String) {
 private const val PRIVACY_POLICY_URL = "https://github.com/karmugilen/torrent-player/blob/v2.4.0/PRIVACY.md"
 private const val SOURCE_CODE_URL = "https://github.com/karmugilen/torrent-player"
 private const val NOTICES_URL = "https://github.com/karmugilen/torrent-player/blob/v2.4.4/NOTICE.md"
+
+@Composable
+private fun LiquidGlassSwitch(checked: Boolean) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val thumbOffset by animateDpAsState(
+        targetValue = if (checked) 22.dp else 2.dp,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium,
+        ),
+        label = "switch_thumb",
+    )
+    val trackBrush = if (checked) {
+        Brush.horizontalGradient(listOf(Color(0xFF7C3AED), Color(0xFFA855F7)))
+    } else {
+        Brush.horizontalGradient(
+            if (isDark) {
+                listOf(Color.White.copy(alpha = 0.14f), Color.White.copy(alpha = 0.08f))
+            } else {
+                listOf(Color.Black.copy(alpha = 0.12f), Color.Black.copy(alpha = 0.08f))
+            },
+        )
+    }
+    val borderBrush = Brush.linearGradient(
+        if (checked) {
+            listOf(Color.White.copy(alpha = 0.70f), Color(0xFFC084FC).copy(alpha = 0.45f))
+        } else if (isDark) {
+            listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.08f))
+        } else {
+            listOf(Color.White.copy(alpha = 0.90f), Color.Black.copy(alpha = 0.12f))
+        },
+    )
+    Box(
+        modifier = Modifier
+            .width(50.dp)
+            .height(28.dp)
+            .then(
+                if (checked) {
+                    Modifier.shadow(
+                        elevation = 10.dp,
+                        shape = CircleShape,
+                        ambientColor = Color(0xFF9333EA),
+                        spotColor = Color(0xFFA855F7),
+                    )
+                } else {
+                    Modifier
+                },
+            )
+            .clip(CircleShape)
+            .background(trackBrush)
+            .border(BorderStroke(1.dp, borderBrush), CircleShape),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Box(
+            modifier = Modifier
+                .offset(x = thumbOffset)
+                .size(22.dp)
+                .shadow(4.dp, CircleShape)
+                .clip(CircleShape)
+                .background(Color.White),
+        )
+    }
+}
+
+@Composable
+private fun LiquidGlassPill(
+    label: String,
+    selected: Boolean,
+    enabled: Boolean,
+    showCheck: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val pillShape = CircleShape
+    val bgBrush = if (selected) {
+        Brush.linearGradient(listOf(Color(0xFF7C3AED), Color(0xFF9333EA), Color(0xFFA855F7)))
+    } else {
+        Brush.verticalGradient(
+            if (isDark) {
+                listOf(Color.White.copy(alpha = 0.12f), Color.White.copy(alpha = 0.05f))
+            } else {
+                listOf(Color.White.copy(alpha = 0.85f), Color.White.copy(alpha = 0.55f))
+            },
+        )
+    }
+    val borderBrush = Brush.linearGradient(
+        if (selected) {
+            listOf(Color.White.copy(alpha = 0.80f), Color(0xFFC084FC).copy(alpha = 0.45f))
+        } else if (isDark) {
+            listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.08f))
+        } else {
+            listOf(Color.White.copy(alpha = 0.95f), Color(0xFF7C3AED).copy(alpha = 0.20f))
+        },
+    )
+    val textColor by animateColorAsState(
+        targetValue = when {
+            selected -> Color.White
+            isDark -> Color.White.copy(alpha = 0.88f)
+            else -> Color(0xFF1F1638)
+        },
+        animationSpec = tween(180),
+        label = "pill_text",
+    )
+    Box(
+        modifier = modifier
+            .alpha(if (enabled) 1f else 0.45f)
+            .then(
+                if (selected) {
+                    Modifier.shadow(
+                        elevation = 12.dp,
+                        shape = pillShape,
+                        ambientColor = Color(0xFF9333EA),
+                        spotColor = Color(0xFFA855F7),
+                    )
+                } else {
+                    Modifier
+                },
+            )
+            .clip(pillShape)
+            .background(bgBrush)
+            .border(BorderStroke(1.dp, borderBrush), pillShape)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            if (showCheck) {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                ),
+                color = textColor,
+                maxLines = 1,
+            )
+        }
+    }
+}

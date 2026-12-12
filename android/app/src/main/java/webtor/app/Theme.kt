@@ -445,8 +445,56 @@ fun ThemedCard(
 
 @Composable
 fun ThemedScreenContainer(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Box(Modifier.fillMaxSize(), content = content)
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val bg = if (isDark) Color(0xFF0A0818) else Color(0xFFF2EEFF)
+    val orb1 = if (isDark) Color(0xFF7C3AED).copy(alpha = 0.52f) else Color(0xFFA855F7).copy(alpha = 0.28f)
+    val orb2 = if (isDark) Color(0xFF38BDF8).copy(alpha = 0.26f) else Color(0xFF60A5FA).copy(alpha = 0.24f)
+    val orb3 = if (isDark) Color(0xFFC084FC).copy(alpha = 0.34f) else Color(0xFFE879F9).copy(alpha = 0.22f)
+    val bgBlurModifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        Modifier.fillMaxSize().blur(56.dp)
+    } else {
+        Modifier.fillMaxSize()
+    }
+    Surface(
+        modifier.fillMaxSize(),
+        color = bg,
+        contentColor = MaterialTheme.colorScheme.onBackground,
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            Box(
+                bgBlurModifier.drawBehind {
+                    drawRect(bg)
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(orb1, Color.Transparent),
+                            center = Offset(size.width * 0.12f, size.height * 0.10f),
+                            radius = size.width * 0.85f,
+                        ),
+                        center = Offset(size.width * 0.12f, size.height * 0.10f),
+                        radius = size.width * 0.85f,
+                    )
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(orb2, Color.Transparent),
+                            center = Offset(size.width * 0.92f, size.height * 0.42f),
+                            radius = size.width * 0.72f,
+                        ),
+                        center = Offset(size.width * 0.92f, size.height * 0.42f),
+                        radius = size.width * 0.72f,
+                    )
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(orb3, Color.Transparent),
+                            center = Offset(size.width * 0.22f, size.height * 0.86f),
+                            radius = size.width * 0.82f,
+                        ),
+                        center = Offset(size.width * 0.22f, size.height * 0.86f),
+                        radius = size.width * 0.82f,
+                    )
+                },
+            )
+            Box(Modifier.fillMaxSize(), content = content)
+        }
     }
 }
 
