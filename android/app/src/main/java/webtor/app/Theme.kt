@@ -445,52 +445,8 @@ fun ThemedCard(
 
 @Composable
 fun ThemedScreenContainer(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val bg = if (isDark) Color(0xFF080612) else Color(0xFFF3F0FA)
-    val orb1 = if (isDark) Color(0xFF7C3AED).copy(alpha = 0.45f) else Color(0xFFA855F7).copy(alpha = 0.24f)
-    val orb2 = if (isDark) Color(0xFF06B6D4).copy(alpha = 0.30f) else Color(0xFF38BDF8).copy(alpha = 0.24f)
-    val orb3 = if (isDark) Color(0xFFA855F7).copy(alpha = 0.32f) else Color(0xFFF472B6).copy(alpha = 0.20f)
-    val bgBlurModifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        Modifier.fillMaxSize().blur(48.dp)
-    } else {
-        Modifier.fillMaxSize()
-    }
-    Surface(modifier.fillMaxSize(), color = bg) {
-        Box(Modifier.fillMaxSize()) {
-            Box(
-                bgBlurModifier.drawBehind {
-                    drawRect(bg)
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(orb1, Color.Transparent),
-                            center = Offset(size.width * 0.15f, size.height * 0.12f),
-                            radius = size.width * 0.75f,
-                        ),
-                        center = Offset(size.width * 0.15f, size.height * 0.12f),
-                        radius = size.width * 0.75f,
-                    )
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(orb2, Color.Transparent),
-                            center = Offset(size.width * 0.90f, size.height * 0.45f),
-                            radius = size.width * 0.65f,
-                        ),
-                        center = Offset(size.width * 0.90f, size.height * 0.45f),
-                        radius = size.width * 0.65f,
-                    )
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(orb3, Color.Transparent),
-                            center = Offset(size.width * 0.25f, size.height * 0.88f),
-                            radius = size.width * 0.70f,
-                        ),
-                        center = Offset(size.width * 0.25f, size.height * 0.88f),
-                        radius = size.width * 0.70f,
-                    )
-                },
-            )
-            Box(Modifier.fillMaxSize(), content = content)
-        }
+    Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Box(Modifier.fillMaxSize(), content = content)
     }
 }
 

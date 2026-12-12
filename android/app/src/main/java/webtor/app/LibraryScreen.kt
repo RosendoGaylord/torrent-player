@@ -1,5 +1,17 @@
 package webtor.app
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.luminance
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.haze
+import dev.chrisbanes.haze.hazeChild
+
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -113,6 +125,8 @@ fun LibraryScreen(
     }
     val activityLine = libraryActivityLine(state.library)
 
+    val hazeState = remember { HazeState() }
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     CompactDensity {
     Scaffold(
         containerColor = Color.Transparent,
@@ -225,8 +239,17 @@ fun LibraryScreen(
                             )
                         }
                     },
+                    modifier = Modifier.hazeChild(
+                        state = hazeState,
+                        style = HazeStyle(
+                            backgroundColor = MaterialTheme.colorScheme.background,
+                            tint = HazeTint(MaterialTheme.colorScheme.background.copy(alpha = if (isDark) 0.55f else 0.72f)),
+                            blurRadius = 20.dp,
+                            noiseFactor = 0.05f,
+                        ),
+                    ),
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
+                        containerColor = Color.Transparent,
                         titleContentColor = colors.onBackground,
                         actionIconContentColor = colors.onBackground,
                     ),
@@ -236,6 +259,7 @@ fun LibraryScreen(
         floatingActionButton = {
             if (!inSelectionMode && activeTab == 1) {
                 ExtendedFloatingActionButton(
+                    modifier = Modifier.padding(bottom = 78.dp),
                     onClick = onAdd,
                     icon = { Icon(Icons.Default.Add, contentDescription = null) },
                     text = {
@@ -250,41 +274,13 @@ fun LibraryScreen(
             }
         },
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-        ) {
-            if (!inSelectionMode) {
-                TabRow(
-                    selectedTabIndex = activeTab,
-                    containerColor = Color(0xFF0D0816),
-                    contentColor = Color(0xFF8B5CF6),
-                ) {
-                    Tab(
-                        selected = activeTab == 0,
-                        onClick = { activeTab = 0 },
-                        text = {
-                            Text(
-                                "Search",
-                                fontWeight = if (activeTab == 0) FontWeight.Bold else FontWeight.Medium,
-                                color = if (activeTab == 0) Color(0xFF8B5CF6) else Color(0xFF9E94B8),
-                            )
-                        },
-                    )
-                    Tab(
-                        selected = activeTab == 1,
-                        onClick = { activeTab = 1 },
-                        text = {
-                            Text(
-                                "Library",
-                                fontWeight = if (activeTab == 1) FontWeight.Bold else FontWeight.Medium,
-                                color = if (activeTab == 1) Color(0xFF8B5CF6) else Color(0xFF9E94B8),
-                            )
-                        },
-                    )
-                }
-            }
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .haze(state = hazeState)
+                    .padding(top = padding.calculateTopPadding()),
+            ) {
             if (activeTab == 0 && !inSelectionMode) {
                 SearchTabContent(
                     streamMode = streamMode,
@@ -514,6 +510,73 @@ fun LibraryScreen(
                 )
             }
         }
+            }
+        }
+            if (!inSelectionMode) {
+                val pillTint = if (isDark) Color(0xFF14121F).copy(alpha = 0.45f) else Color.White.copy(alpha = 0.58f)
+                val pillBorder = Brush.linearGradient(
+                    colors = if (isDark) {
+                        listOf(Color.White.copy(alpha = 0.35f), Color.White.copy(alpha = 0.08f))
+                    } else {
+                        listOf(Color.White.copy(alpha = 0.95f), Color.Black.copy(alpha = 0.08f))
+                    },
+                )
+                val activeBg = if (isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.08f)
+                val activeContent = if (isDark) Color.White else Color.Black
+                val inactiveContent = if (isDark) Color.White.copy(alpha = 0.65f) else Color.Black.copy(alpha = 0.60f)
+
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(horizontal = 24.dp, vertical = 14.dp)
+                        .clip(CircleShape)
+                        .hazeChild(
+                            state = hazeState,
+                            style = HazeStyle(
+                                backgroundColor = MaterialTheme.colorScheme.background,
+                                tint = HazeTint(pillTint),
+                                blurRadius = 26.dp,
+                                noiseFactor = 0.08f,
+                            ),
+                        )
+                        .border(BorderStroke(1.dp, pillBorder), CircleShape)
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val items = listOf(
+                        Triple(0, "Search", Icons.Default.Search),
+                        Triple(1, "Library", Icons.Default.VideoLibrary),
+                        Triple(2, "Settings", Icons.Default.Settings),
+                    )
+                    items.forEach { (idx, label, icon) ->
+                        val selected = idx == activeTab
+                        Column(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(if (selected) activeBg else Color.Transparent)
+                                .clickable {
+                                    if (idx == 2) onSettings() else activeTab = idx
+                                }
+                                .padding(horizontal = 22.dp, vertical = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = label,
+                                tint = if (selected) activeContent else inactiveContent,
+                                modifier = Modifier.size(22.dp),
+                            )
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (selected) activeContent else inactiveContent,
+                            )
+                        }
+                    }
+                }
             }
         }
     }
