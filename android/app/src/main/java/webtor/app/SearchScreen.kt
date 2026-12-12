@@ -229,6 +229,7 @@ fun SearchTabContent(
     var loadingDiscover by remember { mutableStateOf(true) }
     var discoverError by remember { mutableStateOf<String?>(null) }
     var discoverReload by remember { mutableStateOf(0) }
+    val dnsRevision by AppDns.revision.collectAsState()
 
     var recentSearches by remember {
         mutableStateOf(
@@ -283,8 +284,8 @@ fun SearchTabContent(
         }
     }
 
-    LaunchedEffect(tmdbKey, show18Plus, discoverReload) {
-        val cacheSig = "v3_${tmdbKey.hashCode()}_$show18Plus"
+    LaunchedEffect(tmdbKey, show18Plus, discoverReload, dnsRevision) {
+        val cacheSig = "v4_${tmdbKey.hashCode()}_${show18Plus}_${AppDns.cacheSignature()}"
         val cacheAgeMs = System.currentTimeMillis() - prefs.getLong("discover_cache_ts", 0L)
         val canUseCache = discoverReload == 0 &&
             prefs.getString("discover_cache_sig", "") == cacheSig &&
@@ -1259,7 +1260,7 @@ private suspend fun checkTmdbKey(key: String): TmdbKeyCheck = withContext(Dispat
     val bearer = key.startsWith("eyJ")
     val endpoint = "https://api.themoviedb.org/3/configuration" +
         if (bearer) "" else "?api_key=${URLEncoder.encode(key, "UTF-8")}"
-    val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+    val connection = AppDns.open(URL(endpoint)).apply {
         instanceFollowRedirects = false
         connectTimeout = 10_000
         readTimeout = 10_000
@@ -1285,7 +1286,7 @@ private suspend fun fetchTmdb(path: String, keyOrToken: String): List<DiscoverIt
         val sep = if (path.contains("?")) "&" else "?"
         "https://api.themoviedb.org/3$path${sep}api_key=${URLEncoder.encode(keyOrToken, "UTF-8")}"
     }
-    val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+    val conn = AppDns.open(URL(urlStr)).apply {
         connectTimeout = 10_000
         readTimeout = 10_000
         setRequestProperty("User-Agent", "TorrentPlayer/1.0")
@@ -1323,7 +1324,7 @@ private suspend fun fetchTmdb(path: String, keyOrToken: String): List<DiscoverIt
 }
 
 private suspend fun fetchJikanAnime(): List<DiscoverItem> = withContext(Dispatchers.IO) {
-    val conn = (URL("https://api.jikan.moe/v4/top/anime?limit=15").openConnection() as HttpURLConnection).apply {
+    val conn = AppDns.open(URL("https://api.jikan.moe/v4/top/anime?limit=15")).apply {
         connectTimeout = 10_000
         readTimeout = 10_000
         setRequestProperty("User-Agent", "TorrentPlayer/1.0")
@@ -1351,7 +1352,7 @@ private suspend fun fetchJikanAnime(): List<DiscoverItem> = withContext(Dispatch
 }
 
 private suspend fun fetchItunesRss(url: String): List<DiscoverItem> = withContext(Dispatchers.IO) {
-    val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+    val conn = AppDns.open(URL(url)).apply {
         connectTimeout = 10_000
         readTimeout = 10_000
         setRequestProperty("User-Agent", "TorrentPlayer/1.0")
@@ -1382,7 +1383,7 @@ private suspend fun fetchItunesRss(url: String): List<DiscoverItem> = withContex
 
 private suspend fun fetchEmberglow(query: String): List<TorrentSearchResult> = withContext(Dispatchers.IO) {
     val encoded = URLEncoder.encode(query, "UTF-8")
-    val conn = (URL("https://search.emberglow.tech/search?q=$encoded&limit=100").openConnection() as HttpURLConnection).apply {
+    val conn = AppDns.open(URL("https://search.emberglow.tech/search?q=$encoded&limit=100")).apply {
         connectTimeout = 15_000
         readTimeout = 20_000
         setRequestProperty("User-Agent", "TorrentPlayer/1.0")
@@ -1421,7 +1422,7 @@ private suspend fun fetchEmberglow(query: String): List<TorrentSearchResult> = w
 
 private suspend fun fetchApiBay(query: String): List<TorrentSearchResult> = withContext(Dispatchers.IO) {
     val encoded = URLEncoder.encode(query, "UTF-8")
-    val conn = (URL("https://apibay.org/q.php?q=$encoded").openConnection() as HttpURLConnection).apply {
+    val conn = AppDns.open(URL("https://apibay.org/q.php?q=$encoded")).apply {
         connectTimeout = 10_000
         readTimeout = 10_000
         setRequestProperty("User-Agent", "TorrentPlayer/1.0")

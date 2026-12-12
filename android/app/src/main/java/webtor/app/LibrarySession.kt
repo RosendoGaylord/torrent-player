@@ -178,6 +178,7 @@ class LibrarySession(
                         performanceMode = PerformanceMode.parse(settings.getString("performanceMode", null)),
                         swarmMode = SwarmMode.parse(settings.getString("swarmMode", null)),
                         dnsMode = TrackerDnsMode.parse(settings.getString("trackerDnsMode", null)),
+                        dnsScope = DnsScope.parse(settings.getString("dnsScope", null)),
                         dnsCustom = settings.getString("trackerDnsCustom", "").orEmpty(),
                         maxPeers = settings.getInt("maxPeers", defaults.maxPeers).coerceIn(Policy.settings.maxPeers.min, Policy.settings.maxPeers.max),
                         ramCacheMiB = settings.getInt("ramCacheMiB", defaults.ramCacheMiB).coerceIn(RAM_CACHE_STEPS_MIB.first(), RAM_CACHE_STEPS_MIB.last()),
@@ -631,9 +632,9 @@ class LibrarySession(
         }.onFailure { Log.w(EngineHost.TAG, "Thermal monitoring unavailable", it) }
     }
 
-    fun setTrackerDns(mode: TrackerDnsMode, custom: String) {
+    fun setTrackerDns(mode: TrackerDnsMode, custom: String, dnsScope: DnsScope) {
         val value = if (mode.needsCustom) custom.trim() else ""
-        _ui.update { it.copy(dnsMode = mode, dnsCustom = value, dnsApplied = false, dnsError = null) }
+        _ui.update { it.copy(dnsMode = mode, dnsCustom = value, dnsScope = dnsScope, dnsApplied = false, dnsError = null) }
         if (_ui.value.engineReady && !isShuttingDown.get()) {
             scope.launchCommand { applyTrackerDns() }
         }
@@ -645,13 +646,14 @@ class LibrarySession(
         try {
             val actual = withContext(io) { client.setTrackerDns(state.dnsMode.id, state.dnsCustom) }
             if (actual != state.dnsMode.id) error("DNS mode not confirmed")
+            AppDns.configure(client, state.dnsMode, state.dnsCustom, state.dnsScope, ready = true)
             settings.edit().putString("trackerDnsMode", state.dnsMode.id)
-                .putString("trackerDnsCustom", state.dnsCustom).apply()
-            _ui.update { if (it.dnsMode == state.dnsMode && it.dnsCustom == state.dnsCustom)
+                .putString("trackerDnsCustom", state.dnsCustom).putString("dnsScope", state.dnsScope.name).apply()
+            _ui.update { if (it.dnsMode == state.dnsMode && it.dnsCustom == state.dnsCustom && it.dnsScope == state.dnsScope)
                 it.copy(dnsApplied = true, dnsError = null) else it }
         } catch (e: CancellationException) { throw e }
         catch (e: Exception) {
-            _ui.update { if (it.dnsMode == state.dnsMode && it.dnsCustom == state.dnsCustom)
+            _ui.update { if (it.dnsMode == state.dnsMode && it.dnsCustom == state.dnsCustom && it.dnsScope == state.dnsScope)
                 it.copy(dnsApplied = false, dnsError = "DNS setting rejected or engine unavailable. Previous resolver remains active.") else it }
         }
     }

@@ -62,7 +62,7 @@ private object CineArtworkCache {
             }
             val uri = URL(url)
             if (uri.protocol != "https") return@withContext null
-            val connection = uri.openConnection() as HttpURLConnection
+            val connection = AppDns.open(uri)
             val bytes = try {
                 connection.connectTimeout = 5000
                 connection.readTimeout = 8000
@@ -117,11 +117,12 @@ private object CineArtworkCache {
 @Composable
 internal fun rememberCineArtwork(url: String): CineArtwork {
     val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
-    var state by remember(url) {
+    val dnsRevision by AppDns.revision.collectAsState()
+    var state by remember(url, dnsRevision) {
         val cached = CineArtworkCache.cached(url)
         mutableStateOf(CineArtwork(cached, cached == null && url.isNotBlank()))
     }
-    LaunchedEffect(url) {
+    LaunchedEffect(url, dnsRevision) {
         if (state.loading) state = CineArtwork(CineArtworkCache.load(context, url), false)
     }
     return state

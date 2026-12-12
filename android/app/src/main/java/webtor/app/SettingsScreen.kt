@@ -152,7 +152,7 @@ fun SettingsScreen(
     onHomeLayout: (HomeLayout) -> Unit = {},
     onPerformanceMode: (PerformanceMode) -> Unit = {},
     onSwarmMode: (SwarmMode) -> Unit = {},
-    onTrackerDns: (TrackerDnsMode, String) -> Unit = { _, _ -> },
+    onTrackerDns: (TrackerDnsMode, String, DnsScope) -> Unit = { _, _, _ -> },
     onGlassRendering: (GlassRendering) -> Unit = {},
     onGlassRefraction: (Float) -> Unit = {},
     onGlassBlur: (Float) -> Unit = {},

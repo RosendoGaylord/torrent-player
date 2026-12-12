@@ -212,7 +212,7 @@ async fn lookup_kind(resolver: Resolver, host: &str, kind: u16) -> io::Result<Ve
     parse(&response, host, kind, id)
 }
 
-async fn resolve_host(host: &str, port: u16) -> io::Result<Vec<SocketAddr>> {
+pub async fn resolve_host(host: &str, port: u16) -> io::Result<Vec<SocketAddr>> {
     if let Ok(ip) = host.trim_matches(['[', ']']).parse::<IpAddr>() {
         return Ok(vec![SocketAddr::new(ip, port)]);
     }

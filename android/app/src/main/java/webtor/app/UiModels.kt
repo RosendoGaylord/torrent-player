@@ -50,6 +50,7 @@ data class UiState(
     val performanceMode: PerformanceMode = PerformanceMode.Balanced,
     val swarmMode: SwarmMode = SwarmMode.Classic,
     val dnsMode: TrackerDnsMode = TrackerDnsMode.System,
+    val dnsScope: DnsScope = DnsScope.Trackers,
     val dnsCustom: String = "",
     val dnsApplied: Boolean = false,
     val dnsError: String? = null,

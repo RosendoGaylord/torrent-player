@@ -101,7 +101,7 @@ internal object CineTorUpdater {
 
     private fun connection(url: URL, token: String? = null): HttpURLConnection {
         require(url.protocol == "https" && url.userInfo == null) { "Invalid update URL." }
-        return (url.openConnection() as HttpURLConnection).apply {
+        return AppDns.open(url).apply {
             instanceFollowRedirects = false
             connectTimeout = 12000
             readTimeout = 20000

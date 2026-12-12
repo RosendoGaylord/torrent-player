@@ -81,7 +81,7 @@ internal fun secureTorrentUrl(url: URL): URL = when {
 internal fun fetchTorrentLink(link: String, userAgent: String): FetchedTorrent {
     var url = secureTorrentUrl(URL(link))
     repeat(6) {
-        val connection = url.openConnection() as HttpURLConnection
+        val connection = AppDns.open(url)
         try {
             connection.instanceFollowRedirects = false
             connection.connectTimeout = 15_000

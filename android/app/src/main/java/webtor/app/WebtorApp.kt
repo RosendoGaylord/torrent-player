@@ -36,6 +36,9 @@ class WebtorApp : Application() {
         super.onCreate()
         engine = EngineHost(this)
         engineClient = EngineClient(engine)
+        val dnsPrefs = getSharedPreferences("settings", MODE_PRIVATE)
+        AppDns.configure(engineClient, TrackerDnsMode.parse(dnsPrefs.getString("trackerDnsMode", null)),
+            dnsPrefs.getString("trackerDnsCustom", "").orEmpty(), DnsScope.parse(dnsPrefs.getString("dnsScope", null)), ready = false)
         session = LibrarySession(this, engineClient, engine)
         thumbnails = ThumbnailRepository(this, engine)
         engine.start()

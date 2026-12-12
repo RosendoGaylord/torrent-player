@@ -824,6 +824,13 @@ impl ClientInner {
         }
     }
 
+    pub fn resolve_tracker_hostname(&self, host: &str) -> std::io::Result<Vec<std::net::IpAddr>> {
+        self.block_on(async {
+            wt_discovery::tracker_dns::resolve_host(host, 0).await
+                .map(|addresses| addresses.into_iter().map(|a| a.ip()).collect())
+        })
+    }
+
     pub fn set_outgoing_tcp_conn_hook(&self, hook: Option<TcpConnHook>) {
         *self.outgoing_tcp_conn_hook.write() = hook;
     }

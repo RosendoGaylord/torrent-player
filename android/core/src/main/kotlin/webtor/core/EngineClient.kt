@@ -525,6 +525,16 @@ class EngineClient(
     fun setTrackerDns(mode: String, custom: String): String =
         post("/dns", JSONObject().put("mode", mode).put("custom", custom)).getString("mode")
 
+    /** Address bytes avoid a second platform DNS lookup. */
+    fun resolveDns(host: String): List<ByteArray> {
+        val rows = post("/dns/lookup", JSONObject().put("host", host)).getJSONArray("addresses")
+        return List(rows.length()) { i ->
+            val row = rows.getJSONArray(i)
+            require(row.length() == 4 || row.length() == 16)
+            ByteArray(row.length()) { j -> row.getInt(j).also { require(it in 0..255) }.toByte() }
+        }
+    }
+
     fun getCache(): CacheSummary {
         val json = get("/cache")
         return parseCacheSummary(json)

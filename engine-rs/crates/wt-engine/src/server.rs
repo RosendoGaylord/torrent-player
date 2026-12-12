@@ -917,6 +917,7 @@ impl EngineServer {
             ("POST", ["network"]) => self.handle_network_change(body_str),
             ("GET", ["dns"]) => self.handle_get_dns(),
             ("POST", ["dns"]) => self.handle_post_dns(body_str),
+            ("POST", ["dns", "lookup"]) => self.handle_dns_lookup(body_str),
             ("GET", ["bypass"]) => self.handle_get_bypass(),
             ("POST", ["bypass"]) => self.handle_post_bypass(body_str),
             ("GET", ["cache"]) => self.handle_get_cache(),
@@ -2443,6 +2444,26 @@ impl EngineServer {
             200,
             serde_json::to_vec(&OkResponse { ok: true, id: None }).unwrap(),
         )
+    }
+
+    fn handle_dns_lookup(&self, body: &str) -> (u16, Vec<u8>) {
+        let req: serde_json::Value = match serde_json::from_str(body) {
+            Ok(value) => value,
+            Err(_) => return (400, serde_json::to_vec(&json!({"error":"Invalid DNS lookup"})).unwrap()),
+        };
+        let Some(host) = req.get("host").and_then(|v| v.as_str()).filter(|h| !h.is_empty() && h.len() <= 253 && h.is_ascii()) else {
+            return (400, serde_json::to_vec(&json!({"error":"Invalid hostname"})).unwrap());
+        };
+        match self.client.inner.resolve_tracker_hostname(host) {
+            Ok(addresses) if !addresses.is_empty() => {
+                let bytes: Vec<Vec<u8>> = addresses.into_iter().map(|ip| match ip {
+                    std::net::IpAddr::V4(a) => a.octets().to_vec(),
+                    std::net::IpAddr::V6(a) => a.octets().to_vec(),
+                }).collect();
+                (200, serde_json::to_vec(&json!({"addresses":bytes})).unwrap())
+            }
+            _ => (502, serde_json::to_vec(&json!({"error":"DNS resolution failed"})).unwrap()),
+        }
     }
 
     fn handle_get_dns(&self) -> (u16, Vec<u8>) {
