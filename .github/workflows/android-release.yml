@@ -185,7 +185,11 @@ jobs:
 
           "$build_tools/zipalign" -c -P 16 4 "$output"
           "$build_tools/apksigner" verify --verbose --print-certs "$output" | tee signed/SIGNATURE.txt
-          mapfile -t fingerprints < <(sed -n 's/^Signer #[0-9][0-9]* certificate SHA-256 digest: //p' signed/SIGNATURE.txt | tr 'A-F' 'a-f')
+          # Build Tools 37 prints "V3.0 Signer:" rather than "Signer #1".
+          # Accept both formats, but require exactly one signer and one unique
+          # certificate digest equal to the pinned release certificate.
+          grep -Eq '^Number of signers: 1[[:space:]]*$' signed/SIGNATURE.txt || { echo "::error::Expected exactly one APK signer"; exit 1; }
+          mapfile -t fingerprints < <(sed -nE 's/^(Signer #[0-9]+|V[0-9]+([.][0-9]+)* Signer:) certificate SHA-256 digest: ([[:xdigit:]]{64})[[:space:]]*$/\3/p' signed/SIGNATURE.txt | tr 'A-F' 'a-f' | sort -u)
           [[ "${#fingerprints[@]}" == 1 && "${fingerprints[0]}" == "$EXPECTED_CERT_SHA256" ]] || { echo "::error::Signing certificate mismatch"; exit 1; }
           rm -f "$output.idsig"
           (cd signed && sha256sum "CineTor-v$version.apk" > SHA256SUMS)
