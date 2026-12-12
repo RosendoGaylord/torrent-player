@@ -153,6 +153,11 @@ impl<S> BypassStream<S> {
 
 
 
+    pub fn with_policy_active(mut self, active: Arc<dyn Fn() -> bool + Send + Sync>) -> Self {
+        self.policy_active = Some(active);
+        self
+    }
+
     pub fn into_inner(self) -> S {
         self.inner
     }

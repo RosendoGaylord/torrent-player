@@ -166,7 +166,7 @@ pub struct EngineServer {
     pub playback_readers: Mutex<HashMap<i64, Arc<PlaybackReader>>>,
     resume_state: Mutex<playback_resume::ResumeState>,
     pub next_reader_id: AtomicI64,
-    pub bypass_enabled: AtomicBool,
+    pub bypass_enabled: Arc<AtomicBool>,
     pub(crate) idle_states: crate::startup_policy::IdleStates,
     /// Go `peerHints`: peers that completed a handshake, per torrent.
     pub(crate) peer_hints: Arc<Mutex<wt_storage::PeerHintStore>>,
@@ -414,7 +414,7 @@ impl EngineServer {
             playback_readers: Mutex::new(HashMap::new()),
             resume_state: Mutex::new(playback_resume::ResumeState::default()),
             next_reader_id: AtomicI64::new(1),
-            bypass_enabled: AtomicBool::new(false),
+            bypass_enabled: Arc::new(AtomicBool::new(false)),
             idle_states: Default::default(),
             peer_hints: hint_store,
         });
@@ -915,6 +915,8 @@ impl EngineServer {
             ("GET", ["settings"]) => self.handle_get_settings(),
             ("POST", ["settings"]) => self.handle_post_settings(body_str),
             ("POST", ["network"]) => self.handle_network_change(body_str),
+            ("GET", ["dns"]) => self.handle_get_dns(),
+            ("POST", ["dns"]) => self.handle_post_dns(body_str),
             ("GET", ["bypass"]) => self.handle_get_bypass(),
             ("POST", ["bypass"]) => self.handle_post_bypass(body_str),
             ("GET", ["cache"]) => self.handle_get_cache(),
@@ -2443,16 +2445,34 @@ impl EngineServer {
         )
     }
 
+    fn handle_get_dns(&self) -> (u16, Vec<u8>) {
+        let (mode, custom) = wt_core::tracker_dns::configuration();
+        (200, serde_json::to_vec(&json!({"mode":mode,"custom":custom})).unwrap())
+    }
+
+    fn handle_post_dns(&self, body: &str) -> (u16, Vec<u8>) {
+        let req: serde_json::Value = match serde_json::from_str(body) {
+            Ok(value) => value,
+            Err(_) => return (400, serde_json::to_vec(&json!({"error":"Invalid DNS settings"})).unwrap()),
+        };
+        let Some(mode) = req.get("mode").and_then(|v| v.as_str()) else {
+            return (400, serde_json::to_vec(&json!({"error":"Missing DNS mode"})).unwrap());
+        };
+        let custom = req.get("custom").and_then(|v| v.as_str()).unwrap_or("");
+        match wt_core::tracker_dns::configure(mode, custom) {
+            Ok(()) => self.handle_get_dns(),
+            Err(error) => (400, serde_json::to_vec(&json!({"error":error})).unwrap()),
+        }
+    }
+
     fn handle_get_bypass(&self) -> (u16, Vec<u8>) {
         let enabled = self.bypass_enabled.load(Ordering::SeqCst);
-        // Nothing wraps peer or tracker sockets in this engine yet, so the
-        // switch is remembered and reported as not running.
         let status = BypassStatus {
             enabled,
-            active: false,
-            mode: wt_policy::BYPASS_MODE_OFF.to_string(),
-            coverage: None,
-            error: enabled.then(|| "Anti-DPI is not available in this version".to_string()),
+            active: enabled,
+            mode: if enabled { wt_policy::BYPASS_MODE_TCP_SPLIT } else { wt_policy::BYPASS_MODE_OFF }.to_string(),
+            coverage: enabled.then(|| vec!["outgoing-tcp-peers".into()]),
+            error: None,
         };
         (200, serde_json::to_vec(&status).unwrap())
     }
@@ -2471,7 +2491,25 @@ impl EngineServer {
             .get("enabled")
             .and_then(|v| v.as_bool())
             .unwrap_or(false);
-        self.bypass_enabled.store(enabled, Ordering::SeqCst);
+        if enabled {
+            let policy = self.bypass_enabled.clone();
+            let hook: wt_core::TcpConnHook = Arc::new(move |tcp| {
+                if !policy.load(Ordering::SeqCst)
+                    || tcp.peer_addr().map(|addr| addr.ip().is_loopback()).unwrap_or(true)
+                {
+                    return Box::new(tcp) as Box<dyn wt_core::PeerStream>;
+                }
+                let policy = policy.clone();
+                Box::new(wt_policy::BypassStream::new(tcp)
+                    .with_policy_active(Arc::new(move || policy.load(Ordering::SeqCst))))
+                    as Box<dyn wt_core::PeerStream>
+            });
+            self.client.set_outgoing_tcp_conn_hook(Some(hook));
+            self.bypass_enabled.store(true, Ordering::SeqCst);
+        } else {
+            self.bypass_enabled.store(false, Ordering::SeqCst);
+            self.client.set_outgoing_tcp_conn_hook(None);
+        }
         self.handle_get_bypass()
     }
 

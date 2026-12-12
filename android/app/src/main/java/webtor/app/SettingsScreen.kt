@@ -148,6 +148,7 @@ fun SettingsScreen(
     onHomeLayout: (HomeLayout) -> Unit = {},
     onPerformanceMode: (PerformanceMode) -> Unit = {},
     onSwarmMode: (SwarmMode) -> Unit = {},
+    onTrackerDns: (TrackerDnsMode, String) -> Unit = { _, _ -> },
 ) {
     var openCategory by remember { mutableStateOf<SettingsCategory?>(null) }
     val handleBack: () -> Unit = {
@@ -253,14 +254,19 @@ fun SettingsScreen(
                             )
                         }
                     }
-                    SettingsCategory.Connections -> item(key = "connections") {
-                        ConnectionsSection(
-                            state = state,
-                            onNetworkPolicy = onNetworkPolicy,
-                            onDownloadRateKiB = onDownloadRateKiB,
-                            onMaxPeers = onMaxPeers,
-                            onMaxPeersCommit = onMaxPeersCommit,
-                        )
+                    SettingsCategory.Connections -> {
+                        item(key = "connections") {
+                            ConnectionsSection(
+                                state = state,
+                                onNetworkPolicy = onNetworkPolicy,
+                                onDownloadRateKiB = onDownloadRateKiB,
+                                onMaxPeers = onMaxPeers,
+                                onMaxPeersCommit = onMaxPeersCommit,
+                            )
+                        }
+                        item(key = "tracker_dns") {
+                            SettingsCard { TrackerDnsSettings(state, onTrackerDns, Modifier.padding(16.dp)) }
+                        }
                     }
                     SettingsCategory.Seeding -> {
                         item(key = "seeding_main") {
@@ -850,10 +856,10 @@ private fun ExperimentalSection(state: UiState, onAntiDpi: (Boolean) -> Unit) {
             title = "Anti-DPI",
             supporting = when {
                 !state.antiDpiEnabled ->
-                    "For networks that block torrents. Not working in this version yet."
+                    "Experimental TCP write splitting for new outgoing peer connections. Off by default."
                 state.bypassStatus?.error != null -> "Not running: ${state.bypassStatus.error}."
                 state.bypassStatus?.active == true ->
-                    "On for new TCP peer connections. It does not hide your address."
+                    "TCP adapter enabled for new outgoing peers only. Does not cover UDP, trackers or hide your address. Network effectiveness is unverified."
                 else -> "Turning on…"
             },
             checked = state.antiDpiEnabled,
