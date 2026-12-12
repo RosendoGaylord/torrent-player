@@ -4,6 +4,8 @@ import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -40,8 +42,11 @@ internal fun TrackerDnsSettings(state: UiState, apply: (TrackerDnsMode, String) 
             style = MaterialTheme.typography.bodySmall)
         Column(Modifier.selectableGroup()) {
             TrackerDnsMode.entries.forEach { option ->
-                Row(Modifier.fillMaxWidth().selectable(selected = mode == option, role = Role.RadioButton,
-                    onClick = { mode = option }).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                val feedback = rememberSettingsFeedback()
+                val interaction = remember { MutableInteractionSource() }
+                Row(Modifier.fillMaxWidth().settingsPress(interaction, pressedScale = 0.985f)
+                    .selectable(selected = mode == option, role = Role.RadioButton, interactionSource = interaction,
+                    indication = LocalIndication.current, onClick = { feedback(); mode = option }).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     RadioButton(selected = mode == option, onClick = null)
                     Spacer(Modifier.width(12.dp))
                     Text(option.label)
@@ -54,7 +59,7 @@ internal fun TrackerDnsSettings(state: UiState, apply: (TrackerDnsMode, String) 
                 placeholder = { Text(if (mode == TrackerDnsMode.CustomDoh) "https://resolver.example/dns-query" else "1.1.1.1") },
                 modifier = Modifier.fillMaxWidth())
         }
-        Button(onClick = { apply(mode, custom) }, enabled = state.engineReady && (!mode.needsCustom || custom.isNotBlank()),
+        SettingsButton(onClick = { apply(mode, custom) }, enabled = state.engineReady && (!mode.needsCustom || custom.isNotBlank()),
             modifier = Modifier.fillMaxWidth()) { Text("Apply DNS") }
         Text(if (state.dnsApplied) "Engine configured: ${state.dnsMode.label}" else state.dnsError ?: "Resolver not confirmed yet",
             style = MaterialTheme.typography.bodySmall, color = if (state.dnsError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
@@ -64,7 +69,7 @@ internal fun TrackerDnsSettings(state: UiState, apply: (TrackerDnsMode, String) 
         Text("Android Private DNS", fontWeight = FontWeight.SemiBold)
         Text("For TMDB, WebSocket trackers, DHT bootstrap and other app traffic, configure Android Private DNS separately in your device network settings.",
             style = MaterialTheme.typography.bodySmall)
-        OutlinedButton(onClick = {
+        SettingsOutlinedButton(onClick = {
             settingsError = runCatching { context.startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) }.isFailure
         }, modifier = Modifier.fillMaxWidth()) { Text("Open Android network settings") }
         if (settingsError) Text("Open Settings → Network & internet → Private DNS manually.", style = MaterialTheme.typography.bodySmall)

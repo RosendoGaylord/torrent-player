@@ -331,9 +331,9 @@ internal fun CineTorUpdatePanel(modifier: Modifier = Modifier, initial: CineTorU
                 Text("Automatic update check")
                 Text("Once a day when the app opens", style = MaterialTheme.typography.labelSmall)
             }
-            Switch(checked = auto, onCheckedChange = { auto = it; prefs.edit().putBoolean("auto_check", it).apply() })
+            SettingsSwitch(checked = auto, onCheckedChange = { auto = it; prefs.edit().putBoolean("auto_check", it).apply() })
         }
-        OutlinedButton(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
+        SettingsOutlinedButton(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
             runTask {
                 message = "Checking GitHub…"
                 candidate = CineTorUpdater.latest()
@@ -344,7 +344,7 @@ internal fun CineTorUpdatePanel(modifier: Modifier = Modifier, initial: CineTorU
         if (savedToken) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Read-only token saved on this device", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                TextButton(enabled = !busy, onClick = {
+                SettingsTextButton(enabled = !busy, onClick = {
                     runTask {
                         withContext(Dispatchers.IO) { UpdateTokenStore.clear(context) }
                         savedToken = false
@@ -357,20 +357,20 @@ internal fun CineTorUpdatePanel(modifier: Modifier = Modifier, initial: CineTorU
             Text("CineTor v${next.version}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text("${String.format(java.util.Locale.US, "%.1f", next.bytes / 1048576.0)} MiB artifact · commit ${next.commit.take(7)}",
                 style = MaterialTheme.typography.bodySmall)
-            Button(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
+            SettingsButton(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
                 runTask {
                     val access = withContext(Dispatchers.IO) { UpdateTokenStore.read(context) }
                     if (access.isNullOrBlank()) { rememberToken = false; showToken = true }
                     else fetchUpdate(next, access, false)
                 }
             }) { Text("Download verified update") }
-            TextButton(enabled = !busy, onClick = { uri.openUri(next.browserUrl) }) { Text("Open artifact on GitHub instead") }
+            SettingsTextButton(enabled = !busy, onClick = { uri.openUri(next.browserUrl) }) { Text("Open artifact on GitHub instead") }
         }
-        OutlinedButton(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
+        SettingsOutlinedButton(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
             picker.launch(arrayOf("application/zip", "application/vnd.android.package-archive", "application/octet-stream"))
         }) { Text("Import downloaded APK or ZIP") }
         ready?.let { update ->
-            Button(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
+            SettingsButton(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
                 runTask {
                     CineTorUpdater.verifyReady(context, update)
                     message = if (CineTorUpdater.install(context, update)) "Confirm the Android installation prompt."
@@ -404,20 +404,20 @@ internal fun CineTorUpdatePanel(modifier: Modifier = Modifier, initial: CineTorU
                             label = { Text("Read-only GitHub token") }, singleLine = true,
                             visualTransformation = PasswordVisualTransformation())
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = rememberToken, onCheckedChange = { rememberToken = it })
+                            SettingsCheckbox(checked = rememberToken, onCheckedChange = { rememberToken = it })
                             Text("Remember on this device (encrypted)", style = MaterialTheme.typography.bodySmall)
                         }
-                        TextButton(onClick = { uri.openUri(CineTorUpdater.TOKEN_PAGE) }) { Text("Create a read-only token on GitHub") }
+                        SettingsTextButton(onClick = { uri.openUri(CineTorUpdater.TOKEN_PAGE) }) { Text("Create a read-only token on GitHub") }
                     }
                 },
-                confirmButton = { TextButton(enabled = token.isNotBlank() && !busy, onClick = {
+                confirmButton = { SettingsTextButton(enabled = token.isNotBlank() && !busy, onClick = {
                     val access = token.trim()
                     val next = candidate
                     token = ""; showToken = false
                     val keep = rememberToken
                     if (next != null) runTask { fetchUpdate(next, access, keep) }
                 }) { Text("Download") } },
-                dismissButton = { TextButton(onClick = { token = ""; showToken = false }) { Text("Cancel") } })
+                dismissButton = { SettingsTextButton(onClick = { token = ""; showToken = false }) { Text("Cancel") } })
         }
     }
 }
@@ -443,13 +443,13 @@ internal fun CineTorUpdateNotice(enabled: Boolean) {
             onDismissRequest = { candidate = null },
             title = { Text("CineTor update available") },
             text = { Text("A newer signed build, v${candidate?.version}, is ready.") },
-            confirmButton = { TextButton(onClick = { open = true }) { Text("View update") } },
-            dismissButton = { TextButton(onClick = { candidate = null }) { Text("Later") } }
+            confirmButton = { SettingsTextButton(onClick = { open = true }) { Text("View update") } },
+            dismissButton = { SettingsTextButton(onClick = { candidate = null }) { Text("Later") } }
         ) else AlertDialog(
             onDismissRequest = { candidate = null; open = false },
             title = { Text("App updates") },
             text = { CineTorUpdatePanel(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()), candidate) },
-            confirmButton = { TextButton(onClick = { candidate = null; open = false }) { Text("Close") } }
+            confirmButton = { SettingsTextButton(onClick = { candidate = null; open = false }) { Text("Close") } }
         )
     }
 }

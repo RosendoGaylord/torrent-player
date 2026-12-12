@@ -878,7 +878,7 @@ fun SearchTabContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(10.dp))
-                    OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = {
+                    SettingsOutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = {
                         links.openUri("https://www.themoviedb.org/settings/api")
                     }) { Text("Get API Key ↗") }
                     Text("If registration is difficult on mobile, use Desktop site in your browser.",
@@ -893,11 +893,11 @@ fun SearchTabContent(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        TextButton(enabled = !verifying, onClick = {
+                        SettingsTextButton(enabled = !verifying, onClick = {
                             clipboard.getText()?.text?.trim()?.let { draftKey = it; validation = null }
                         }) { Text("Paste") }
-                        TextButton(onClick = { reveal = !reveal }) { Text(if (reveal) "Hide" else "Show") }
-                        TextButton(enabled = !verifying && draftKey.isNotBlank(), onClick = { verify(false) }) { Text("Verify") }
+                        SettingsTextButton(onClick = { reveal = !reveal }) { Text(if (reveal) "Hide" else "Show") }
+                        SettingsTextButton(enabled = !verifying && draftKey.isNotBlank(), onClick = { verify(false) }) { Text("Verify") }
                     }
                     if (verifying) LinearProgressIndicator(Modifier.fillMaxWidth())
                     Text(if (verifying) "Checking TMDB…" else validation?.message
@@ -922,7 +922,7 @@ fun SearchTabContent(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        Switch(
+                        SettingsSwitch(
                             checked = show18Plus,
                             onCheckedChange = { enabled ->
                                 show18Plus = enabled
@@ -933,7 +933,7 @@ fun SearchTabContent(
                 }
             },
             confirmButton = {
-                TextButton(
+                SettingsTextButton(
                     enabled = !verifying && draftKey.isNotBlank(),
                     onClick = { verify(true) },
                 ) {
@@ -943,7 +943,7 @@ fun SearchTabContent(
             dismissButton = {
                 Row {
                     if (tmdbKey.isNotBlank()) {
-                        TextButton(
+                        SettingsTextButton(
                             enabled = !verifying,
                             onClick = {
                                 tmdbKey = ""
@@ -954,7 +954,7 @@ fun SearchTabContent(
                             Text("Clear")
                         }
                     }
-                    TextButton(onClick = { showTmdbDialog = false }) {
+                    SettingsTextButton(onClick = { showTmdbDialog = false }) {
                         Text("Cancel")
                     }
                 }

@@ -23,6 +23,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -168,7 +172,7 @@ fun SettingsScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = handleBack) {
+                    SettingsIconButton(onClick = handleBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
@@ -365,6 +369,8 @@ private fun SettingsHub(
 @Composable
 private fun HubCategoryRow(category: SettingsCategory, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val feedback = rememberSettingsFeedback()
+    val interaction = remember { MutableInteractionSource() }
     ListItem(
         leadingContent = {
             Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))
@@ -395,7 +401,8 @@ private fun HubCategoryRow(category: SettingsCategory, onClick: () -> Unit) {
         colors = RowColors,
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .settingsPress(interaction, pressedScale = 0.985f)
+            .clickable(interactionSource = interaction, indication = LocalIndication.current, role = Role.Button, onClick = { feedback(); onClick() })
             .heightIn(min = 56.dp),
     )
 }
@@ -591,7 +598,7 @@ private fun StorageFolderSection(
                     Text(state.storageFolderName, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                 }
                 Spacer(Modifier.width(12.dp))
-                OutlinedButton(onClick = onPickFolder, contentPadding = CompactButtonPadding) { Text("Change") }
+                SettingsOutlinedButton(onClick = onPickFolder, contentPadding = CompactButtonPadding) { Text("Change") }
             }
             if (storageKnown) {
                 LinearProgressIndicator(
@@ -618,7 +625,7 @@ private fun StorageFolderSection(
                 ) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(state.storageAccessWarning, style = MaterialTheme.typography.bodySmall, color = colors.onErrorContainer)
-                        OutlinedButton(
+                        SettingsOutlinedButton(
                             onClick = onPickFolder,
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.onErrorContainer),
                         ) { Text("Choose the folder again") }
@@ -626,7 +633,7 @@ private fun StorageFolderSection(
                 }
             }
             if (state.hasCustomFolder) {
-                TextButton(onClick = onClearFolder, contentPadding = PaddingValues(0.dp)) {
+                SettingsTextButton(onClick = onClearFolder, contentPadding = PaddingValues(0.dp)) {
                     Text("Use Downloads/Webtor again")
                 }
             }
@@ -666,17 +673,22 @@ private fun StorageMemorySection(
                 Spacer(Modifier.width(12.dp))
                 ValueBadge(formatRamCacheMiB(ramDraft))
             }
+            val sliderFeedback = rememberSettingsFeedback()
             Slider(
                 value = ramStep,
                 onValueChange = { ramStep = it },
                 onValueChangeFinished = {
+                    sliderFeedback()
                     onRamCache(RAM_CACHE_STEPS_MIB[ramStep.roundToInt().coerceIn(RAM_CACHE_STEPS_MIB.indices)])
                 },
                 valueRange = 0f..RAM_CACHE_STEPS_MIB.lastIndex.toFloat(),
                 steps = RAM_CACHE_STEPS_MIB.size - 2,
                 modifier = Modifier.fillMaxWidth(),
             )
-            FilterChip(selected = state.ramCacheAuto, onClick = onAutoRamCache, label = { Text("Auto") })
+            val feedback = rememberSettingsFeedback()
+            val interaction = remember { MutableInteractionSource() }
+            FilterChip(selected = state.ramCacheAuto, onClick = { feedback(); onAutoRamCache() },
+                interactionSource = interaction, modifier = Modifier.settingsPress(interaction), label = { Text("Auto") })
         }
     }
 }
@@ -723,10 +735,11 @@ private fun ConnectionsSection(
                 }
                 ValueBadge("${state.maxPeers}")
             }
+            val sliderFeedback = rememberSettingsFeedback()
             Slider(
                 value = state.maxPeers.toFloat(),
                 onValueChange = { onMaxPeers(it.toInt()) },
-                onValueChangeFinished = onMaxPeersCommit,
+                onValueChangeFinished = { sliderFeedback(); onMaxPeersCommit() },
                 valueRange = 8f..500f,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -1035,6 +1048,8 @@ private fun SettingRow(
 ) {
     val colors = MaterialTheme.colorScheme
     val resolvedTitleColor = if (titleColor == Color.Unspecified) colors.onSurface else titleColor
+    val feedback = rememberSettingsFeedback()
+    val interaction = remember { MutableInteractionSource() }
     ListItem(
         headlineContent = {
             Text(
@@ -1056,7 +1071,9 @@ private fun SettingRow(
         colors = RowColors,
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier)
+            .then(if (onClick != null) Modifier.settingsPress(interaction, pressedScale = 0.985f)
+                .clickable(interactionSource = interaction, indication = LocalIndication.current, enabled = enabled, role = Role.Button,
+                    onClick = { feedback(); onClick() }) else Modifier)
             .heightIn(min = 56.dp),
     )
 }
@@ -1064,6 +1081,8 @@ private fun SettingRow(
 /** Tapping anywhere on the row flips the switch. */
 @Composable
 private fun SwitchSetting(title: String, supporting: String?, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    val feedback = rememberSettingsFeedback()
+    val interaction = remember { MutableInteractionSource() }
     ListItem(
         headlineContent = {
             Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
@@ -1079,7 +1098,9 @@ private fun SwitchSetting(title: String, supporting: String?, checked: Boolean, 
         colors = RowColors,
         modifier = Modifier
             .fillMaxWidth()
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .settingsPress(interaction, pressedScale = 0.985f)
+            .toggleable(value = checked, interactionSource = interaction, indication = LocalIndication.current,
+                role = Role.Switch, onValueChange = { feedback(); onCheckedChange(it) })
             .heightIn(min = 56.dp),
     )
 }
@@ -1103,7 +1124,7 @@ internal fun <T> ChoiceSetting(
         SettingText(title, supporting)
         if (segmented && options.size in 2..5) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 options.forEach { (value, label) ->
@@ -1160,8 +1181,8 @@ private fun LiquidGlassSwitch(checked: Boolean) {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val thumbOffset by animateDpAsState(
         targetValue = if (checked) 22.dp else 2.dp,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
+        animationSpec = if (LocalReducedEffects.current) snap() else spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
             stiffness = Spring.StiffnessMedium,
         ),
         label = "switch_thumb",
@@ -1229,6 +1250,8 @@ private fun LiquidGlassPill(
 ) {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val pillShape = CircleShape
+    val feedback = rememberSettingsFeedback()
+    val interaction = remember { MutableInteractionSource() }
     val bgBrush = if (selected) {
         Brush.linearGradient(listOf(Color(0xFF7C3AED), Color(0xFF9333EA), Color(0xFFA855F7)))
     } else {
@@ -1255,11 +1278,12 @@ private fun LiquidGlassPill(
             isDark -> Color.White.copy(alpha = 0.88f)
             else -> Color(0xFF1F1638)
         },
-        animationSpec = tween(180),
+        animationSpec = if (LocalReducedEffects.current) snap() else tween(150),
         label = "pill_text",
     )
     Box(
         modifier = modifier
+            .settingsPress(interaction)
             .alpha(if (enabled) 1f else 0.45f)
             .then(
                 if (selected) {
@@ -1276,7 +1300,10 @@ private fun LiquidGlassPill(
             .clip(pillShape)
             .background(bgBrush)
             .border(BorderStroke(1.dp, borderBrush), pillShape)
-            .clickable(enabled = enabled, onClick = onClick)
+            .selectable(selected = selected, enabled = enabled, interactionSource = interaction,
+                indication = LocalIndication.current, role = Role.RadioButton,
+                onClick = { feedback(); onClick() })
+            .heightIn(min = 44.dp)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {

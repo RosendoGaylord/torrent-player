@@ -38,8 +38,8 @@ enum class PerformanceMode(val label: String, val detail: String, val forwardMiB
 }
 
 enum class SwarmMode(val label: String, val detail: String) {
-    Classic("Classic Swarm (v134)", "Original speed-first peer selection and discovery. Default."),
-    Smart("Smart Swarm (v135)", "Experimental scoring with RTT, recent delivery and adaptive source history.");
+    Classic("Classic", "Original speed-first peer selection and discovery. Default."),
+    Smart("Smart", "Experimental scoring with RTT, recent delivery and adaptive source history.");
 
     companion object {
         fun parse(value: String?): SwarmMode = entries.firstOrNull { it.name == value } ?: Classic
@@ -72,6 +72,7 @@ internal fun PerformanceSettings(state: UiState, select: (PerformanceMode) -> Un
                 supporting = state.swarmMode.detail,
                 options = SwarmMode.entries.map { it to it.label },
                 selected = state.swarmMode,
+                segmented = true,
                 onSelect = selectSwarm,
             )
             Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
