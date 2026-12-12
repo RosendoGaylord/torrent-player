@@ -31,6 +31,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.BorderStroke
@@ -136,6 +147,7 @@ fun SearchScreen(
 ) {
     BackHandler(onBack = onBack)
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = { Text("Search Torrents", fontWeight = FontWeight.Bold) },
@@ -144,6 +156,10 @@ fun SearchScreen(
                         Icon(Icons.Default.Close, contentDescription = "Close search")
                     }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent,
+                    scrolledContainerColor = Color.Transparent,
+                ),
             )
         },
     ) { padding ->
@@ -312,40 +328,109 @@ fun SearchTabContent(
         Column(modifier = Modifier.fillMaxSize()) {
             Spacer(Modifier.height(10.dp))
 
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(50),
-                placeholder = { Text("Search movies, shows to stream...", color = Color(0xFF9E94B8)) },
-                singleLine = true,
-                leadingIcon = {
-                    Icon(Icons.Default.Search, contentDescription = null, tint = Color(0xFFB7A6E8))
-                },
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = AccentPurple,
-                    unfocusedBorderColor = AccentPurple.copy(alpha = 0.65f),
-                    focusedContainerColor = CardDark.copy(alpha = 0.7f),
-                    unfocusedContainerColor = CardDark.copy(alpha = 0.55f),
-                    cursorColor = AccentPurple,
+            val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+            val searchInteraction = remember { MutableInteractionSource() }
+            val isSearchFocused by searchInteraction.collectIsFocusedAsState()
+            val pillScale by animateFloatAsState(
+                targetValue = if (isSearchFocused) 1.015f else 1f,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessMediumLow,
                 ),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { runSearch() }),
-                trailingIcon = {
-                    if (query.isNotEmpty()) {
-                        IconButton(
-                            onClick = {
-                                query = ""
-                                searchedOnce = false
-                                results = emptyList()
-                                error = null
-                            },
-                        ) {
-                            Icon(Icons.Default.Clear, contentDescription = "Clear", tint = Color(0xFFB7A6E8))
-                        }
-                    }
-                },
+                label = "searchPillScale",
             )
+            val pillGlow by animateDpAsState(
+                targetValue = if (isSearchFocused) 20.dp else 10.dp,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessLow,
+                ),
+                label = "searchPillGlow",
+            )
+            val pillShape = RoundedCornerShape(50)
+            val pillFill = if (isDark) {
+                Brush.verticalGradient(
+                    listOf(Color(0xFF271F3F).copy(alpha = 0.72f), Color(0xFF161126).copy(alpha = 0.64f))
+                )
+            } else {
+                Brush.verticalGradient(
+                    listOf(Color.White.copy(alpha = 0.88f), Color(0xFFF3EEFF).copy(alpha = 0.78f))
+                )
+            }
+            val pillBorder = if (isSearchFocused) {
+                Brush.linearGradient(listOf(AccentPurple, Color(0xFFC084FC), AccentPurple.copy(alpha = 0.7f)))
+            } else if (isDark) {
+                Brush.linearGradient(listOf(Color.White.copy(alpha = 0.24f), AccentPurple.copy(alpha = 0.35f)))
+            } else {
+                Brush.linearGradient(listOf(Color.White.copy(alpha = 0.95f), AccentPurple.copy(alpha = 0.32f)))
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .graphicsLayer {
+                        scaleX = pillScale
+                        scaleY = pillScale
+                    }
+                    .shadow(
+                        elevation = pillGlow,
+                        shape = pillShape,
+                        ambientColor = AccentPurple.copy(alpha = if (isSearchFocused) 0.75f else 0.35f),
+                        spotColor = AccentPurple.copy(alpha = if (isSearchFocused) 0.85f else 0.4f),
+                    )
+                    .clip(pillShape)
+                    .background(pillFill)
+                    .border(if (isSearchFocused) 1.5.dp else 1.dp, pillBorder, pillShape),
+            ) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    interactionSource = searchInteraction,
+                    shape = pillShape,
+                    placeholder = {
+                        Text(
+                            "Search movies, shows to stream...",
+                            color = if (isDark) Color(0xFFA79CC4) else Color(0xFF6B5E8C),
+                        )
+                    },
+                    singleLine = true,
+                    leadingIcon = {
+                        Icon(
+                            Icons.Default.Search,
+                            contentDescription = null,
+                            tint = if (isSearchFocused) AccentPurple else if (isDark) Color(0xFFC4B5FD) else Color(0xFF7C3AED),
+                        )
+                    },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Color.Transparent,
+                        unfocusedBorderColor = Color.Transparent,
+                        focusedContainerColor = Color.Transparent,
+                        unfocusedContainerColor = Color.Transparent,
+                        cursorColor = AccentPurple,
+                    ),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { runSearch() }),
+                    trailingIcon = {
+                        if (query.isNotEmpty()) {
+                            IconButton(
+                                onClick = {
+                                    query = ""
+                                    searchedOnce = false
+                                    results = emptyList()
+                                    error = null
+                                },
+                            ) {
+                                Icon(
+                                    Icons.Default.Clear,
+                                    contentDescription = "Clear",
+                                    tint = if (isDark) Color(0xFFC4B5FD) else Color(0xFF7C3AED),
+                                )
+                            }
+                        }
+                    },
+                )
+            }
 
             if (!searchedOnce && !loading) {
                 Spacer(Modifier.height(8.dp))
@@ -360,35 +445,17 @@ fun SearchTabContent(
                             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            FilterChip(
+                            GlassSearchPill(
+                                label = if (tmdbKey.isNotBlank()) "TMDB Active" else "Add TMDB Key",
                                 selected = tmdbKey.isNotBlank(),
                                 onClick = { showTmdbDialog = true },
-                                leadingIcon = {
-                                    Icon(
-                                        if (tmdbKey.isNotBlank()) Icons.Default.Check else Icons.Default.Settings,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(15.dp),
-                                    )
-                                },
-                                label = {
-                                    Text(
-                                        if (tmdbKey.isNotBlank()) "TMDB Active" else "Add TMDB Key",
-                                        style = MaterialTheme.typography.labelSmall,
-                                    )
-                                },
+                                icon = if (tmdbKey.isNotBlank()) Icons.Default.Check else Icons.Default.Settings,
                             )
-                            FilterChip(
+                            GlassSearchPill(
+                                label = if (streamMode) "Auto-Clean ON" else "Auto-Clean OFF",
                                 selected = streamMode,
                                 onClick = { onToggleStreamMode(!streamMode) },
-                                leadingIcon = if (streamMode) {
-                                    { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(15.dp)) }
-                                } else null,
-                                label = {
-                                    Text(
-                                        if (streamMode) "Auto-Clean ON" else "Auto-Clean OFF",
-                                        style = MaterialTheme.typography.labelSmall,
-                                    )
-                                },
+                                icon = if (streamMode) Icons.Default.Check else null,
                             )
                         }
                     }
@@ -500,7 +567,8 @@ fun SearchTabContent(
 
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(SearchSource.entries) { item ->
-                        FilterChip(
+                        GlassSearchPill(
+                            label = item.label,
                             selected = source == item,
                             onClick = {
                                 if (source != item) {
@@ -508,27 +576,27 @@ fun SearchTabContent(
                                     if (query.isNotBlank()) runSearch(activeSource = item)
                                 }
                             },
-                            label = { Text(item.label) },
                         )
                     }
                     item {
-                        AssistChip(
+                        GlassSearchPill(
+                            label = "Sort: ${sortBy.label}",
+                            selected = false,
                             onClick = {
                                 sortBy = if (sortBy == SearchSort.SEEDERS) SearchSort.SIZE else SearchSort.SEEDERS
                             },
-                            label = { Text("Sort: ${sortBy.label}") },
                         )
                     }
                 }
 
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(6.dp))
 
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(QualityFilter.entries) { qf ->
-                        FilterChip(
+                        GlassSearchPill(
+                            label = qf.label,
                             selected = qualityFilter == qf,
                             onClick = { qualityFilter = qf },
-                            label = { Text(qf.label, style = MaterialTheme.typography.labelSmall) },
                         )
                     }
                 }
@@ -566,10 +634,27 @@ fun SearchTabContent(
                                     item.seeders >= 10 -> HealthYellow
                                     else -> HealthRed
                                 }
-                                Card(
-                                    colors = CardDefaults.cardColors(containerColor = CardDark),
+                                val cardShape = RoundedCornerShape(18.dp)
+                                val cardBg = if (isDark) {
+                                    Brush.verticalGradient(
+                                        listOf(Color(0xFF251E3B).copy(alpha = 0.62f), Color(0xFF151024).copy(alpha = 0.52f))
+                                    )
+                                } else {
+                                    Brush.verticalGradient(
+                                        listOf(Color.White.copy(alpha = 0.85f), Color(0xFFF4F0FF).copy(alpha = 0.72f))
+                                    )
+                                }
+                                val cardBorder = if (isDark) {
+                                    Brush.linearGradient(listOf(Color.White.copy(alpha = 0.18f), Color.White.copy(alpha = 0.04f)))
+                                } else {
+                                    Brush.linearGradient(listOf(Color.White.copy(alpha = 0.95f), AccentPurple.copy(alpha = 0.18f)))
+                                }
+                                Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .clip(cardShape)
+                                        .background(cardBg)
+                                        .border(1.dp, cardBorder, cardShape)
                                         .clickable { onSelectMagnet(item.toMagnet()) },
                                 ) {
                                     Row(
@@ -1053,4 +1138,83 @@ private fun readDiscoverCache(raw: String?): List<DiscoverSection> {
         }
         out
     }.getOrDefault(emptyList())
+}
+
+
+@Composable
+private fun GlassSearchPill(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.94f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium,
+        ),
+        label = "pillScale",
+    )
+    val shape = RoundedCornerShape(50)
+    val bgBrush = when {
+        selected -> Brush.horizontalGradient(listOf(Color(0xFF7C3AED), Color(0xFFA855F7)))
+        isDark -> Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.11f), Color.White.copy(alpha = 0.05f)))
+        else -> Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.88f), Color(0xFFF3EEFF).copy(alpha = 0.72f)))
+    }
+    val borderBrush = when {
+        selected -> Brush.linearGradient(listOf(Color.White.copy(alpha = 0.45f), Color(0xFFD8B4FE).copy(alpha = 0.35f)))
+        isDark -> Brush.linearGradient(listOf(Color.White.copy(alpha = 0.20f), Color.White.copy(alpha = 0.06f)))
+        else -> Brush.linearGradient(listOf(Color.White, AccentPurple.copy(alpha = 0.22f)))
+    }
+    val contentColor = when {
+        selected -> Color.White
+        isDark -> Color(0xFFE5DEFF)
+        else -> Color(0xFF2D2246)
+    }
+
+    Row(
+        modifier = Modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .then(
+                if (selected) {
+                    Modifier.shadow(
+                        elevation = 10.dp,
+                        shape = shape,
+                        ambientColor = AccentPurple,
+                        spotColor = AccentPurple,
+                    )
+                } else {
+                    Modifier
+                }
+            )
+            .clip(shape)
+            .background(bgBrush)
+            .border(1.dp, borderBrush, shape)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(14.dp),
+            )
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            color = contentColor,
+        )
+    }
 }
