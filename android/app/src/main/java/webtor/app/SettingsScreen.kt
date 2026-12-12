@@ -214,7 +214,7 @@ fun SettingsScreen(
                         }
                     }
                     SettingsCategory.Performance -> item(key = "performance") {
-                        SettingsCard { PerformanceSettings(state, onPerformanceMode, onSwarmMode, Modifier.padding(16.dp)) }
+                        PerformanceSettings(state, onPerformanceMode, onSwarmMode)
                     }
                     SettingsCategory.Appearance -> {
                         item(key = "appearance_library") {
@@ -982,7 +982,7 @@ private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
 
 /** A titled surface of related settings — quiet label, soft card, no nested chrome. */
 @Composable
-private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
+internal fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             text = title,
@@ -1087,7 +1087,7 @@ private fun SwitchSetting(title: String, supporting: String?, checked: Boolean, 
 /** One choice from a short list — segmented for two options, chips otherwise. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
-private fun <T> ChoiceSetting(
+internal fun <T> ChoiceSetting(
     title: String,
     supporting: String?,
     options: List<Pair<T, String>>,
