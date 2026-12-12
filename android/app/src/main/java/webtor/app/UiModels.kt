@@ -20,7 +20,7 @@ data class DeleteRequest(
     val title: String,
 )
 
-enum class AppTheme { AMOLED, AERO, ANTIQUITY, RETRO, WADA }
+enum class AppTheme { AMOLED, AERO, ANTIQUITY, RETRO, WADA, LIQUID_GLASS }
 
 /** Home library card density. Persisted as settings key `homeLayout` ("Big" / "Small"). */
 enum class HomeLayout { Big, Small }

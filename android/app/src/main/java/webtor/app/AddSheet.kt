@@ -1,5 +1,15 @@
 package webtor.app
 
+import androidx.compose.foundation.BorderStroke
+
+import androidx.compose.ui.text.AnnotatedString
+
+import androidx.compose.material.icons.filled.Link
+
+import androidx.compose.material.icons.filled.Edit
+
+import androidx.compose.material.icons.filled.ContentCopy
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -308,7 +318,16 @@ fun AddSheet(
                             .fillMaxWidth()
                             .clip(rowShape)
                             .background(glassBg)
-                            .border(1.dp, glassBorder, rowShape),
+                            .border(
+                                1.dp,
+                                if (selected) Brush.linearGradient(
+                                    listOf(
+                                        accentPurple.copy(alpha = 0.65f),
+                                        accentPurple.copy(alpha = 0.20f),
+                                    ),
+                                ) else glassBorder,
+                                rowShape,
+                            ),
                     ) {
                         Row(
                             Modifier.fillMaxWidth().heightIn(min = 56.dp)
@@ -316,7 +335,16 @@ fun AddSheet(
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Checkbox(checked = selected, onCheckedChange = null, enabled = !busy)
+                            Checkbox(
+                                checked = selected,
+                                onCheckedChange = null,
+                                enabled = !busy,
+                                colors = CheckboxDefaults.colors(
+                                    checkedColor = Color(0xFF8B5CF6),
+                                    checkmarkColor = Color.White,
+                                    uncheckedColor = Color(0xFF8B5CF6).copy(alpha = 0.65f),
+                                ),
+                            )
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(file.path.ifBlank { file.name }, maxLines = 3, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
@@ -371,6 +399,21 @@ private fun SourceInput(
         pastedSourceToHide = null
     }
     val fromFile = sourceFileName != null && magnet.isEmpty()
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val purple = Color(0xFF8B5CF6)
+    val accent = if (isDark) Color(0xFFC4B5FD)
+        else Color(0xFF6D28D9)
+
+    var editingLink by rememberSaveable { mutableStateOf(false) }
+    var copied by remember(magnet) { mutableStateOf(false) }
+
+    LaunchedEffect(copied) {
+        if (copied) {
+            delay(1800)
+            copied = false
+        }
+    }
+
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (!ready && !alreadyAdded && !fromFile) Text("Paste a magnet link or a link to a .torrent file, or open a .torrent file from your device.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (fromFile) {
@@ -386,6 +429,90 @@ private fun SourceInput(
                     }
                     IconButton(onClick = { onMagnet("") }, enabled = !busy) {
                         Icon(Icons.Default.Clear, contentDescription = "Remove this torrent file")
+                    }
+                }
+            }
+        } else if (ready && magnet.isNotBlank() && !editingLink) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        Icons.Default.Link,
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "Magnet link or torrent URL",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f),
+                    )
+                    IconButton(
+                        onClick = {
+                            clipboard.setText(AnnotatedString(magnet))
+                            copied = true
+                        },
+                        modifier = Modifier.size(40.dp),
+                    ) {
+                        Icon(
+                            Icons.Default.ContentCopy,
+                            contentDescription = "Copy complete torrent link",
+                            tint = accent,
+                            modifier = Modifier.size(19.dp),
+                        )
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(purple.copy(alpha = 0.09f))
+                        .border(
+                            1.dp,
+                            purple.copy(alpha = 0.18f),
+                            RoundedCornerShape(12.dp),
+                        )
+                        .padding(12.dp),
+                ) {
+                    Text(
+                        magnet,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (isDark) Color(0xFFD8CFF0)
+                            else Color(0xFF59476F),
+                    )
+                }
+
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        if (copied) "Link copied" else "Torrent source",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = accent,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(
+                        onClick = { editingLink = true },
+                        enabled = !busy,
+                    ) {
+                        Icon(
+                            Icons.Default.Edit,
+                            contentDescription = null,
+                            tint = accent,
+                            modifier = Modifier.size(15.dp),
+                        )
+                        Spacer(Modifier.width(5.dp))
+                        Text("Edit link", color = accent)
                     }
                 }
             }
@@ -413,7 +540,16 @@ private fun SourceInput(
                     }
                 }
             },
-            minLines = if (ready) 1 else 2, maxLines = 3,
+            shape = RoundedCornerShape(16.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = purple,
+                unfocusedBorderColor = purple.copy(alpha = 0.28f),
+                focusedContainerColor = purple.copy(alpha = 0.05f),
+                unfocusedContainerColor = purple.copy(alpha = 0.04f),
+                cursorColor = purple,
+            ),
+            minLines = if (ready) 1 else 2,
+            maxLines = 3,
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Uri,
                 imeAction = ImeAction.Done,
@@ -424,12 +560,29 @@ private fun SourceInput(
                 if (engineReady && looksLikeTorrentSource(magnet) && !connecting && !busy) onAdd()
             }),
         )
+        if (ready && editingLink && !fromFile) {
+            TextButton(
+                onClick = {
+                    editingLink = false
+                    hideInput()
+                },
+                modifier = Modifier.align(Alignment.End),
+            ) {
+                Text("Done", color = accent)
+            }
+        }
         pasteHint?.takeIf { magnet.isEmpty() }?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         }
         if (!engineReady) Text("Starting download engine…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (!alreadyAdded && (connecting || status != null && !ready)) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (connecting) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (connecting) LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth()
+                    .height(5.dp)
+                    .clip(RoundedCornerShape(50)),
+                color = purple,
+                trackColor = purple.copy(alpha = 0.15f),
+            )
             Text(status ?: "Finding torrent metadata…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         when {
@@ -438,6 +591,11 @@ private fun SourceInput(
             magnet.isBlank() -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = ::pasteFromClipboard, enabled = !busy,
+                    shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF7C3AED),
+                        contentColor = Color.White,
+                    ),
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 ) {
                     Icon(painterResource(R.drawable.ic_content_paste), contentDescription = null, modifier = Modifier.size(18.dp))
@@ -446,6 +604,12 @@ private fun SourceInput(
                 }
                 OutlinedButton(
                     onClick = onOpenFile, enabled = engineReady && !busy,
+                    shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = purple.copy(alpha = 0.09f),
+                        contentColor = accent,
+                    ),
+                    border = BorderStroke(1.dp, purple.copy(alpha = 0.25f)),
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 ) { Text("Open file", maxLines = 1) }
             }
@@ -454,10 +618,12 @@ private fun SourceInput(
                     "This is not a magnet link or a link to a .torrent file.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
                 )
-                Button(
-                    onClick = onAdd, enabled = engineReady && looksLikeTorrentSource(magnet) && !connecting && !busy,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) { Text(if (connecting) "Reading torrent…" else "Find files") }
+                AddSheetGlassButton(
+                    text = if (connecting) "Reading torrent…" else "Find files",
+                    enabled = engineReady && looksLikeTorrentSource(magnet) && !connecting && !busy,
+                    primaryGlow = true,
+                    onClick = onAdd,
+                )
                 TextButton(onClick = onOpenFile, enabled = engineReady && !busy, modifier = Modifier.fillMaxWidth()) {
                     Text("Open a torrent file instead")
                 }
@@ -493,7 +659,12 @@ private fun AddSheetGlassButton(
     )
     val shape = RoundedCornerShape(50)
     val bgBrush = when {
-        !enabled -> Brush.horizontalGradient(listOf(Color.Gray.copy(alpha = 0.25f), Color.Gray.copy(alpha = 0.20f)))
+        !enabled -> Brush.verticalGradient(
+            listOf(
+                Color(0xFF8B5CF6).copy(alpha = 0.13f),
+                Color(0xFF8B5CF6).copy(alpha = 0.05f),
+            ),
+        )
         primaryGlow -> Brush.horizontalGradient(listOf(Color(0xFF7C3AED), Color(0xFFA855F7)))
         isDark -> Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.14f), Color.White.copy(alpha = 0.07f)))
         else -> Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.94f), Color(0xFFF1EBFF).copy(alpha = 0.85f)))

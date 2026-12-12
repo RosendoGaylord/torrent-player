@@ -349,12 +349,111 @@ private val WadaDarkColors = darkColorScheme(
     surfaceDim = Color(0xFF0B1F1D),
 )
 
+
+// --- LIQUID GLASS THEME ---
+private val LiquidGlassDarkColors = darkColorScheme(
+    primary = Color(0xFFC4B5FD),
+    onPrimary = Color(0xFF301569),
+    primaryContainer = Color(0xFF432774),
+    onPrimaryContainer = Color(0xFFEDE9FE),
+    inversePrimary = Color(0xFF6D28D9),
+
+    secondary = Color(0xFFD1C4E9),
+    onSecondary = Color(0xFF302343),
+    secondaryContainer = Color(0xFF36294C),
+    onSecondaryContainer = Color(0xFFEDE9FE),
+
+    tertiary = Color(0xFFD8B4FE),
+    onTertiary = Color(0xFF40245C),
+    tertiaryContainer = Color(0xFF49305F),
+    onTertiaryContainer = Color(0xFFF3E8FF),
+
+    background = Color(0xFF0A0818),
+    onBackground = Color(0xFFEDE9FE),
+
+    surface = Color(0xFF171326),
+    onSurface = Color(0xFFEDE9FE),
+    surfaceVariant = Color(0xFF302743),
+    onSurfaceVariant = Color(0xFFBDB0D5),
+
+    surfaceDim = Color(0xFF100C1C),
+    surfaceBright = Color(0xFF403452),
+    surfaceContainerLowest = Color(0xFF0D0A18),
+    surfaceContainerLow = Color(0xFF1C162D),
+    surfaceContainer = Color(0xFF241B38),
+    surfaceContainerHigh = Color(0xFF2E2343),
+    surfaceContainerHighest = Color(0xFF392D50),
+
+    outline = Color(0xFF9484AE),
+    outlineVariant = Color(0xFF514461),
+
+    inverseSurface = Color(0xFFF2EEFF),
+    inverseOnSurface = Color(0xFF251B39),
+
+    error = Color(0xFFFCA5A5),
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF63242D),
+    onErrorContainer = Color(0xFFFECACA),
+
+    surfaceTint = Color(0xFF8B5CF6),
+    scrim = Color.Black,
+)
+
+private val LiquidGlassLightColors = lightColorScheme(
+    primary = Color(0xFF6D28D9),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFE9DDFF),
+    onPrimaryContainer = Color(0xFF32106D),
+    inversePrimary = Color(0xFFC4B5FD),
+
+    secondary = Color(0xFF695680),
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFEDE3F8),
+    onSecondaryContainer = Color(0xFF352646),
+
+    tertiary = Color(0xFF8845B5),
+    onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFF3DFFF),
+    onTertiaryContainer = Color(0xFF482363),
+
+    background = Color(0xFFF2EEFF),
+    onBackground = Color(0xFF251B39),
+
+    surface = Color(0xFFFCFAFF),
+    onSurface = Color(0xFF251B39),
+    surfaceVariant = Color(0xFFE9DFFF),
+    onSurfaceVariant = Color(0xFF665978),
+
+    surfaceDim = Color(0xFFDED5EF),
+    surfaceBright = Color(0xFFFCFAFF),
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color(0xFFF7F3FF),
+    surfaceContainer = Color(0xFFF0EAFC),
+    surfaceContainerHigh = Color(0xFFEAE2F7),
+    surfaceContainerHighest = Color(0xFFE3D9F2),
+
+    outline = Color(0xFF857695),
+    outlineVariant = Color(0xFFCDC1DF),
+
+    inverseSurface = Color(0xFF30243F),
+    inverseOnSurface = Color(0xFFF5EEFF),
+
+    error = Color(0xFFB91C1C),
+    onError = Color.White,
+    errorContainer = Color(0xFFFEE2E2),
+    onErrorContainer = Color(0xFF7F1D1D),
+
+    surfaceTint = Color(0xFF7C3AED),
+    scrim = Color.Black,
+)
+
 fun themeColorScheme(theme: AppTheme, dark: Boolean): ColorScheme = when (theme) {
     AppTheme.AMOLED -> if (dark) AmoledDarkColors else AmoledLightColors
     AppTheme.AERO -> if (dark) AeroDarkColors else AeroLightColors
     AppTheme.ANTIQUITY -> if (dark) AntiquityDarkColors else AntiquityLightColors
     AppTheme.RETRO -> if (dark) RetroDarkColors else RetroLightColors
     AppTheme.WADA -> if (dark) WadaDarkColors else WadaLightColors
+    AppTheme.LIQUID_GLASS -> if (dark) LiquidGlassDarkColors else LiquidGlassLightColors
 }
 
 /**
@@ -421,14 +520,38 @@ fun ThemedCard(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val glassColor = if (isDark) Color.White.copy(alpha = 0.09f) else Color.White.copy(alpha = 0.65f)
+    val liquidGlass = LocalAppTheme.current == AppTheme.LIQUID_GLASS
+    val reduced = LocalReducedEffects.current
+
+    val glassColor = when {
+        !liquidGlass && isDark -> Color.White.copy(alpha = 0.09f)
+        !liquidGlass -> Color.White.copy(alpha = 0.65f)
+        reduced -> color
+        isDark -> Color.White.copy(alpha = 0.10f)
+        else -> Color.White.copy(alpha = 0.48f)
+    }
     val glassBorder = border ?: BorderStroke(
         1.dp,
         Brush.linearGradient(
-            colors = if (isDark) {
-                listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.05f))
-            } else {
-                listOf(Color.White.copy(alpha = 0.90f), Color(0xFF7C3AED).copy(alpha = 0.18f))
+            colors = when {
+                liquidGlass && isDark -> listOf(
+                    Color.White.copy(alpha = 0.38f),
+                    Color(0xFFC4B5FD).copy(alpha = 0.10f),
+                    Color(0xFF8B5CF6).copy(alpha = 0.23f),
+                )
+                liquidGlass -> listOf(
+                    Color.White,
+                    Color.White.copy(alpha = 0.42f),
+                    Color(0xFF7C3AED).copy(alpha = 0.24f),
+                )
+                isDark -> listOf(
+                    Color.White.copy(alpha = 0.28f),
+                    Color.White.copy(alpha = 0.05f),
+                )
+                else -> listOf(
+                    Color.White.copy(alpha = 0.90f),
+                    Color(0xFF7C3AED).copy(alpha = 0.18f),
+                )
             },
         ),
     )

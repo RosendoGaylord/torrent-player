@@ -3051,6 +3051,7 @@ internal fun parseSavedTheme(name: String?): AppTheme = when (name?.uppercase())
     "RETRO" -> AppTheme.RETRO
     "AERO" -> AppTheme.AERO
     "WADA" -> AppTheme.WADA
+    "LIQUID_GLASS" -> AppTheme.LIQUID_GLASS
     else -> AppTheme.AMOLED
 }
 

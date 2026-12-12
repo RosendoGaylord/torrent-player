@@ -1,5 +1,17 @@
 package webtor.app
 
+import androidx.compose.ui.draw.drawBehind
+
+import androidx.compose.ui.geometry.Offset
+
+import androidx.compose.animation.core.LinearEasing
+
+import androidx.compose.animation.core.infiniteRepeatable
+
+import androidx.compose.animation.core.animateFloat
+
+import androidx.compose.animation.core.rememberInfiniteTransition
+
 import androidx.compose.ui.semantics.Role
 
 import androidx.compose.foundation.selection.selectable
@@ -435,21 +447,130 @@ fun LibraryScreen(
                         ) {
                             when {
                                 state.library.isEmpty() -> {
+                                    val dark = colors.background.luminance() < 0.5f
+                                    val purple = Color(0xFF8B5CF6)
+                                    val accent = if (dark) Color(0xFFC4B5FD)
+                                        else Color(0xFF6D28D9)
+                                    val reduced = LocalReducedEffects.current
+                                    val iconShape = RoundedCornerShape(32.dp)
+
+                                    Box(
+                                        modifier = Modifier
+                                            .size(152.dp)
+                                            .background(
+                                                Brush.radialGradient(
+                                                    listOf(
+                                                        purple.copy(alpha = 0.26f),
+                                                        Color.Transparent,
+                                                    )
+                                                )
+                                            ),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(102.dp)
+                                                .then(
+                                                    if (!reduced) Modifier.shadow(
+                                                        elevation = 16.dp,
+                                                        shape = iconShape,
+                                                        ambientColor = purple,
+                                                        spotColor = purple,
+                                                    ) else Modifier
+                                                )
+                                                .clip(iconShape)
+                                                .background(
+                                                    Brush.verticalGradient(
+                                                        if (dark) listOf(
+                                                            Color.White.copy(alpha = 0.18f),
+                                                            purple.copy(alpha = 0.08f),
+                                                        ) else listOf(
+                                                            Color.White.copy(alpha = 0.92f),
+                                                            purple.copy(alpha = 0.12f),
+                                                        )
+                                                    )
+                                                )
+                                                .border(
+                                                    1.dp,
+                                                    Brush.linearGradient(
+                                                        listOf(
+                                                            Color.White.copy(alpha = 0.65f),
+                                                            purple.copy(alpha = 0.32f),
+                                                        )
+                                                    ),
+                                                    iconShape,
+                                                ),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Icon(
+                                                Icons.Default.VideoLibrary,
+                                                contentDescription = null,
+                                                tint = accent,
+                                                modifier = Modifier.size(48.dp),
+                                            )
+                                        }
+                                    }
+
                                     Text(
-                                        text = "No downloads yet",
+                                        text = "Your cinema awaits",
                                         style = MaterialTheme.typography.headlineSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (dark) Color(0xFFF5F0FF)
+                                            else Color(0xFF251B39),
                                         textAlign = TextAlign.Center,
                                     )
+
                                     Text(
-                                        text = "Add a magnet link, a link to a .torrent file, or a .torrent file from your device.",
+                                        text = "Build your personal movie collection. Add a torrent to get started.",
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = colors.onSurfaceVariant,
+                                        color = if (dark) Color(0xFFBDB0D5)
+                                            else Color(0xFF665978),
                                         textAlign = TextAlign.Center,
+                                        modifier = Modifier.padding(horizontal = 12.dp),
                                     )
+
+                                    Spacer(Modifier.height(12.dp))
+
+                                    Button(
+                                        onClick = onAdd,
+                                        enabled = state.engineReady,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 48.dp),
+                                        shape = CircleShape,
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = Color(0xFF7C3AED),
+                                            contentColor = Color.White,
+                                        ),
+                                    ) {
+                                        Icon(
+                                            Icons.Default.Add,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(19.dp),
+                                        )
+                                        Spacer(Modifier.width(8.dp))
+                                        Text("Paste a link")
+                                    }
+
                                     if (onOpenFile != null) {
-                                        Spacer(Modifier.height(8.dp))
-                                        Button(onClick = onAdd, enabled = state.engineReady) { Text("Paste a link") }
-                                        OutlinedButton(onClick = onOpenFile, enabled = state.engineReady) { Text("Open torrent file") }
+                                        OutlinedButton(
+                                            onClick = onOpenFile,
+                                            enabled = state.engineReady,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .heightIn(min = 48.dp),
+                                            shape = CircleShape,
+                                            border = BorderStroke(
+                                                1.dp,
+                                                purple.copy(alpha = 0.35f),
+                                            ),
+                                            colors = ButtonDefaults.outlinedButtonColors(
+                                                containerColor = purple.copy(alpha = 0.08f),
+                                                contentColor = accent,
+                                            ),
+                                        ) {
+                                            Text("Open torrent file")
+                                        }
                                     }
                                 }
                                 query.isNotBlank() -> {
@@ -553,7 +674,7 @@ fun LibraryScreen(
                     Color(0xFFD8CFF0)
                 else Color(0xFF59476F)
 
-                Row(
+                BoxWithConstraints(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .navigationBarsPadding()
@@ -583,9 +704,44 @@ fun LibraryScreen(
                         )
                         .border(BorderStroke(1.dp, pillBorder), CircleShape)
                         .padding(horizontal = 8.dp, vertical = 7.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    contentAlignment = Alignment.CenterStart,
                 ) {
+                    val tabWidth = ((maxWidth - 12.dp) / 3f).coerceAtLeast(0.dp)
+                    val targetOffset = (tabWidth + 6.dp) * activeTab.coerceIn(0, 2).toFloat()
+
+                    val animatedOffset by animateDpAsState(
+                        targetValue = targetOffset,
+                        animationSpec = if (reducedEffects) {
+                            tween(durationMillis = 0)
+                        } else {
+                            spring(
+                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                stiffness = Spring.StiffnessMediumLow,
+                            )
+                        },
+                        label = "dockIndicatorOffset",
+                    )
+
+                    Box(
+                        modifier = Modifier
+                            .offset(x = animatedOffset)
+                            .width(tabWidth)
+                            .height(54.dp)
+                            .shadow(
+                                elevation = if (reducedEffects) 0.dp else 10.dp,
+                                shape = CircleShape,
+                                ambientColor = purple,
+                                spotColor = purple,
+                            )
+                            .background(activeBrush, CircleShape)
+                            .border(1.dp, activeBorder, CircleShape),
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                     val items = listOf(
                         Triple(0, "Search", Icons.Default.Search),
                         Triple(1, "Library", Icons.Default.VideoLibrary),
@@ -614,19 +770,6 @@ fun LibraryScreen(
                                     scaleX = scale
                                     scaleY = scale
                                 }
-                                .then(
-                                    if (selected) {
-                                        Modifier
-                                            .shadow(
-                                                elevation = if (reducedEffects) 0.dp else 14.dp,
-                                                shape = CircleShape,
-                                                ambientColor = purple,
-                                                spotColor = purple,
-                                            )
-                                            .background(activeBrush, CircleShape)
-                                            .border(1.dp, activeBorder, CircleShape)
-                                    } else Modifier
-                                )
                                 .clip(CircleShape)
                                 .selectable(
                                     selected = selected,
@@ -656,6 +799,7 @@ fun LibraryScreen(
                                 maxLines = 1,
                             )
                         }
+                    }
                     }
                 }
             }
@@ -858,7 +1002,9 @@ private fun BigTorrentRowBody(
                 ) {
                     Text(
                         text = entry.title,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.SemiBold,
+                        ),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
@@ -873,9 +1019,9 @@ private fun BigTorrentRowBody(
                             containerColor = Color(0xFF8B5CF6).copy(alpha = 0.12f),
                             contentColor = MaterialTheme.colorScheme.onSurface,
                         ),
-                        modifier = Modifier.size(width = 52.dp, height = 40.dp),
+                        modifier = Modifier.size(40.dp),
                     ) {
-                        Icon(Icons.Outlined.Delete, contentDescription = "Remove download", modifier = Modifier.size(22.dp))
+                        Icon(Icons.Outlined.Delete, contentDescription = "Remove download", modifier = Modifier.size(19.dp))
                     }
                 }
                 Text(
@@ -897,14 +1043,39 @@ private fun BigTorrentRowBody(
             }
         }
         if (!entry.complete && !entry.directPlay) {
-            LinearProgressIndicator(
-                progress = { progress.coerceIn(0f, 1f) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(4.dp),
-                color = Color(0xFF8B5CF6),
-                trackColor = Color(0xFF8B5CF6).copy(alpha = 0.13f),
-            )
+            Column(
+                verticalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "Download progress",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        "${(progress.coerceIn(0f, 1f) * 100).toInt()}%",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = if (
+                            MaterialTheme.colorScheme.background.luminance() < 0.5f
+                        ) Color(0xFFC4B5FD) else Color(0xFF7C3AED),
+                    )
+                }
+
+                LinearProgressIndicator(
+                    progress = { progress.coerceIn(0f, 1f) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(6.dp)
+                        .clip(CircleShape),
+                    color = Color(0xFF8B5CF6),
+                    trackColor = Color(0xFF8B5CF6).copy(alpha = 0.15f),
+                )
+            }
         }
         entry.error?.let {
             Text(
@@ -1122,14 +1293,73 @@ fun VideoPreviewPager(
     val shape = RoundedCornerShape(if (large) 12.dp else 8.dp)
     val ready = frames.orEmpty()
     if (ready.isEmpty()) {
-        Box(
+        val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+        val preparing = entry.metadataReady && entry.engineId != null && !entry.paused
+        val reduced = LocalReducedEffects.current
+        val purple = Color(0xFF8B5CF6)
+
+        val shimmer = if (preparing && !reduced) {
+            rememberInfiniteTransition(label = "previewShimmer").animateFloat(
+                initialValue = -1f,
+                targetValue = 2f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(1800, easing = LinearEasing),
+                ),
+                label = "shimmerPosition",
+            )
+        } else null
+
+        val previewBrush = Brush.verticalGradient(
+            if (dark) listOf(Color(0xFF302343), Color(0xFF171326))
+            else listOf(Color(0xFFE7DEFF), Color(0xFFF5F2FF))
+        )
+
+        BoxWithConstraints(
             modifier = modifier
                 .clip(shape)
-                .background(MaterialTheme.colorScheme.surfaceVariant),
+                .background(previewBrush)
+                .drawBehind {
+                    if (shimmer != null && size.width > 0f) {
+                        val x = size.width * shimmer.value
+                        drawRect(
+                            Brush.linearGradient(
+                                listOf(
+                                    Color.Transparent,
+                                    Color.White.copy(alpha = if (dark) 0.12f else 0.5f),
+                                    Color.Transparent,
+                                ),
+                                start = Offset(x - size.width * 0.3f, 0f),
+                                end = Offset(x + size.width * 0.3f, size.height),
+                            )
+                        )
+                    }
+                }
+                .border(1.dp, purple.copy(alpha = 0.24f), shape),
             contentAlignment = Alignment.Center,
         ) {
-            Text(if (!entry.metadataReady) "Waiting for file information" else if (entry.engineId != null && !entry.paused) "Preparing preview…" else "No preview yet",
-                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val showIcon = maxHeight >= 100.dp
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (showIcon) {
+                    Icon(
+                        Icons.Default.VideoLibrary,
+                        contentDescription = null,
+                        tint = if (dark) Color(0xFFC4B5FD) else Color(0xFF7C3AED),
+                        modifier = Modifier.size(36.dp),
+                    )
+                }
+                Text(
+                    if (!entry.metadataReady) "Waiting for file information"
+                    else if (preparing) "Preparing preview…"
+                    else "No preview yet",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (dark) Color(0xFFD8CFF0) else Color(0xFF66528C),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+            }
         }
         return
     }
@@ -1184,23 +1414,30 @@ fun VideoPreviewPager(
 @Composable
 private fun StatusMark(entry: DownloadEntry) {
     val colors = MaterialTheme.colorScheme
+    val isDark = colors.background.luminance() < 0.5f
+    val purple = Color(0xFF8B5CF6)
+    val purpleText = if (isDark)
+        Color(0xFFD8B4FE) else Color(0xFF6D28D9)
     val isPaused = entry.paused || entry.lifecycleState == EntryLifecycleState.PAUSED ||
         (entry.metadataReady && (entry.lifecycleState == EntryLifecycleState.STOPPED || entry.engineId == null))
     val (label, bg, fg) = when {
         entry.error != null -> Triple("Needs attention", colors.errorContainer, colors.onErrorContainer)
         // Direct Play is just "Direct Play": it streams while you watch, rests otherwise.
-        entry.directPlay && !entry.isDeleting -> Triple("Direct Play", colors.secondaryContainer, colors.onSecondaryContainer)
-        entry.complete -> Triple("Complete", colors.primaryContainer, colors.onPrimaryContainer)
+        entry.directPlay && !entry.isDeleting -> Triple("Direct Play", purple.copy(alpha = 0.16f), purpleText)
+        entry.complete -> Triple("Complete", Color(0xFF22C55E).copy(alpha = 0.16f), if (isDark) Color(0xFF86EFAC) else Color(0xFF166534))
         isPaused -> Triple(entry.stateLabel(), colors.tertiaryContainer, colors.onTertiaryContainer)
         entry.controlsBusy() -> Triple(entry.stateLabel(), colors.tertiaryContainer, colors.onTertiaryContainer)
-        else -> Triple(entry.stateLabel(), colors.primaryContainer, colors.onPrimaryContainer)
+        else -> Triple(entry.stateLabel(), purple.copy(alpha = 0.14f), purpleText)
     }
     Text(
         text = label,
         modifier = Modifier
-            .background(bg, RoundedCornerShape(6.dp))
+            .clip(CircleShape)
+            .background(bg)
+            .border(1.dp, fg.copy(alpha = 0.18f), CircleShape)
             .padding(horizontal = 8.dp, vertical = 4.dp),
         style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.SemiBold,
         color = fg,
     )
 }

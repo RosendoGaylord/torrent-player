@@ -635,28 +635,50 @@ fun SearchTabContent(
                                     item.seeders >= 10 -> HealthYellow
                                     else -> HealthRed
                                 }
-                                val cardShape = RoundedCornerShape(18.dp)
-                                val cardBg = if (isDark) {
-                                    Brush.verticalGradient(
-                                        listOf(Color(0xFF251E3B).copy(alpha = 0.62f), Color(0xFF151024).copy(alpha = 0.52f))
+                                val reduced = LocalReducedEffects.current
+                                val interaction = remember { MutableInteractionSource() }
+                                val pressed by interaction.collectIsPressedAsState()
+                                val scale by animateFloatAsState(
+                                    targetValue = if (pressed && !reduced) 0.98f else 1f,
+                                    animationSpec = spring(
+                                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                                        stiffness = Spring.StiffnessMedium,
+                                    ),
+                                    label = "resultScale",
+                                )
+
+                                val cardShape = RoundedCornerShape(20.dp)
+                                val cardBg = Brush.verticalGradient(
+                                    if (isDark) listOf(
+                                        Color(0xFF302343).copy(alpha = 0.65f),
+                                        Color(0xFF171326).copy(alpha = 0.55f),
+                                    ) else listOf(
+                                        Color.White.copy(alpha = 0.82f),
+                                        Color(0xFFEDE5FF).copy(alpha = 0.62f),
                                     )
-                                } else {
-                                    Brush.verticalGradient(
-                                        listOf(Color.White.copy(alpha = 0.85f), Color(0xFFF4F0FF).copy(alpha = 0.72f))
+                                )
+                                val cardBorder = Brush.linearGradient(
+                                    listOf(
+                                        Color.White.copy(alpha = if (isDark) 0.26f else 0.98f),
+                                        AccentPurple.copy(alpha = 0.22f),
                                     )
-                                }
-                                val cardBorder = if (isDark) {
-                                    Brush.linearGradient(listOf(Color.White.copy(alpha = 0.18f), Color.White.copy(alpha = 0.04f)))
-                                } else {
-                                    Brush.linearGradient(listOf(Color.White.copy(alpha = 0.95f), AccentPurple.copy(alpha = 0.18f)))
-                                }
+                                )
+
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .graphicsLayer {
+                                            scaleX = scale
+                                            scaleY = scale
+                                        }
                                         .clip(cardShape)
                                         .background(cardBg)
                                         .border(1.dp, cardBorder, cardShape)
-                                        .clickable { onSelectMagnet(item.toMagnet()) },
+                                        .clickable(
+                                            interactionSource = interaction,
+                                            indication = null,
+                                            onClick = { onSelectMagnet(item.toMagnet()) },
+                                        ),
                                 ) {
                                     Row(
                                         modifier = Modifier
@@ -664,37 +686,84 @@ fun SearchTabContent(
                                             .padding(12.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(10.dp)
-                                                .clip(CircleShape)
-                                                .background(healthColor),
-                                        )
-                                        Spacer(Modifier.width(10.dp))
-                                        Column(modifier = Modifier.weight(1f)) {
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(7.dp),
+                                        ) {
                                             Text(
                                                 text = item.name,
                                                 style = MaterialTheme.typography.bodyMedium,
                                                 fontWeight = FontWeight.SemiBold,
+                                                color = if (isDark) Color(0xFFF5F0FF)
+                                                    else Color(0xFF251B39),
                                                 maxLines = 2,
                                                 overflow = TextOverflow.Ellipsis,
                                             )
-                                            Spacer(Modifier.height(4.dp))
-                                            val sourceTag = if (item.tracker.isNotBlank()) "  •  ${item.tracker}" else ""
-                                            Text(
-                                                text = "${formatSearchSize(item.sizeBytes)}  •  S: ${item.seeders}  •  L: ${item.leechers}$sourceTag",
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                            )
+
+                                            Row(
+                                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                ResultMetaPill(
+                                                    formatSearchSize(item.sizeBytes),
+                                                    AccentPurple,
+                                                )
+                                                ResultMetaPill(
+                                                    "S: ${item.seeders}",
+                                                    healthColor,
+                                                )
+                                                ResultMetaPill(
+                                                    "L: ${item.leechers}",
+                                                    AccentPurple,
+                                                )
+                                            }
+
+                                            if (item.tracker.isNotBlank()) {
+                                                Text(
+                                                    item.tracker,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = if (isDark) Color(0xFFB6A7D0)
+                                                        else Color(0xFF66528C),
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                            }
                                         }
-                                        Spacer(Modifier.width(8.dp))
-                                        IconButton(onClick = { onSelectMagnet(item.toMagnet()) }) {
+
+                                        Spacer(Modifier.width(10.dp))
+
+                                        IconButton(
+                                            onClick = { onSelectMagnet(item.toMagnet()) },
+                                            modifier = Modifier
+                                                .size(48.dp)
+                                                .then(
+                                                    if (!reduced) Modifier.shadow(
+                                                        elevation = 8.dp,
+                                                        shape = CircleShape,
+                                                        ambientColor = AccentPurple,
+                                                        spotColor = AccentPurple,
+                                                    ) else Modifier
+                                                )
+                                                .clip(CircleShape)
+                                                .background(
+                                                    Brush.horizontalGradient(
+                                                        listOf(
+                                                            Color(0xFF7C3AED),
+                                                            Color(0xFFA855F7),
+                                                        )
+                                                    )
+                                                )
+                                                .border(
+                                                    1.dp,
+                                                    Color.White.copy(alpha = 0.35f),
+                                                    CircleShape,
+                                                ),
+                                        ) {
                                             Icon(
                                                 Icons.Filled.PlayArrow,
                                                 contentDescription = "Stream",
-                                                tint = AccentPurple,
+                                                tint = Color.White,
+                                                modifier = Modifier.size(26.dp),
                                             )
                                         }
                                     }
@@ -808,16 +877,51 @@ private fun MoviePosterTile(
         }
     }
 
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val reduced = LocalReducedEffects.current
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && !reduced) 0.94f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium,
+        ),
+        label = "posterScale",
+    )
+    val shape = RoundedCornerShape(12.dp)
+
     Column(
         modifier = Modifier
             .width(92.dp)
-            .clickable(onClick = onClick),
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                onClick = onClick,
+            ),
     ) {
         Box(
             modifier = Modifier
                 .size(width = 92.dp, height = 132.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(CardDark),
+                .clip(shape)
+                .background(
+                    if (dark) Color(0xFF251B39)
+                    else Color(0xFFE9DFFF)
+                )
+                .border(
+                    1.dp,
+                    Brush.linearGradient(
+                        listOf(
+                            Color.White.copy(alpha = if (dark) 0.35f else 0.95f),
+                            AccentPurple.copy(alpha = 0.26f),
+                        )
+                    ),
+                    shape,
+                ),
             contentAlignment = Alignment.Center,
         ) {
             if (bitmap != null) {
@@ -1218,4 +1322,38 @@ internal fun GlassSearchPill(
             color = contentColor,
         )
     }
+}
+
+
+@Composable
+private fun ResultMetaPill(label: String, tint: Color) {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val foreground = if (dark) {
+        when (tint) {
+            HealthGreen -> Color(0xFF86EFAC)
+            HealthYellow -> Color(0xFFFDE68A)
+            HealthRed -> Color(0xFFFCA5A5)
+            else -> Color(0xFFD8B4FE)
+        }
+    } else {
+        when (tint) {
+            HealthGreen -> Color(0xFF166534)
+            HealthYellow -> Color(0xFF854D0E)
+            HealthRed -> Color(0xFFB91C1C)
+            else -> Color(0xFF6D28D9)
+        }
+    }
+
+    Text(
+        text = label,
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(tint.copy(alpha = 0.12f))
+            .border(1.dp, tint.copy(alpha = 0.20f), CircleShape)
+            .padding(horizontal = 7.dp, vertical = 4.dp),
+        color = foreground,
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.Medium,
+        maxLines = 1,
+    )
 }
