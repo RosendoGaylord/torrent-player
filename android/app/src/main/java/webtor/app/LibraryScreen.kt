@@ -150,6 +150,7 @@ fun LibraryScreen(
     val activityLine = libraryActivityLine(state.library)
 
     val hazeState = remember { HazeState() }
+    val liveBackdrop = rememberLiveGlassBackdrop()
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     CompactDensity {
     Scaffold(
@@ -236,6 +237,7 @@ fun LibraryScreen(
                         }
                     },
                     actions = {
+                        if (activeTab == 1) {
                         val layout = state.homeLayout
                         IconButton(
                             onClick = {
@@ -255,6 +257,7 @@ fun LibraryScreen(
                                     contentDescription = "Switch to big cards",
                                 )
                             }
+                        }
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
@@ -288,7 +291,7 @@ fun LibraryScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .haze(state = hazeState)
+                    .then(if (liveBackdrop == null) Modifier.haze(state = hazeState) else Modifier.captureGlassBackdrop(liveBackdrop))
                     .padding(top = padding.calculateTopPadding()),
             ) {
             if (activeTab == 0 && !inSelectionMode) {
@@ -687,7 +690,7 @@ fun LibraryScreen(
                             if (reducedEffects) Modifier.background(
                                 if (isDark) Color(0xFF201631)
                                 else Color(0xFFF5EEFF)
-                            ) else Modifier.hazeChild(
+                            ) else if (liveBackdrop != null) Modifier.liveGlassSurface(liveBackdrop, radiusDp = 999f) else Modifier.hazeChild(
                                 state = hazeState,
                                 style = HazeStyle(
                                     backgroundColor = MaterialTheme.colorScheme.background,
@@ -735,7 +738,9 @@ fun LibraryScreen(
                                 ambientColor = purple,
                                 spotColor = purple,
                             )
-                            .background(activeBrush, CircleShape)
+                            .clip(CircleShape)
+                            .then(if (liveBackdrop != null) Modifier.liveGlassSurface(liveBackdrop, radiusDp = 999f, selected = true)
+                                else Modifier.background(activeBrush, CircleShape))
                             .border(1.dp, activeBorder, CircleShape),
                     )
 

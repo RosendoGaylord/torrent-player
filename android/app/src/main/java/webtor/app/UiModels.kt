@@ -77,6 +77,8 @@ data class UiState(
     val glassRendering: GlassRendering = GlassRendering.Classic,
     val glassRefraction: Float = 0.65f,
     val glassBlur: Float = 0.35f,
+    val glassReflection: Float = 0.60f,
+    val glassTransparency: Float = 0.50f,
     val directPlayDefault: Boolean = Policy.settings.directPlayDefault.default,
     val playbackMethod: PlaybackMethod = PlaybackMethod.valueOf(Policy.settings.playbackMethod.default),
     val diagnosticsPreview: String? = null,

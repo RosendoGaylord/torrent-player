@@ -382,7 +382,7 @@ internal fun CineTorUpdatePanel(modifier: Modifier = Modifier, initial: CineTorU
             val current = downloadProgress
             if (current != null && current.second > 0) {
                 val fraction = (current.first.toDouble() / current.second).coerceIn(0.0, 1.0)
-                LinearProgressIndicator(progress = { fraction.toFloat() }, modifier = Modifier.fillMaxWidth())
+                GlassProgress(fraction.toFloat(), modifier = Modifier.fillMaxWidth())
                 Text("${(fraction * 100).toInt()}% · ${String.format(java.util.Locale.US, "%.1f / %.1f MiB", current.first / 1048576.0, current.second / 1048576.0)}",
                     style = MaterialTheme.typography.bodySmall)
             } else {

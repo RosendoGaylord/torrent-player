@@ -205,6 +205,8 @@ class LibrarySession(
                         glassRendering = GlassRendering.parse(settings.getString("glassRendering", null), Build.VERSION.SDK_INT),
                         glassRefraction = settings.getFloat("glassRefraction", defaults.glassRefraction).safeGlassLevel(defaults.glassRefraction),
                         glassBlur = settings.getFloat("glassBlur", defaults.glassBlur).safeGlassLevel(defaults.glassBlur),
+                        glassReflection = settings.getFloat("glassReflection", defaults.glassReflection).safeGlassLevel(defaults.glassReflection),
+                        glassTransparency = settings.getFloat("glassTransparency", defaults.glassTransparency).safeGlassLevel(defaults.glassTransparency),
                         directPlayDefault = settings.getBoolean("directPlayDefault", defaults.directPlayDefault),
                         playbackMethod = PlaybackMethod.entries.firstOrNull {
                             it.name == settings.getString("playbackMethod", defaults.playbackMethod.name)
@@ -344,16 +346,13 @@ class LibrarySession(
         _ui.update { it.copy(glassRendering = mode) }
     }
 
-    fun setGlassRefraction(value: Float) {
-        val level = value.safeGlassLevel(0.65f)
-        settings.edit().putFloat("glassRefraction", level).apply()
-        _ui.update { it.copy(glassRefraction = level) }
-    }
-
-    fun setGlassBlur(value: Float) {
-        val level = value.safeGlassLevel(0.35f)
-        settings.edit().putFloat("glassBlur", level).apply()
-        _ui.update { it.copy(glassBlur = level) }
+    fun setGlassLevels(levels: GlassLevels, persist: Boolean) {
+        val safe = levels.sanitized()
+        _ui.update { it.copy(glassRefraction = safe.refraction, glassBlur = safe.blur,
+            glassReflection = safe.reflection, glassTransparency = safe.transparency) }
+        if (persist) settings.edit().putFloat("glassRefraction", safe.refraction)
+            .putFloat("glassBlur", safe.blur).putFloat("glassReflection", safe.reflection)
+            .putFloat("glassTransparency", safe.transparency).apply()
     }
 
     fun setReducedEffects(enabled: Boolean) {

@@ -412,7 +412,8 @@ fun SearchTabContent(
                     )
                     .clip(pillShape)
                     .background(pillFill)
-                    .border(if (isSearchFocused) 1.5.dp else 1.dp, pillBorder, pillShape),
+                    .advancedGlassSurface(radiusDp = 999f, style = 1f, interaction = searchInteraction)
+                    .border(if (isSearchFocused) 1.dp else 0.75.dp, pillBorder, pillShape),
             ) {
                 OutlinedTextField(
                     value = query,

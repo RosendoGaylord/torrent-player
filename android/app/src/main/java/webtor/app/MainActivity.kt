@@ -137,6 +137,8 @@ class MainActivity : ComponentActivity() {
                 glassRendering = state.glassRendering,
                 glassRefraction = state.glassRefraction,
                 glassBlur = state.glassBlur,
+                glassReflection = state.glassReflection,
+                glassTransparency = state.glassTransparency,
             ) {
                 ThemedScreenContainer {
                     Surface(Modifier.fillMaxSize(), color = Color.Transparent) {
@@ -204,8 +206,7 @@ class MainActivity : ComponentActivity() {
                                 onSwarmMode = session::setSwarmMode,
                                 onTrackerDns = session::setTrackerDns,
                                 onGlassRendering = session::setGlassRendering,
-                                onGlassRefraction = session::setGlassRefraction,
-                                onGlassBlur = session::setGlassBlur,
+                                onGlassLevels = session::setGlassLevels,
                             )
                             Screen.Files -> {
                                 val entry = state.library.find { it.key == state.openTorrentKey }

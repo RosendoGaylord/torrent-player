@@ -154,8 +154,7 @@ fun SettingsScreen(
     onSwarmMode: (SwarmMode) -> Unit = {},
     onTrackerDns: (TrackerDnsMode, String, DnsScope) -> Unit = { _, _, _ -> },
     onGlassRendering: (GlassRendering) -> Unit = {},
-    onGlassRefraction: (Float) -> Unit = {},
-    onGlassBlur: (Float) -> Unit = {},
+    onGlassLevels: (GlassLevels, Boolean) -> Unit = { _, _ -> },
 ) {
     var openCategory by remember { mutableStateOf<SettingsCategory?>(null) }
     val handleBack: () -> Unit = {
@@ -239,7 +238,7 @@ fun SettingsScreen(
                             )
                         }
                         item(key = "appearance_glass") {
-                            GlassRenderingSettings(state, onGlassRendering, onGlassRefraction, onGlassBlur)
+                            GlassRenderingSettings(state, onGlassRendering, onGlassLevels)
                         }
                         item(key = "appearance_motion") {
                             AppearanceMotionSection(
@@ -680,7 +679,7 @@ private fun StorageMemorySection(
                 ValueBadge(formatRamCacheMiB(ramDraft))
             }
             val sliderFeedback = rememberSettingsFeedback()
-            Slider(
+            GlassSlider(
                 value = ramStep,
                 onValueChange = { ramStep = it },
                 onValueChangeFinished = {
@@ -742,7 +741,7 @@ private fun ConnectionsSection(
                 ValueBadge("${state.maxPeers}")
             }
             val sliderFeedback = rememberSettingsFeedback()
-            Slider(
+            GlassSlider(
                 value = state.maxPeers.toFloat(),
                 onValueChange = { onMaxPeers(it.toInt()) },
                 onValueChangeFinished = { sliderFeedback(); onMaxPeersCommit() },
@@ -1180,12 +1179,12 @@ private fun ValueBadge(text: String) {
     )
 }
 
-private const val PRIVACY_POLICY_URL = "https://github.com/karmugilen/torrent-player/blob/v2.4.0/PRIVACY.md"
+private const val PRIVACY_POLICY_URL = "https://github.com/RosendoGaylord/torrent-player/blob/karmugilen/rust-engine/PRIVACY.md"
 private const val SOURCE_CODE_URL = "https://github.com/karmugilen/torrent-player"
 private const val NOTICES_URL = "https://github.com/karmugilen/torrent-player/blob/v2.4.4/NOTICE.md"
 
 @Composable
-private fun LiquidGlassSwitch(checked: Boolean) {
+internal fun LiquidGlassSwitch(checked: Boolean) {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val thumbOffset by animateDpAsState(
         targetValue = if (checked) 22.dp else 2.dp,

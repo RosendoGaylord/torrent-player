@@ -611,7 +611,7 @@ fun ThemedScreenContainer(modifier: Modifier = Modifier, content: @Composable Bo
         contentColor = MaterialTheme.colorScheme.onBackground,
     ) {
         Box(Modifier.fillMaxSize()) {
-            Box(
+            if (scene == null) Box(
                 bgBlurModifier.drawBehind {
                     drawRect(bg)
                     drawCircle(
@@ -658,6 +658,7 @@ fun GaleTheme(dark: Boolean = true, theme: AppTheme = AppTheme.AMOLED,
     reducedEffects: Boolean = false, dynamicColors: Boolean = false,
     glassRendering: GlassRendering = GlassRendering.Classic,
     glassRefraction: Float = 0.65f, glassBlur: Float = 0.35f,
+    glassReflection: Float = 0.60f, glassTransparency: Float = 0.50f,
     content: @Composable () -> Unit) {
     val context = LocalContext.current
     val dynamic = dynamicColors && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
@@ -685,7 +686,7 @@ fun GaleTheme(dark: Boolean = true, theme: AppTheme = AppTheme.AMOLED,
     CompositionLocalProvider(
         LocalAppTheme provides theme,
         LocalReducedEffects provides reducedEffects,
-        LocalGlassConfig provides GlassConfig(glassRendering, glassRefraction, glassBlur),
+        LocalGlassConfig provides GlassConfig(glassRendering, glassRefraction, glassBlur, glassReflection, glassTransparency),
         LocalPieceColors provides pieceColors(theme, dark, dynamic),
     ) {
         MaterialTheme(colorScheme = colors, shapes = Shapes(), typography = Typography(), content = content)

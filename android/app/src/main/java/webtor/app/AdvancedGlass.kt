@@ -6,6 +6,13 @@ import androidx.annotation.RequiresApi
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -29,8 +36,14 @@ enum class GlassRendering {
 }
 
 internal fun Float.safeGlassLevel(default: Float): Float = if (isFinite()) coerceIn(0f, 1f) else default
+data class GlassLevels(val refraction: Float = 0.65f, val blur: Float = 0.35f,
+    val reflection: Float = 0.60f, val transparency: Float = 0.50f) {
+    fun sanitized() = GlassLevels(refraction.safeGlassLevel(0.65f), blur.safeGlassLevel(0.35f),
+        reflection.safeGlassLevel(0.60f), transparency.safeGlassLevel(0.50f))
+}
 internal data class GlassConfig(val mode: GlassRendering = GlassRendering.Classic,
-    val refraction: Float = 0.65f, val blur: Float = 0.35f)
+    val refraction: Float = 0.65f, val blur: Float = 0.35f,
+    val reflection: Float = 0.60f, val transparency: Float = 0.50f)
 internal val LocalGlassConfig = compositionLocalOf { GlassConfig() }
 internal val LocalGlassScene = compositionLocalOf<GlassScene?> { null }
 
@@ -38,7 +51,8 @@ internal val LocalGlassScene = compositionLocalOf<GlassScene?> { null }
  * root, with a position-dependent lens displacement. No screen capture, bitmap
  * copies, video filters, frame timer, or dependency upgrade. Does not sample
  * arbitrary composited widgets, thumbnails or other overlapping content. */
-internal class GlassScene(val dark: Boolean, val config: GlassConfig) {
+internal class GlassScene(val dark: Boolean, initialConfig: GlassConfig) {
+    var config by mutableStateOf(initialConfig)
     var root by mutableStateOf(Offset.Zero)
     var size by mutableStateOf(IntSize.Zero)
 }
@@ -48,9 +62,11 @@ internal fun rememberGlassScene(dark: Boolean): GlassScene? {
     val view = LocalView.current
     if (config.mode != GlassRendering.Advanced || LocalReducedEffects.current
         || !GlassRendering.supported(Build.VERSION.SDK_INT) || !view.isHardwareAccelerated) return null
-    return remember(dark, config) {
+    val scene = remember(dark) {
         if (Build.VERSION.SDK_INT >= 33 && GlassShader33.available()) GlassScene(dark, config) else null
     }
+    SideEffect { scene?.config = config }
+    return scene
 }
 
 @Composable
@@ -104,6 +120,9 @@ private object GlassShader33 {
                     shader.setFloatUniform("corner", radius.coerceAtMost(size.minDimension * 0.5f))
                     shader.setFloatUniform("strength", scene.config.refraction.safeGlassLevel(0.65f))
                     shader.setFloatUniform("softness", scene.config.blur.safeGlassLevel(0.35f))
+                    shader.setFloatUniform("reflection", scene.config.reflection.safeGlassLevel(0.60f))
+                    shader.setFloatUniform("transparency", scene.config.transparency.safeGlassLevel(0.50f))
+                    shader.setFloatUniform("density", density)
                     shader.setFloatUniform("dark", if (scene.dark) 1f else 0f)
                     shader.setFloatUniform("style", style)
                     shader.setFloatUniform("pressed", if (pressed) 1f else 0f)
@@ -122,6 +141,9 @@ private object GlassShader33 {
         uniform float corner;
         uniform float strength;
         uniform float softness;
+        uniform float reflection;
+        uniform float transparency;
+        uniform float density;
         uniform float dark;
         uniform float style;
         uniform float pressed;
@@ -151,9 +173,9 @@ private object GlassShader33 {
             float distance = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
             float edge = 1.0 - smoothstep(0.0, max(2.0, min(halfSize.y * 0.70, 24.0)), abs(distance));
             float2 direction = normalize(delta / max(halfSize, float2(1.0)) + float2(0.0001));
-            float shift = strength * edge * min(halfSize.y * 0.70, 26.0) * (1.0 + pressed * 0.30);
+            float shift = strength * edge * min(halfSize.y * 0.85, 22.0 * density) * (1.0 + pressed * 0.30);
             float2 samplePos = origin + p - direction * shift;
-            float blurPx = softness * min(halfSize.y * 0.50, 16.0);
+            float blurPx = softness * 40.0 * density;
             float3 c = scene(samplePos) * 0.4;
             c += scene(samplePos + float2(blurPx, 0.0)) * 0.15;
             c += scene(samplePos - float2(blurPx, 0.0)) * 0.15;
@@ -161,14 +183,14 @@ private object GlassShader33 {
             c += scene(samplePos - float2(0.0, blurPx)) * 0.15;
             if (style > 1.5) {
                 float3 tint = mix(float3(0.36, 0.10, 0.72), float3(0.57, 0.16, 0.82), clamp(p.x / max(extent.x, 1.0), 0.0, 1.0));
-                c = mix(c, tint, 0.85);
+                c = mix(c, tint, mix(0.90, 0.40, transparency));
             } else {
-                c = mix(c, mix(float3(1.0), float3(0.12, 0.09, 0.20), dark), mix(0.46, 0.34, dark));
+                c = mix(c, mix(float3(1.0), float3(0.12, 0.09, 0.20), dark), mix(0.62, 0.44, dark) * (1.0 - transparency * 0.75));
             }
             float light = clamp(dot(direction, normalize(float2(-0.45, -1.0))), 0.0, 1.0);
-            float glint = edge * light * (0.20 + pressed * 0.14);
+            float glint = edge * light * reflection * (0.72 + pressed * 0.20);
             c = mix(c, float3(1.0), glint);
-            c = mix(c, float3(0.60, 0.34, 0.95), edge * (1.0 - light) * 0.10);
+            c = mix(c, float3(0.60, 0.34, 0.95), edge * (1.0 - light) * 0.20 * reflection);
             return half4(half3(clamp(c, 0.0, 1.0)), 1.0);
         }
     """
@@ -176,7 +198,7 @@ private object GlassShader33 {
 
 @Composable
 internal fun GlassRenderingSettings(state: UiState, select: (GlassRendering) -> Unit,
-    setRefraction: (Float) -> Unit, setBlur: (Float) -> Unit) {
+    change: (GlassLevels, Boolean) -> Unit) {
     val supported = GlassRendering.supported(Build.VERSION.SDK_INT)
     val view = LocalView.current
     SettingsGroup("Glass rendering") {
@@ -196,10 +218,22 @@ internal fun GlassRenderingSettings(state: UiState, select: (GlassRendering) -> 
             onSelect = select,
         )
         if (supported && state.glassRendering == GlassRendering.Advanced) {
-            Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
-                GlassLevelSlider("Refraction", state.glassRefraction, setRefraction)
-                GlassLevelSlider("Blur", state.glassBlur, setBlur)
-                Text("Applies to Settings glass and search pills over the app background. Live content behind the dock uses its existing blur; video is unaffected.",
+            Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                val current = GlassLevels(state.glassRefraction, state.glassBlur, state.glassReflection, state.glassTransparency)
+                var draft by remember { mutableStateOf(current) }
+                val latestChange by rememberUpdatedState(change)
+                fun update(next: GlassLevels) { draft = next; latestChange(next, false) }
+                fun finish() { latestChange(draft, true) }
+                LiveGlassPreview()
+                GlassLevelSlider("Refraction", draft.refraction, { update(draft.copy(refraction = it)) }, ::finish)
+                GlassLevelSlider("Background blur", draft.blur, { update(draft.copy(blur = it)) }, ::finish)
+                GlassLevelSlider("Edge reflection", draft.reflection, { update(draft.copy(reflection = it)) }, ::finish)
+                GlassLevelSlider("Transparency", draft.transparency, { update(draft.copy(transparency = it)) }, ::finish)
+                SettingsOutlinedButton(onClick = { draft = GlassLevels(); finish() }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Reset to defaults")
+                }
+                Text("The preview and bottom dock sample live drawn content. Other glass controls sample the app backdrop. Video and external surfaces are not filtered.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -207,13 +241,12 @@ internal fun GlassRenderingSettings(state: UiState, select: (GlassRendering) -> 
 }
 
 @Composable
-private fun GlassLevelSlider(label: String, value: Float, commit: (Float) -> Unit) {
-    var draft by remember(value) { mutableFloatStateOf(value.safeGlassLevel(0.5f)) }
+private fun GlassLevelSlider(label: String, value: Float, change: (Float) -> Unit, commit: () -> Unit) {
     val feedback = rememberSettingsFeedback()
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(label)
-        Text("${(draft * 100).roundToInt()}%")
+        Text("${(value * 100).roundToInt()}%")
     }
-    Slider(value = draft, onValueChange = { draft = it },
-        onValueChangeFinished = { feedback(); commit(draft) })
+    GlassSlider(value = value, onValueChange = change,
+        onValueChangeFinished = { feedback(); commit() })
 }

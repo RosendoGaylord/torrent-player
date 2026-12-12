@@ -1,16 +1,14 @@
-# Privacy policy: Torrent Player
+# Privacy policy: CineTor
 
-Last updated: 2026-10-26
+Last updated: 2026-12-13
 
-Torrent Player (`torrentplayer.app` on Google Play, `webtor.app` on F-Droid
-and GitHub) is a free, open-source BitTorrent client for Android. This policy
-explains what the app does with information. The source code is at
-<https://github.com/karmugilen/torrent-player>.
+CineTor (`webtor.app`) is an Android BitTorrent client fork of Torrent Player.
+This policy describes the CineTor fork. Its source is at
+<https://github.com/RosendoGaylord/torrent-player>.
 
 ## What the developer collects
 
-Nothing. The app has no accounts, advertising, analytics, crash reporting or
-telemetry, and it sends nothing to the developer. There is no developer server.
+The app does not require a CineTor account or include advertising or a developer-operated analytics service. Third-party network requests are described below; those services may keep their own logs.
 
 ## What stays on your phone
 
@@ -31,16 +29,24 @@ BitTorrent is peer-to-peer. When you add or play a torrent, or seed one:
   trackers from
   `https://raw.githubusercontent.com/ngosang/trackerslist/master/trackers_best.txt`
   (GitHub). The request does not include your torrents. Up to 24 of these
-  trackers are added to public torrents (never to private ones).
+  trackers are added to public torrents. Known private torrents are excluded;
+  before metadata arrives, a trackerless magnet can receive public trackers.
 - **WebRTC.** To connect to browser-based peers, the app asks STUN servers run
   by Google, Twilio and Cloudflare for your public address. They see your IP
   address.
 - **Seeding.** Seeding is on by default: after a download completes, its pieces
-  are uploaded to other peers until a share ratio of 1.0 or 60 minutes, at up to
-  256 KiB/s and only on Wi-Fi. You can turn it off in Settings, Seeding.
+  are uploaded until a share ratio of 2.0 or 180 minutes by default. The default
+  upload limit is unlimited and Wi-Fi-only is off. You can change seeding settings
+  or turn seeding off. Existing saved preferences take precedence.
 
 Peer country flags and the peer map use an offline database bundled with the
 app (DB-IP Lite); no lookups are sent.
+
+- **Catalog and artwork:** TMDB receives your configured API key or bearer token and catalog requests. TMDB image servers, Jikan and Apple iTunes receive artwork or catalog requests. These services can see your IP address and request metadata.
+- **Torrent search:** Emberglow and ApiBay receive your search terms when selected. Requests reveal your IP address and search terms to the provider.
+- **Updates:** GitHub receives update checks and artifact requests. An optional read-only token is sent only to the GitHub API and, if remembered, is encrypted on-device using Android Keystore. Signed APK checks are local.
+- **DNS:** System DNS is the default. If you select custom DNS or DoH, the resolver receives queried hostnames. Entire App extends custom resolution to supported app HTTP requests, including TMDB and artwork, not all engine traffic or external apps. DoH encrypts DNS queries, not torrent traffic.
+- **Torrent links:** Opening a remote torrent file sends a request to that host.
 
 ## Permissions
 
@@ -56,10 +62,9 @@ The app is not directed at children.
 
 ## Your responsibility
 
-Only download and share content you have the right to. The app has no built-in
-torrent search.
+Only download and share content you have the right to. The app includes optional search through external providers and does not host their catalog or torrent content.
 
 ## Changes and contact
 
 Changes to this policy are published in this file with a new date. Questions:
-<https://github.com/karmugilen/torrent-player/issues>.
+<https://github.com/RosendoGaylord/torrent-player/issues>.
