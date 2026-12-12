@@ -753,7 +753,7 @@ private fun MoviePosterTile(
         Text(
             text = movie.title,
             style = MaterialTheme.typography.labelSmall,
-            color = Color(0xFFD8CCFA),
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
