@@ -1,7 +1,8 @@
 # Builds the Android release APK exactly as F-Droid does (buildserver image,
 # fdroiddata recipe) and uploads it UNSIGNED as a workflow artifact.
-# It never signs, tags, or publishes: the release key stays on the maintainer's
-# machine. See docs/FDROID_SUBMISSION.md ("Building on GitHub Actions").
+# The CineTor fork optionally signs the resulting artifact in a separate job
+# restricted to its signing environment. The original unsigned artifact remains.
+# Neither job tags or publishes a release.
 #
 #   gh workflow run android-release.yml -R karmugilen/torrent-player --ref karmugilen/rust-engine
 #
@@ -9,7 +10,7 @@
 #   gh run download <run-id> -n android-unsigned -D artifacts/ci
 #   UNSIGNED_APK=artifacts/ci/webtor.app_<code>.unsigned.apk scripts/release.sh
 #   UNSIGNED_APK=artifacts/ci/webtor.app_<code>.unsigned.apk scripts/release.sh --publish
-name: Android release build (unsigned)
+name: Android release build (CineTor)
 
 on:
   workflow_dispatch:
@@ -112,4 +113,88 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-# Automatic build trigger test
+
+  sign:
+    # Only this personal fork and the intended branch may use the signing key.
+    if: github.repository == 'RosendoGaylord/torrent-player' && github.ref == 'refs/heads/karmugilen/rust-engine'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: cinetor-signing
+    permissions:
+      contents: read
+    steps:
+      # Do not check out or execute application source in the signing job.
+      - name: Download unsigned APK from this run
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: android-unsigned
+          path: unsigned
+
+      - name: Sign and verify CineTor APK
+        shell: bash
+        env:
+          CINETOR_KEYSTORE_BASE64: ${{ secrets.CINETOR_KEYSTORE_BASE64 }}
+          CINETOR_KEYSTORE_PASSWORD: ${{ secrets.CINETOR_KEYSTORE_PASSWORD }}
+          CINETOR_KEY_ALIAS: ${{ secrets.CINETOR_KEY_ALIAS }}
+          EXPECTED_CERT_SHA256: "0937e8cfe23db56d24e0133d710a53478d057eb4a41a38191a987f13cb8f3eb4"
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${CINETOR_KEYSTORE_BASE64:?Missing signing keystore}"
+          : "${CINETOR_KEYSTORE_PASSWORD:?Missing keystore password}"
+          : "${CINETOR_KEY_ALIAS:?Missing signing alias}"
+
+          # Use preinstalled Android SDK tools, never tools from the build artifact.
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          : "${sdk:?Android SDK not installed}"
+          mapfile -t tools < <(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -Vr)
+          build_tools=""
+          for candidate in "${tools[@]}"; do
+            if [[ -x "$candidate/apksigner" && -x "$candidate/zipalign" && -x "$candidate/aapt2" ]]; then
+              build_tools="$candidate"
+              break
+            fi
+          done
+          [[ -n "$build_tools" ]] || { echo "::error::Android build tools missing"; exit 1; }
+
+          mapfile -d '' -t apks < <(find unsigned -type f -name '*.unsigned.apk' -print0)
+          [[ "${#apks[@]}" == 1 ]] || { echo "::error::Expected exactly one unsigned APK"; exit 1; }
+          input="${apks[0]}"
+          filename="${input##*/}"
+          [[ "$filename" =~ ^webtor[.]app_([0-9]+)[.]unsigned[.]apk$ ]] || { echo "::error::Unexpected APK filename"; exit 1; }
+          version="${BASH_REMATCH[1]}"
+          badging="$("$build_tools/aapt2" dump badging "$input")"
+          [[ "$badging" == *"package: name='webtor.app' versionCode='$version'"* ]] || { echo "::error::Package or version mismatch"; exit 1; }
+
+          work="$(mktemp -d "$RUNNER_TEMP/cinetor-sign.XXXXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
+          printf '%s' "$CINETOR_KEYSTORE_BASE64" | base64 --decode > "$work/release.p12"
+          unset CINETOR_KEYSTORE_BASE64
+          mkdir -p signed
+          output="signed/CineTor-v$version.apk"
+
+          "$build_tools/zipalign" -f -P 16 4 "$input" "$work/aligned.apk"
+          "$build_tools/apksigner" sign --ks "$work/release.p12" --ks-type PKCS12 \
+            --ks-key-alias "$CINETOR_KEY_ALIAS" \
+            --ks-pass env:CINETOR_KEYSTORE_PASSWORD \
+            --key-pass env:CINETOR_KEYSTORE_PASSWORD \
+            --out "$output" "$work/aligned.apk"
+          unset CINETOR_KEYSTORE_PASSWORD CINETOR_KEY_ALIAS
+          rm -f "$work/release.p12"
+
+          "$build_tools/zipalign" -c -P 16 4 "$output"
+          "$build_tools/apksigner" verify --verbose --print-certs "$output" | tee signed/SIGNATURE.txt
+          mapfile -t fingerprints < <(sed -n 's/^Signer #[0-9][0-9]* certificate SHA-256 digest: //p' signed/SIGNATURE.txt | tr 'A-F' 'a-f')
+          [[ "${#fingerprints[@]}" == 1 && "${fingerprints[0]}" == "$EXPECTED_CERT_SHA256" ]] || { echo "::error::Signing certificate mismatch"; exit 1; }
+          rm -f "$output.idsig"
+          (cd signed && sha256sum "CineTor-v$version.apk" > SHA256SUMS)
+          printf 'commit=%s\nversionCode=%s\ncertificateSHA256=%s\n' "$GITHUB_SHA" "$version" "$EXPECTED_CERT_SHA256" > signed/BUILD_INFO.txt
+
+      - name: Upload verified signed APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: android-signed
+          path: signed/
+          if-no-files-found: error
+          retention-days: 14
