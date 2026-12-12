@@ -1,5 +1,13 @@
 package webtor.app
 
+import androidx.compose.material3.ButtonDefaults
+
+import androidx.compose.material3.CheckboxDefaults
+
+import androidx.compose.ui.draw.clip
+
+import androidx.compose.foundation.shape.RoundedCornerShape
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -61,7 +69,7 @@ fun PrepareScreen(
     val canChoose = ready && !draft.busy && draft.selected.isNotEmpty()
     val canStart = canChoose && (directPlayDefault || !insufficientSpace)
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = { Text("Choose files", style = MaterialTheme.typography.titleLarge) },
@@ -71,16 +79,17 @@ fun PrepareScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
+                    containerColor = Color.Transparent,
+                    scrolledContainerColor = Color.Transparent,
                     titleContentColor = MaterialTheme.colorScheme.onBackground,
                     navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
                 ),
             )
         },
         bottomBar = {
-            Surface(
-                color = MaterialTheme.colorScheme.background,
-                tonalElevation = 2.dp,
+            ThemedCard(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
             ) {
                 Column(
                     Modifier
@@ -99,6 +108,11 @@ fun PrepareScreen(
                     Button(
                         onClick = if (directPlayDefault) onDirectPlay else onStart,
                         enabled = canStart,
+                        shape = RoundedCornerShape(50),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF7C3AED),
+                            contentColor = Color.White,
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp),
@@ -131,7 +145,7 @@ fun PrepareScreen(
                 )
                 LinearProgressIndicator(
                     modifier = Modifier.fillMaxWidth().height(4.dp),
-                    color = MaterialTheme.colorScheme.primary,
+                    color = Color(0xFF8B5CF6),
                     trackColor = MaterialTheme.colorScheme.surfaceVariant,
                 )
             }
@@ -176,7 +190,12 @@ fun PrepareScreen(
                 }
             }
             items(torrent.files, key = { it.index }) { file ->
-                FileRow(file, checked = file.index in draft.selected, onToggle = { onToggle(file.index) })
+                ThemedCard(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    shape = RoundedCornerShape(16.dp),
+                ) {
+                    FileRow(file, checked = file.index in draft.selected, onToggle = { onToggle(file.index) })
+                }
             }
         }
     }
@@ -189,11 +208,18 @@ private fun FileRow(file: TorrentFile, checked: Boolean, onToggle: () -> Unit) {
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle() })
-            .padding(vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Checkbox(checked = checked, onCheckedChange = null)
+        Checkbox(
+            checked = checked,
+            onCheckedChange = null,
+            colors = CheckboxDefaults.colors(
+                checkedColor = Color(0xFF8B5CF6),
+                checkmarkColor = Color.White,
+            ),
+        )
         Column(Modifier.weight(1f)) {
             Text(
                 file.path.ifBlank { file.name },
@@ -208,5 +234,4 @@ private fun FileRow(file: TorrentFile, checked: Boolean, onToggle: () -> Unit) {
             )
         }
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }

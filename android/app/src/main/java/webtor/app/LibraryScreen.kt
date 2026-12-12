@@ -1,5 +1,17 @@
 package webtor.app
 
+import androidx.compose.ui.semantics.Role
+
+import androidx.compose.foundation.selection.selectable
+
+import androidx.compose.ui.graphics.graphicsLayer
+
+import androidx.compose.ui.draw.shadow
+
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+
+import androidx.compose.foundation.interaction.MutableInteractionSource
+
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -239,17 +251,9 @@ fun LibraryScreen(
                             )
                         }
                     },
-                    modifier = Modifier.hazeChild(
-                        state = hazeState,
-                        style = HazeStyle(
-                            backgroundColor = MaterialTheme.colorScheme.background,
-                            tint = HazeTint(MaterialTheme.colorScheme.background.copy(alpha = if (isDark) 0.55f else 0.72f)),
-                            blurRadius = 20.dp,
-                            noiseFactor = 0.05f,
-                        ),
-                    ),
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent,
+                        scrolledContainerColor = Color.Transparent,
                         titleContentColor = colors.onBackground,
                         actionIconContentColor = colors.onBackground,
                     ),
@@ -513,35 +517,72 @@ fun LibraryScreen(
             }
         }
             if (!inSelectionMode) {
-                val pillTint = if (isDark) Color(0xFF14121F).copy(alpha = 0.45f) else Color.White.copy(alpha = 0.58f)
+                val purple = Color(0xFF8B5CF6)
+                val reducedEffects = LocalReducedEffects.current
+
+                val pillTint = if (isDark)
+                    Color(0xFF201631).copy(alpha = 0.48f)
+                else Color(0xFFF5EEFF).copy(alpha = 0.65f)
+
                 val pillBorder = Brush.linearGradient(
                     colors = if (isDark) {
-                        listOf(Color.White.copy(alpha = 0.35f), Color.White.copy(alpha = 0.08f))
+                        listOf(
+                            Color.White.copy(alpha = 0.38f),
+                            purple.copy(alpha = 0.22f),
+                        )
                     } else {
-                        listOf(Color.White.copy(alpha = 0.95f), Color.Black.copy(alpha = 0.08f))
+                        listOf(
+                            Color.White.copy(alpha = 0.98f),
+                            purple.copy(alpha = 0.24f),
+                        )
                     },
                 )
-                val activeBg = if (isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.08f)
-                val activeContent = if (isDark) Color.White else Color.Black
-                val inactiveContent = if (isDark) Color.White.copy(alpha = 0.65f) else Color.Black.copy(alpha = 0.60f)
+
+                val activeBrush = Brush.horizontalGradient(
+                    listOf(Color(0xFF7C3AED), Color(0xFFA855F7))
+                )
+
+                val activeBorder = Brush.linearGradient(
+                    listOf(
+                        Color.White.copy(alpha = 0.55f),
+                        Color(0xFFD8B4FE).copy(alpha = 0.28f),
+                    )
+                )
+
+                val inactiveContent = if (isDark)
+                    Color(0xFFD8CFF0)
+                else Color(0xFF59476F)
 
                 Row(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .navigationBarsPadding()
-                        .padding(horizontal = 24.dp, vertical = 14.dp)
+                        .padding(horizontal = 18.dp, vertical = 14.dp)
+                        .widthIn(max = 420.dp)
+                        .fillMaxWidth()
+                        .shadow(
+                            elevation = if (reducedEffects) 0.dp else 16.dp,
+                            shape = CircleShape,
+                            ambientColor = purple,
+                            spotColor = purple,
+                        )
                         .clip(CircleShape)
-                        .hazeChild(
-                            state = hazeState,
-                            style = HazeStyle(
-                                backgroundColor = MaterialTheme.colorScheme.background,
-                                tint = HazeTint(pillTint),
-                                blurRadius = 26.dp,
-                                noiseFactor = 0.08f,
-                            ),
+                        .then(
+                            if (reducedEffects) Modifier.background(
+                                if (isDark) Color(0xFF201631)
+                                else Color(0xFFF5EEFF)
+                            ) else Modifier.hazeChild(
+                                state = hazeState,
+                                style = HazeStyle(
+                                    backgroundColor = MaterialTheme.colorScheme.background,
+                                    tint = HazeTint(pillTint),
+                                    blurRadius = 26.dp,
+                                    noiseFactor = 0.03f,
+                                ),
+                            )
                         )
                         .border(BorderStroke(1.dp, pillBorder), CircleShape)
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                        .padding(horizontal = 8.dp, vertical = 7.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -550,29 +591,69 @@ fun LibraryScreen(
                         Triple(1, "Library", Icons.Default.VideoLibrary),
                         Triple(2, "Settings", Icons.Default.Settings),
                     )
+
                     items.forEach { (idx, label, icon) ->
                         val selected = idx == activeTab
+                        val interaction = remember { MutableInteractionSource() }
+                        val pressed by interaction.collectIsPressedAsState()
+
+                        val scale by animateFloatAsState(
+                            targetValue = if (pressed && !reducedEffects) 0.92f else 1f,
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                stiffness = Spring.StiffnessMedium,
+                            ),
+                            label = "dockScale",
+                        )
+
                         Column(
                             modifier = Modifier
-                                .clip(CircleShape)
-                                .background(if (selected) activeBg else Color.Transparent)
-                                .clickable {
-                                    if (idx == 2) onSettings() else activeTab = idx
+                                .weight(1f)
+                                .heightIn(min = 54.dp)
+                                .graphicsLayer {
+                                    scaleX = scale
+                                    scaleY = scale
                                 }
-                                .padding(horizontal = 22.dp, vertical = 8.dp),
+                                .then(
+                                    if (selected) {
+                                        Modifier
+                                            .shadow(
+                                                elevation = if (reducedEffects) 0.dp else 14.dp,
+                                                shape = CircleShape,
+                                                ambientColor = purple,
+                                                spotColor = purple,
+                                            )
+                                            .background(activeBrush, CircleShape)
+                                            .border(1.dp, activeBorder, CircleShape)
+                                    } else Modifier
+                                )
+                                .clip(CircleShape)
+                                .selectable(
+                                    selected = selected,
+                                    interactionSource = interaction,
+                                    indication = null,
+                                    role = Role.Tab,
+                                    onClick = {
+                                        if (idx == 2) onSettings() else activeTab = idx
+                                    },
+                                )
+                                .padding(horizontal = 6.dp, vertical = 8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
                         ) {
                             Icon(
                                 imageVector = icon,
-                                contentDescription = label,
-                                tint = if (selected) activeContent else inactiveContent,
+                                contentDescription = null,
+                                tint = if (selected) Color.White else inactiveContent,
                                 modifier = Modifier.size(22.dp),
                             )
+                            Spacer(Modifier.height(3.dp))
                             Text(
                                 text = label,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (selected) activeContent else inactiveContent,
+                                color = if (selected) Color.White else inactiveContent,
+                                maxLines = 1,
                             )
                         }
                     }
@@ -669,8 +750,9 @@ private fun TorrentRow(
                 onClick = onOpen,
                 onLongClick = onToggleSelect,
             ),
+        shape = RoundedCornerShape(20.dp),
         color = if (isSelected) colors.primaryContainer else colors.surfaceContainer,
-        border = if (isSelected) BorderStroke(2.dp, colors.outline) else null,
+        border = if (isSelected) BorderStroke(2.dp, Color(0xFF8B5CF6)) else null,
     ) {
         when (layout) {
             HomeLayout.Small -> SmallTorrentRowBody(
@@ -758,6 +840,10 @@ private fun BigTorrentRowBody(
                 Checkbox(
                     checked = isSelected,
                     onCheckedChange = { onToggleSelect() },
+                    colors = CheckboxDefaults.colors(
+                        checkedColor = Color(0xFF8B5CF6),
+                        checkmarkColor = Color.White,
+                    ),
                     modifier = Modifier.align(Alignment.CenterVertically),
                 )
             }
@@ -784,8 +870,8 @@ private fun BigTorrentRowBody(
                         enabled = !busy,
                         shape = CircleShape,
                         colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = Color.White.copy(alpha = 0.10f),
-                            contentColor = Color.White,
+                            containerColor = Color(0xFF8B5CF6).copy(alpha = 0.12f),
+                            contentColor = MaterialTheme.colorScheme.onSurface,
                         ),
                         modifier = Modifier.size(width = 52.dp, height = 40.dp),
                     ) {
@@ -816,8 +902,8 @@ private fun BigTorrentRowBody(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(4.dp),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.surface,
+                color = Color(0xFF8B5CF6),
+                trackColor = Color(0xFF8B5CF6).copy(alpha = 0.13f),
             )
         }
         entry.error?.let {
@@ -867,6 +953,10 @@ private fun SmallTorrentRowBody(
             Checkbox(
                 checked = isSelected,
                 onCheckedChange = { onToggleSelect() },
+                    colors = CheckboxDefaults.colors(
+                        checkedColor = Color(0xFF8B5CF6),
+                        checkmarkColor = Color.White,
+                    ),
             )
         }
         if (hasVideoPreview) {
@@ -925,8 +1015,8 @@ private fun SmallTorrentRowBody(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(3.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.surface,
+                    color = Color(0xFF8B5CF6),
+                    trackColor = Color(0xFF8B5CF6).copy(alpha = 0.13f),
                 )
             }
             entry.error?.let {
@@ -979,20 +1069,44 @@ private fun TorrentRowActions(
     val mod = Modifier.height(height)
     val labelStyle = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium
     when {
-        busy -> OutlinedButton(onClick = {}, enabled = false, contentPadding = pad, modifier = mod) {
+        busy -> OutlinedButton(onClick = {}, enabled = false, contentPadding = pad, modifier = mod,
+            shape = CircleShape,
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = Color(0xFF8B5CF6).copy(alpha = 0.09f),
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+            border = BorderStroke(1.dp, Color(0xFF8B5CF6).copy(alpha = 0.28f))) {
             Text(entry.stateLabel(), style = labelStyle)
         }
-        entry.error != null -> OutlinedButton(onClick = onRetry, contentPadding = pad, modifier = mod) {
+        entry.error != null -> OutlinedButton(onClick = onRetry, contentPadding = pad, modifier = mod,
+            shape = CircleShape,
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = Color(0xFF8B5CF6).copy(alpha = 0.09f),
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+            border = BorderStroke(1.dp, Color(0xFF8B5CF6).copy(alpha = 0.28f))) {
             Text("Retry", style = labelStyle)
         }
         entry.complete -> Unit
         entry.paused || (entry.engineId == null && entry.lifecycleState != EntryLifecycleState.DOWNLOADING) -> {
             val hasAnyUri = entry.files.any { it.index in entry.selected && !it.uri.isNullOrBlank() }
-            OutlinedButton(onClick = onResume, contentPadding = pad, modifier = mod) {
+            OutlinedButton(onClick = onResume, contentPadding = pad, modifier = mod,
+            shape = CircleShape,
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = Color(0xFF8B5CF6).copy(alpha = 0.09f),
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+            border = BorderStroke(1.dp, Color(0xFF8B5CF6).copy(alpha = 0.28f))) {
                 Text(if (!hasAnyUri) "Download" else "Resume", style = labelStyle)
             }
         }
-        else -> OutlinedButton(onClick = onPause, contentPadding = pad, modifier = mod) {
+        else -> OutlinedButton(onClick = onPause, contentPadding = pad, modifier = mod,
+            shape = CircleShape,
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = Color(0xFF8B5CF6).copy(alpha = 0.09f),
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+            border = BorderStroke(1.dp, Color(0xFF8B5CF6).copy(alpha = 0.28f))) {
             Text("Pause", style = labelStyle)
         }
     }

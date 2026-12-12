@@ -509,8 +509,15 @@ fun GaleTheme(dark: Boolean = true, theme: AppTheme = AppTheme.AMOLED,
     val view = LocalView.current
     if (!view.isInEditMode) SideEffect {
         view.context.activity()?.window?.let { window ->
-            window.statusBarColor = colors.background.toArgb()
-            window.navigationBarColor = colors.background.toArgb()
+            val mainWindow = view.context.activity() is MainActivity
+
+            window.statusBarColor = if (mainWindow)
+                Color.Transparent.toArgb()
+            else colors.background.toArgb()
+
+            window.navigationBarColor = if (mainWindow)
+                Color.Transparent.toArgb()
+            else colors.background.toArgb()
             WindowInsetsControllerCompat(window, view).apply {
                 isAppearanceLightStatusBars = !dark
                 isAppearanceLightNavigationBars = !dark

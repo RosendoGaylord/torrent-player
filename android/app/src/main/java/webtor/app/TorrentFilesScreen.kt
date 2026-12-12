@@ -158,7 +158,7 @@ fun TorrentFilesScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = if (embedded) MaterialTheme.colorScheme.background else Color.Transparent,
         topBar = {
             if (!embedded) TopAppBar(
                 title = { Text("Details", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)) },
@@ -192,7 +192,8 @@ fun TorrentFilesScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = colors.background,
+                    containerColor = Color.Transparent,
+                    scrolledContainerColor = Color.Transparent,
                     titleContentColor = colors.onBackground,
                     navigationIconContentColor = colors.onBackground,
                     actionIconContentColor = colors.onBackground,
@@ -251,26 +252,26 @@ fun TorrentFilesScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        FilterChip(
+                        GlassSearchPill(
                             selected = fileFilter == DetailFileFilter.ALL,
                             onClick = { fileFilter = DetailFileFilter.ALL },
-                            label = { Text("All") },
+                            label = "All",
                         )
-                        FilterChip(
+                        GlassSearchPill(
                             selected = fileFilter == DetailFileFilter.VIDEOS,
                             onClick = { fileFilter = DetailFileFilter.VIDEOS },
-                            label = { Text("Videos") },
+                            label = "Videos",
                         )
-                        FilterChip(
+                        GlassSearchPill(
                             selected = fileFilter == DetailFileFilter.SUBTITLES,
                             onClick = { fileFilter = DetailFileFilter.SUBTITLES },
-                            label = { Text("Subtitles") },
+                            label = "Subtitles",
                         )
                         Spacer(Modifier.width(8.dp))
-                        FilterChip(
+                        GlassSearchPill(
                             selected = naturalOrder,
                             onClick = { naturalOrder = !naturalOrder },
-                            label = { Text(if (naturalOrder) "Episode order" else "Torrent order") },
+                            label = if (naturalOrder) "Episode order" else "Torrent order",
                         )
                     }
                 }
@@ -405,8 +406,8 @@ private fun DownloadSummary(
                         .fillMaxWidth()
                         .height(3.dp)
                         .clip(MaterialTheme.shapes.extraSmall),
-                    color = colors.primary,
-                    trackColor = colors.surface,
+                    color = Color(0xFF8B5CF6),
+                    trackColor = Color(0xFF8B5CF6).copy(alpha = 0.13f),
                 )
             }
             error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.error) }
@@ -416,6 +417,11 @@ private fun DownloadSummary(
                 Button(
                     onClick = { onPlay(playIndex!!) },
                     enabled = !entry.checking || completedPlayFile(entry, playIndex!!) != null,
+                    shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF7C3AED),
+                        contentColor = Color.White,
+                    ),
                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 48.dp),
                 ) {
                     Icon(Icons.Default.PlayArrow, contentDescription = null)
@@ -493,10 +499,9 @@ private fun TransferSection(entry: DownloadEntry) {
 @Composable
 private fun TransferCard(label: String, value: String, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    Card(
+    ThemedCard(
         modifier = modifier,
-        shape = RoundedCornerShape(10.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer),
+        shape = RoundedCornerShape(16.dp),
     ) {
         Column(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
@@ -525,10 +530,9 @@ private fun TrackerDetailsSection(status: webtor.core.TorrentStatus?) {
     val working = trackers.count {
         it.status.equals("working", true) || it.status.equals("connected", true) || it.status.equals("ok", true)
     }
-    Card(
+    ThemedCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer),
+        shape = RoundedCornerShape(18.dp),
     ) {
         Column {
             TextButton(
@@ -653,20 +657,21 @@ private fun TorrentFileRow(
         else -> "Downloading"
     }
 
-    Card(
+    ThemedCard(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
+            .clip(RoundedCornerShape(18.dp))
             .then(
                 if (rowTapPlays) Modifier.clickable(onClickLabel = "Play ${file.name}", onClick = onPlay)
                 else Modifier
             ),
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = if (playing) colors.secondaryContainer else colors.surfaceContainerLow),
-        border = BorderStroke(
-            if (playing) 2.dp else 1.dp,
-            if (playing || priorityDownload) colors.primary else colors.outlineVariant.copy(alpha = 0.6f),
-        ),
+        shape = RoundedCornerShape(18.dp),
+        border = if (playing || priorityDownload) {
+            BorderStroke(
+                if (playing) 2.dp else 1.dp,
+                Color(0xFF8B5CF6),
+            )
+        } else null,
     ) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
@@ -678,6 +683,10 @@ private fun TorrentFileRow(
                     checked = isSelected,
                     onCheckedChange = { if (canToggle) onToggle() },
                     enabled = canToggle,
+                    colors = CheckboxDefaults.colors(
+                        checkedColor = Color(0xFF8B5CF6),
+                        checkmarkColor = Color.White,
+                    ),
                     modifier = Modifier.size(48.dp),
                 )
                 Column(Modifier.weight(1f).padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -767,8 +776,8 @@ private fun TorrentFileRow(
                 LinearProgressIndicator(
                     progress = { file.progress.toFloat().coerceIn(0f, 1f) },
                     modifier = Modifier.fillMaxWidth().height(3.dp).clip(MaterialTheme.shapes.extraSmall),
-                    color = colors.primary,
-                    trackColor = colors.surfaceContainerHighest,
+                    color = Color(0xFF8B5CF6),
+                    trackColor = Color(0xFF8B5CF6).copy(alpha = 0.13f),
                 )
             }
             if ((canPlayVideo || canOpenOther) && !playing) {
@@ -776,7 +785,11 @@ private fun TorrentFileRow(
                     FilledTonalButton(
                         onClick = onPlay,
                         enabled = canPlay,
-                        shape = MaterialTheme.shapes.small,
+                        shape = RoundedCornerShape(50),
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = Color(0xFF8B5CF6).copy(alpha = 0.20f),
+                            contentColor = colors.onSurface,
+                        ),
                         modifier = Modifier.height(36.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                     ) {
@@ -848,10 +861,9 @@ private fun TechnicalCard(
     monospace: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
-    Card(
+    ThemedCard(
         modifier = modifier,
-        shape = RoundedCornerShape(10.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer),
+        shape = RoundedCornerShape(16.dp),
     ) {
         Column(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(label, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)

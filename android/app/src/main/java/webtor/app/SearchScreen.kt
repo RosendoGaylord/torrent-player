@@ -472,9 +472,10 @@ fun SearchTabContent(
                                 Spacer(Modifier.height(6.dp))
                                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     items(recentSearches) { item ->
-                                        AssistChip(
+                                        GlassSearchPill(
+                                            label = item,
+                                            selected = false,
                                             onClick = { runSearch(searchTerm = item) },
-                                            label = { Text(item, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                         )
                                     }
                                 }
@@ -1142,7 +1143,7 @@ private fun readDiscoverCache(raw: String?): List<DiscoverSection> {
 
 
 @Composable
-private fun GlassSearchPill(
+internal fun GlassSearchPill(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
