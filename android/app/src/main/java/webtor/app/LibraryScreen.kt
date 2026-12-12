@@ -208,7 +208,7 @@ fun LibraryScreen(
                     title = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             androidx.compose.foundation.Image(
-                                androidx.compose.ui.res.painterResource(R.drawable.ic_launcher_foreground),
+                                androidx.compose.ui.res.painterResource(R.drawable.ic_cinetor_glass),
                                 contentDescription = null,
                                 // The icon art fills the middle 60%; zoom past the padding.
                                 modifier = Modifier.size(24.dp).scale(1.7f),
@@ -306,6 +306,7 @@ fun LibraryScreen(
                         onSelectMagnet(magnet)
                     },
                     modifier = Modifier.fillMaxSize(),
+                    bottomContentPadding = 112.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
                 )
             } else {
         val smallLayout = state.homeLayout == HomeLayout.Small
@@ -316,7 +317,7 @@ fun LibraryScreen(
                 start = if (smallLayout) 12.dp else 16.dp,
                 end = if (smallLayout) 12.dp else 16.dp,
                 top = 8.dp,
-                bottom = if (inSelectionMode) 8.dp else 88.dp,
+                bottom = if (inSelectionMode) 8.dp else 112.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
             ),
             verticalArrangement = Arrangement.spacedBy(if (smallLayout) 6.dp else 10.dp),
         ) {
@@ -636,8 +637,8 @@ fun LibraryScreen(
                 val reducedEffects = LocalReducedEffects.current
 
                 val pillTint = if (isDark)
-                    Color(0xFF201631).copy(alpha = 0.48f)
-                else Color(0xFFF5EEFF).copy(alpha = 0.65f)
+                    Color(0xFF201631).copy(alpha = 0.30f)
+                else Color(0xFFF5EEFF).copy(alpha = 0.42f)
 
                 val pillBorder = Brush.linearGradient(
                     colors = if (isDark) {
@@ -691,11 +692,18 @@ fun LibraryScreen(
                                 style = HazeStyle(
                                     backgroundColor = MaterialTheme.colorScheme.background,
                                     tint = HazeTint(pillTint),
-                                    blurRadius = 26.dp,
-                                    noiseFactor = 0.03f,
+                                    blurRadius = 32.dp,
+                                    noiseFactor = 0.015f,
                                 ),
                             )
                         )
+                        .drawBehind {
+                            if (!reducedEffects) drawRect(Brush.verticalGradient(
+                                0f to Color.White.copy(alpha = if (isDark) 0.20f else 0.55f),
+                                0.40f to Color.Transparent,
+                                1f to purple.copy(alpha = 0.09f),
+                            ))
+                        }
                         .border(BorderStroke(1.dp, pillBorder), CircleShape)
                         .padding(horizontal = 8.dp, vertical = 7.dp),
                     contentAlignment = Alignment.CenterStart,
@@ -1289,10 +1297,22 @@ fun VideoPreviewPager(
     if (ready.isEmpty()) {
         val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
         val preparing = entry.metadataReady && entry.engineId != null && !entry.paused
+        var slowPreview by remember(entry.key, preparing) { mutableStateOf(false) }
+        LaunchedEffect(entry.key, preparing) {
+            if (preparing) {
+                delay(12_000)
+                slowPreview = true
+            }
+        }
+        val context = LocalContext.current
+        val artworkUrl = remember(entry.title, slowPreview) {
+            if (slowPreview) cachedMovieArtwork(context, entry.title).orEmpty() else ""
+        }
+        val artwork = rememberCineArtwork(artworkUrl)
         val reduced = LocalReducedEffects.current
         val purple = Color(0xFF8B5CF6)
 
-        val shimmer = if (preparing && !reduced) {
+        val shimmer = if (preparing && !slowPreview && !reduced) {
             rememberInfiniteTransition(label = "previewShimmer").animateFloat(
                 initialValue = -1f,
                 targetValue = 2f,
@@ -1331,6 +1351,14 @@ fun VideoPreviewPager(
                 .border(1.dp, purple.copy(alpha = 0.24f), shape),
             contentAlignment = Alignment.Center,
         ) {
+            val artworkBitmap = artwork.bitmap
+            if (artworkBitmap != null) {
+                Image(artworkBitmap.asImageBitmap(), contentDescription = "Movie artwork, not a video frame",
+                    modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                Text("Movie artwork · preview pending",
+                    modifier = Modifier.align(Alignment.BottomCenter).background(Color.Black.copy(alpha = 0.65f)).padding(5.dp),
+                    color = Color.White, style = MaterialTheme.typography.labelSmall)
+            } else {
             val showIcon = maxHeight >= 100.dp
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -1346,6 +1374,7 @@ fun VideoPreviewPager(
                 }
                 Text(
                     if (!entry.metadataReady) "Waiting for file information"
+                    else if (preparing && slowPreview) "Preview not ready · still trying"
                     else if (preparing) "Preparing preview…"
                     else "No preview yet",
                     style = MaterialTheme.typography.labelSmall,
@@ -1353,6 +1382,7 @@ fun VideoPreviewPager(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(horizontal = 4.dp),
                 )
+            }
             }
         }
         return

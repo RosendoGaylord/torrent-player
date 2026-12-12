@@ -3,7 +3,6 @@ package webtor.app
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.util.LruCache
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -14,6 +13,15 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -77,9 +85,6 @@ private val HealthYellow = Color(0xFFEAB308)
 private val HealthRed = Color(0xFFEF4444)
 
 // Bound decoded poster memory rather than the number of images.
-private val posterCache = object : LruCache<String, Bitmap>(16 * 1024 * 1024) {
-    override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount
-}
 
 private enum class SearchSource(val label: String) {
     EMBERGLOW("All Sites"),
@@ -102,6 +107,9 @@ private enum class SearchSort(val label: String) {
 private data class DiscoverItem(
     val title: String,
     val posterUrl: String,
+    val backdropUrl: String = "",
+    val year: String = "",
+    val rating: Double = 0.0,
 )
 
 private data class DiscoverSection(
@@ -182,6 +190,7 @@ fun SearchTabContent(
     streamMode: Boolean = false,
     onToggleStreamMode: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
+    bottomContentPadding: Dp = 28.dp,
 ) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("torrent_search_prefs", Context.MODE_PRIVATE) }
@@ -257,7 +266,7 @@ fun SearchTabContent(
     }
 
     LaunchedEffect(tmdbKey, show18Plus, discoverReload) {
-        val cacheSig = "${tmdbKey.hashCode()}_$show18Plus"
+        val cacheSig = "v2_${tmdbKey.hashCode()}_$show18Plus"
         val cacheAgeMs = System.currentTimeMillis() - prefs.getLong("discover_cache_ts", 0L)
         val canUseCache = discoverReload == 0 &&
             prefs.getString("discover_cache_sig", "") == cacheSig &&
@@ -441,7 +450,7 @@ fun SearchTabContent(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
-                    contentPadding = PaddingValues(bottom = 28.dp),
+                    contentPadding = PaddingValues(bottom = bottomContentPadding),
                 ) {
                     item {
                         Row(
@@ -500,18 +509,10 @@ fun SearchTabContent(
                                     color = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.padding(start = 4.dp),
                                 )
-                                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    items(
-                                        featured.items.distinctBy { it.posterUrl }.take(8),
-                                        key = { it.posterUrl },
-                                    ) { movie ->
-                                        MoviePosterTile(
-                                            movie = movie,
-                                            onClick = { runSearch(searchTerm = cleanSearchTitle(movie.title)) },
-                                            featured = true,
-                                        )
-                                    }
-                                }
+                                FeaturedMovieCarousel(
+                                    movies = featured.items.distinctBy { it.posterUrl }.take(8),
+                                    onMovie = { runSearch(searchTerm = cleanSearchTitle(it.title)) },
+                                )
                             }
                         }
                     }
@@ -660,7 +661,7 @@ fun SearchTabContent(
                     else -> {
                         LazyColumn(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
-                            contentPadding = PaddingValues(bottom = 28.dp),
+                            contentPadding = PaddingValues(bottom = bottomContentPadding),
                         ) {
                             items(displayedResults, key = { it.infoHash.lowercase() }) { item ->
                                 val healthColor = when {
@@ -716,12 +717,12 @@ fun SearchTabContent(
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(12.dp),
+                                            .padding(horizontal = 10.dp, vertical = 9.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         Column(
                                             modifier = Modifier.weight(1f),
-                                            verticalArrangement = Arrangement.spacedBy(7.dp),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp),
                                         ) {
                                             Text(
                                                 text = item.name,
@@ -769,6 +770,7 @@ fun SearchTabContent(
                                             onClick = { onSelectMagnet(item.toMagnet()) },
                                             modifier = Modifier
                                                 .size(48.dp)
+                                                .padding(3.dp)
                                                 .then(
                                                     if (!reduced) Modifier.shadow(
                                                         elevation = 8.dp,
@@ -892,34 +894,89 @@ fun SearchTabContent(
 }
 
 @Composable
+private fun FeaturedMovieCarousel(movies: List<DiscoverItem>, onMovie: (DiscoverItem) -> Unit) {
+    val pager = rememberPagerState(pageCount = { movies.size })
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        HorizontalPager(
+            state = pager,
+            modifier = Modifier.fillMaxWidth(),
+            pageSpacing = 12.dp,
+        ) { page ->
+            val movie = movies[page]
+            val url = movie.backdropUrl.ifBlank { movie.posterUrl }
+            val artwork = rememberCineArtwork(url)
+            val shape = RoundedCornerShape(22.dp)
+            Box(
+                modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+                    .clip(shape)
+                    .background(Brush.horizontalGradient(listOf(Color(0xFF19132F), Color(0xFF39265D))))
+                    .border(1.dp, Color.White.copy(alpha = 0.28f), shape)
+                    .clickable { onMovie(movie) },
+            ) {
+                val bitmap = artwork.bitmap
+                if (bitmap != null) {
+                    Image(
+                        bitmap = bitmap.asImageBitmap(),
+                        contentDescription = movie.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = if (movie.backdropUrl.isNotBlank()) Modifier.fillMaxSize()
+                        else Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(0.48f),
+                    )
+                } else if (artwork.loading) ArtworkShimmer(Modifier.fillMaxSize())
+                Box(Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.18f), Color.Black.copy(alpha = 0.94f)))
+                ))
+                Column(
+                    Modifier.align(Alignment.BottomStart).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    Text(movie.title, color = Color.White, style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    val metadata = listOfNotNull(
+                        movie.year.takeIf { it.isNotBlank() },
+                        movie.rating.takeIf { it > 0.0 }?.let { String.format(java.util.Locale.US, "★ %.1f / 10", it) },
+                    ).joinToString("  ·  ")
+                    if (metadata.isNotBlank()) Text(metadata, color = Color(0xFFE5DBFF), style = MaterialTheme.typography.labelMedium)
+                    Row(verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Icon(Icons.Filled.Search, contentDescription = null, tint = Color.White, modifier = Modifier.size(17.dp))
+                        Text("Find torrents", color = Color.White, style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally)) {
+            repeat(movies.size) { index ->
+                val selected = pager.currentPage == index
+                Box(Modifier.size(width = if (selected) 18.dp else 6.dp, height = 6.dp)
+                    .background(if (selected) AccentPurple else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.24f), CircleShape))
+            }
+        }
+    }
+}
+
+// Only use existing catalog metadata with an exact title + year match.
+// Never query TMDB with arbitrary torrent filenames.
+internal fun cachedMovieArtwork(context: Context, title: String): String? {
+    val match = Regex("""^(.+?)[ ._\-]+(19\d{2}|20\d{2})(?:[ ._\-\[(]|$)""").find(title) ?: return null
+    fun normalized(value: String) = value.lowercase(java.util.Locale.ROOT).replace(Regex("""[^\p{L}\p{N}]+"""), " ").trim()
+    val name = normalized(match.groupValues[1])
+    val year = match.groupValues[2]
+    val prefs = context.getSharedPreferences("torrent_search_prefs", Context.MODE_PRIVATE)
+    val matches = readDiscoverCache(prefs.getString("discover_cache_json", null))
+        .flatMap { it.items }.filter { it.year == year && normalized(it.title) == name && it.backdropUrl.isNotBlank() }
+        .map { it.backdropUrl }.distinct()
+    return matches.singleOrNull()
+}
+
+@Composable
 private fun MoviePosterTile(
     movie: DiscoverItem,
     onClick: () -> Unit,
     featured: Boolean = false,
 ) {
-    val bitmap by produceState<Bitmap?>(initialValue = posterCache.get(movie.posterUrl), movie.posterUrl) {
-        value = posterCache.get(movie.posterUrl)
-        if (value == null) {
-            value = withContext(Dispatchers.IO) {
-                try {
-                    val connection = URL(movie.posterUrl).openConnection() as HttpURLConnection
-                    try {
-                        connection.connectTimeout = 5000
-                        connection.readTimeout = 8000
-                        val bmp = connection.inputStream.use { BitmapFactory.decodeStream(it) }
-                        if (bmp != null) posterCache.put(movie.posterUrl, bmp)
-                        bmp
-                    } finally {
-                        connection.disconnect()
-                    }
-                } catch (_: java.io.IOException) {
-                    null
-                } catch (_: IllegalArgumentException) {
-                    null
-                }
-            }
-        }
-    }
+    val artwork = rememberCineArtwork(movie.posterUrl)
+    val bitmap = artwork.bitmap
 
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val reduced = LocalReducedEffects.current
@@ -985,6 +1042,7 @@ private fun MoviePosterTile(
                     alpha = imageAlpha,
                 )
             } else {
+                if (artwork.loading) ArtworkShimmer(Modifier.fillMaxSize())
                 Icon(
                     Icons.Filled.PlayArrow,
                     contentDescription = null,
@@ -1102,7 +1160,15 @@ private suspend fun fetchTmdb(path: String, keyOrToken: String): List<DiscoverIt
                 val title = obj.optString("title", "").ifBlank { obj.optString("name", "") }.trim()
                 val posterPath = if (obj.isNull("poster_path")) "" else obj.optString("poster_path", "")
                 if (title.isNotEmpty() && posterPath.startsWith("/")) {
-                    add(DiscoverItem(title = title, posterUrl = "https://image.tmdb.org/t/p/w342$posterPath"))
+                    val backdrop = if (obj.isNull("backdrop_path")) "" else obj.optString("backdrop_path", "")
+                    val date = obj.optString("release_date", "").ifBlank { obj.optString("first_air_date", "") }
+                    add(DiscoverItem(
+                        title = title,
+                        posterUrl = "https://image.tmdb.org/t/p/w342$posterPath",
+                        backdropUrl = if (backdrop.startsWith("/")) "https://image.tmdb.org/t/p/w780$backdrop" else "",
+                        year = date.take(4).takeIf { it.length == 4 && it.all(Char::isDigit) }.orEmpty(),
+                        rating = obj.optDouble("vote_average", 0.0).takeIf { it in 0.0..10.0 } ?: 0.0,
+                    ))
                 }
             }
         }.take(20)
@@ -1267,6 +1333,9 @@ private fun writeDiscoverCache(sections: List<DiscoverSection>): String {
             val io = JSONObject()
             io.put("t", it.title)
             io.put("p", it.posterUrl)
+            io.put("b", it.backdropUrl)
+            io.put("y", it.year)
+            io.put("r", it.rating)
             itemsArr.put(io)
         }
         obj.put("items", itemsArr)
@@ -1288,7 +1357,11 @@ private fun readDiscoverCache(raw: String?): List<DiscoverSection> {
             val items = mutableListOf<DiscoverItem>()
             for (j in 0 until itemsArr.length()) {
                 val io = itemsArr.getJSONObject(j)
-                items.add(DiscoverItem(io.optString("t", ""), io.optString("p", "")))
+                items.add(DiscoverItem(
+                    io.optString("t", ""), io.optString("p", ""),
+                    io.optString("b", ""), io.optString("y", ""),
+                    io.optDouble("r", 0.0),
+                ))
             }
             if (title.isNotBlank() && items.isNotEmpty()) {
                 out.add(DiscoverSection(title = title, items = items, tmdbPath = path))

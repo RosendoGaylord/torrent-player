@@ -153,7 +153,7 @@ fun AddSheet(
                             AddSheetGlassButton(
                                 text = if (canAddPending) "Save and wait for peers" else "Save for offline (Download)",
                                 enabled = canDownload,
-                                primaryGlow = !ready,
+                                primaryGlow = true,
                                 onClick = { onDownload?.invoke() },
                             )
                         }
@@ -165,7 +165,7 @@ fun AddSheet(
         LazyColumn(
             Modifier.fillMaxSize().padding(insets),
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (!ready) {
                 item {
@@ -264,10 +264,10 @@ fun AddSheet(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(20.dp))
+                            .clip(RoundedCornerShape(18.dp))
                             .background(glassBg)
-                            .border(1.dp, glassBorder, RoundedCornerShape(20.dp))
-                            .padding(14.dp),
+                            .border(1.dp, glassBorder, RoundedCornerShape(18.dp))
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
                     ) {
                         SourceInput(magnet, engineReady, connecting && existingEntry == null, ready, busy, status, onMagnet, onAdd, onOpenFile, existingEntry != null, sourceFileName)
                     }
@@ -433,88 +433,30 @@ private fun SourceInput(
                 }
             }
         } else if (ready && magnet.isNotBlank() && !editingLink) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        Icons.Default.Link,
-                        contentDescription = null,
-                        tint = accent,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        "Magnet link or torrent URL",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.weight(1f),
-                    )
-                    IconButton(
-                        onClick = {
-                            clipboard.setText(AnnotatedString(magnet))
-                            copied = true
-                        },
-                        modifier = Modifier.size(40.dp),
-                    ) {
-                        Icon(
-                            Icons.Default.ContentCopy,
-                            contentDescription = "Copy complete torrent link",
-                            tint = accent,
-                            modifier = Modifier.size(19.dp),
-                        )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Link, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (copied) "Link copied" else "Torrent source",
+                        style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f))
+                    IconButton(onClick = {
+                        clipboard.setText(AnnotatedString(magnet))
+                        copied = true
+                    }) {
+                        Icon(Icons.Default.ContentCopy, contentDescription = "Copy complete torrent link", tint = accent,
+                            modifier = Modifier.size(19.dp))
+                    }
+                    IconButton(onClick = { editingLink = true }, enabled = !busy) {
+                        Icon(Icons.Default.Edit, contentDescription = "Edit link", tint = accent,
+                            modifier = Modifier.size(19.dp))
                     }
                 }
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(purple.copy(alpha = 0.09f))
-                        .border(
-                            1.dp,
-                            purple.copy(alpha = 0.18f),
-                            RoundedCornerShape(12.dp),
-                        )
-                        .padding(12.dp),
-                ) {
-                    Text(
-                        magnet,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (isDark) Color(0xFFD8CFF0)
-                            else Color(0xFF59476F),
-                    )
-                }
-
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        if (copied) "Link copied" else "Torrent source",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = accent,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(
-                        onClick = { editingLink = true },
-                        enabled = !busy,
-                    ) {
-                        Icon(
-                            Icons.Default.Edit,
-                            contentDescription = null,
-                            tint = accent,
-                            modifier = Modifier.size(15.dp),
-                        )
-                        Spacer(Modifier.width(5.dp))
-                        Text("Edit link", color = accent)
-                    }
-                }
+                Text(magnet, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (isDark) Color(0xFFD8CFF0) else Color(0xFF59476F),
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                        .background(purple.copy(alpha = 0.08f)).padding(horizontal = 10.dp, vertical = 8.dp))
             }
         } else OutlinedTextField(
             value = magnet,
