@@ -595,6 +595,7 @@ fun ThemedCard(
 @Composable
 fun ThemedScreenContainer(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val scene = rememberGlassScene(isDark)
     val bg = if (isDark) Color(0xFF0A0818) else Color(0xFFF2EEFF)
     val orb1 = if (isDark) Color(0xFF7C3AED).copy(alpha = 0.52f) else Color(0xFFA855F7).copy(alpha = 0.28f)
     val orb2 = if (isDark) Color(0xFF38BDF8).copy(alpha = 0.26f) else Color(0xFF60A5FA).copy(alpha = 0.24f)
@@ -642,14 +643,22 @@ fun ThemedScreenContainer(modifier: Modifier = Modifier, content: @Composable Bo
                     )
                 },
             )
-            Box(Modifier.fillMaxSize(), content = content)
+            if (scene != null) {
+                Box(Modifier.fillMaxSize().glassSceneBackground(scene))
+            }
+            CompositionLocalProvider(LocalGlassScene provides scene) {
+                Box(Modifier.fillMaxSize(), content = content)
+            }
         }
     }
 }
 
 @Composable
 fun GaleTheme(dark: Boolean = true, theme: AppTheme = AppTheme.AMOLED,
-    reducedEffects: Boolean = false, dynamicColors: Boolean = false, content: @Composable () -> Unit) {
+    reducedEffects: Boolean = false, dynamicColors: Boolean = false,
+    glassRendering: GlassRendering = GlassRendering.Classic,
+    glassRefraction: Float = 0.65f, glassBlur: Float = 0.35f,
+    content: @Composable () -> Unit) {
     val context = LocalContext.current
     val dynamic = dynamicColors && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val colors = if (dynamic) {
@@ -676,6 +685,7 @@ fun GaleTheme(dark: Boolean = true, theme: AppTheme = AppTheme.AMOLED,
     CompositionLocalProvider(
         LocalAppTheme provides theme,
         LocalReducedEffects provides reducedEffects,
+        LocalGlassConfig provides GlassConfig(glassRendering, glassRefraction, glassBlur),
         LocalPieceColors provides pieceColors(theme, dark, dynamic),
     ) {
         MaterialTheme(colorScheme = colors, shapes = Shapes(), typography = Typography(), content = content)

@@ -153,6 +153,9 @@ fun SettingsScreen(
     onPerformanceMode: (PerformanceMode) -> Unit = {},
     onSwarmMode: (SwarmMode) -> Unit = {},
     onTrackerDns: (TrackerDnsMode, String) -> Unit = { _, _ -> },
+    onGlassRendering: (GlassRendering) -> Unit = {},
+    onGlassRefraction: (Float) -> Unit = {},
+    onGlassBlur: (Float) -> Unit = {},
 ) {
     var openCategory by remember { mutableStateOf<SettingsCategory?>(null) }
     val handleBack: () -> Unit = {
@@ -234,6 +237,9 @@ fun SettingsScreen(
                                 onDynamicColors = onDynamicColors,
                                 onAppTheme = onAppTheme,
                             )
+                        }
+                        item(key = "appearance_glass") {
+                            GlassRenderingSettings(state, onGlassRendering, onGlassRefraction, onGlassBlur)
                         }
                         item(key = "appearance_motion") {
                             AppearanceMotionSection(
@@ -985,6 +991,7 @@ private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
             .fillMaxWidth()
             .clip(cardShape)
             .background(glassBg)
+            .advancedGlassSurface(radiusDp = 22f, style = 1f)
             .border(BorderStroke(1.dp, rimBorder), cardShape),
         color = Color.Transparent,
         shape = cardShape,
@@ -1115,6 +1122,7 @@ internal fun <T> ChoiceSetting(
     selected: T?,
     enabled: Boolean = true,
     segmented: Boolean = false,
+    optionEnabled: (T) -> Boolean = { true },
     onSelect: (T) -> Unit,
 ) {
     Column(
@@ -1131,10 +1139,10 @@ internal fun <T> ChoiceSetting(
                     LiquidGlassPill(
                         label = label,
                         selected = selected == value,
-                        enabled = enabled,
+                        enabled = enabled && optionEnabled(value),
                         showCheck = selected == value,
                         modifier = Modifier.weight(1f),
-                        onClick = { if (enabled) onSelect(value) },
+                        onClick = { if (enabled && optionEnabled(value)) onSelect(value) },
                     )
                 }
             }
@@ -1148,9 +1156,9 @@ internal fun <T> ChoiceSetting(
                     LiquidGlassPill(
                         label = label,
                         selected = selected == value,
-                        enabled = enabled,
+                        enabled = enabled && optionEnabled(value),
                         showCheck = false,
-                        onClick = { if (enabled) onSelect(value) },
+                        onClick = { if (enabled && optionEnabled(value)) onSelect(value) },
                     )
                 }
             }
@@ -1225,6 +1233,7 @@ private fun LiquidGlassSwitch(checked: Boolean) {
             )
             .clip(CircleShape)
             .background(trackBrush)
+            .advancedGlassSurface(radiusDp = 999f, style = if (checked) 2f else 1f)
             .border(BorderStroke(1.dp, borderBrush), CircleShape),
         contentAlignment = Alignment.CenterStart,
     ) {
@@ -1299,6 +1308,7 @@ private fun LiquidGlassPill(
             )
             .clip(pillShape)
             .background(bgBrush)
+            .advancedGlassSurface(radiusDp = 999f, style = if (selected) 2f else 1f, interaction = interaction)
             .border(BorderStroke(1.dp, borderBrush), pillShape)
             .selectable(selected = selected, enabled = enabled, interactionSource = interaction,
                 indication = LocalIndication.current, role = Role.RadioButton,

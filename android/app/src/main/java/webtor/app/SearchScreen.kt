@@ -1573,6 +1573,7 @@ internal fun GlassSearchPill(
             )
             .clip(shape)
             .background(bgBrush)
+            .advancedGlassSurface(radiusDp = 999f, style = if (selected) 2f else 1f, interaction = interaction)
             .border(1.dp, borderBrush, shape)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 7.dp),

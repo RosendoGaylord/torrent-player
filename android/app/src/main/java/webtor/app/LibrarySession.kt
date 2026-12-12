@@ -201,6 +201,9 @@ class LibrarySession(
                         homeLayout = parseSavedHomeLayout(settings.getString("homeLayout", defaults.homeLayout.name)),
                         dynamicColors = settings.getBoolean("dynamicColors", defaults.dynamicColors),
                         reducedEffects = settings.getBoolean("reducedEffects", defaults.reducedEffects),
+                        glassRendering = GlassRendering.parse(settings.getString("glassRendering", null), Build.VERSION.SDK_INT),
+                        glassRefraction = settings.getFloat("glassRefraction", defaults.glassRefraction).safeGlassLevel(defaults.glassRefraction),
+                        glassBlur = settings.getFloat("glassBlur", defaults.glassBlur).safeGlassLevel(defaults.glassBlur),
                         directPlayDefault = settings.getBoolean("directPlayDefault", defaults.directPlayDefault),
                         playbackMethod = PlaybackMethod.entries.firstOrNull {
                             it.name == settings.getString("playbackMethod", defaults.playbackMethod.name)
@@ -332,6 +335,24 @@ class LibrarySession(
     fun setHomeLayout(layout: HomeLayout) {
         settings.edit().putString("homeLayout", layout.name).apply()
         _ui.update { it.copy(homeLayout = layout) }
+    }
+
+    fun setGlassRendering(mode: GlassRendering) {
+        if (mode == GlassRendering.Advanced && !GlassRendering.supported(Build.VERSION.SDK_INT)) return
+        settings.edit().putString("glassRendering", mode.name).apply()
+        _ui.update { it.copy(glassRendering = mode) }
+    }
+
+    fun setGlassRefraction(value: Float) {
+        val level = value.safeGlassLevel(0.65f)
+        settings.edit().putFloat("glassRefraction", level).apply()
+        _ui.update { it.copy(glassRefraction = level) }
+    }
+
+    fun setGlassBlur(value: Float) {
+        val level = value.safeGlassLevel(0.35f)
+        settings.edit().putFloat("glassBlur", level).apply()
+        _ui.update { it.copy(glassBlur = level) }
     }
 
     fun setReducedEffects(enabled: Boolean) {
