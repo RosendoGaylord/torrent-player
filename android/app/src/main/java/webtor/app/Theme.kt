@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.os.Build
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -413,12 +415,14 @@ fun ThemedCard(
     border: BorderStroke? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val glassColor = color.copy(alpha = 0.72f)
+    val glassBorder = border ?: BorderStroke(1.dp, Color.White.copy(alpha = 0.10f))
     Surface(
         modifier,
         shape = shape ?: MaterialTheme.shapes.medium,
-        color = color,
+        color = glassColor,
         tonalElevation = tonalElevation,
-        border = border,
+        border = glassBorder,
     ) {
         Box(content = content)
     }
@@ -426,8 +430,16 @@ fun ThemedCard(
 
 @Composable
 fun ThemedScreenContainer(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Box(Modifier.fillMaxSize(), content = content)
+    val bg = MaterialTheme.colorScheme.background
+    val ambientBrush = Brush.verticalGradient(
+        colors = listOf(
+            Color(0xFF1A1030).copy(alpha = 0.55f),
+            bg,
+            Color(0xFF0E1428).copy(alpha = 0.45f),
+        ),
+    )
+    Surface(modifier.fillMaxSize(), color = bg) {
+        Box(Modifier.fillMaxSize().background(ambientBrush), content = content)
     }
 }
 
