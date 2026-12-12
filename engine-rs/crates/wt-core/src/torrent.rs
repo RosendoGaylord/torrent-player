@@ -23,30 +23,6 @@ use crate::{CoreError, PieceState, Result};
 static PEER_ADDRESS_HASH: LazyLock<std::collections::hash_map::RandomState> =
     LazyLock::new(std::collections::hash_map::RandomState::new);
 
-// Bounded recent outcomes, not lifetime handshake counts. A source can recover
-// when network conditions change; an occasional success never guarantees speed.
-fn record_source_outcome(entry: &mut (u32, u32), ok: bool) {
-    if entry.0 + entry.1 >= 32 {
-        entry.0 /= 2;
-        entry.1 /= 2;
-    }
-    if ok { entry.0 += 1; } else { entry.1 += 1; }
-}
-
-fn source_score(ok: u32, failed: u32) -> u32 {
-    // Four neutral prior observations prevent one lucky handshake from dominating.
-    (ok + 2) * 1000 / (ok + failed + 4)
-}
-
-// Higher is better. Prioritize peers that can serve wanted pieces, then
-// observed delivery. RTT contributes only a bounded penalty; unknown RTT is neutral.
-fn burst_delivery_score(rate: f64, rtt: Duration, recent: bool, useful: bool) -> f64 {
-    let rate = if rate.is_finite() { rate.max(0.0) } else { 0.0 };
-    let latency = if rtt.is_zero() { 0.2 } else { rtt.as_secs_f64().clamp(0.02, 2.0) };
-    let score = rate / (1.0 + latency * 0.25);
-    score + if recent { 16_384.0 } else if useful { 4_096.0 } else { 0.0 }
-}
-
 pub struct PieceEntry {
     pub index: PieceIndex,
     pub priority: PiecePriority,
@@ -534,31 +510,24 @@ impl TorrentInner {
         let max = self.max_established_conns.load(Ordering::Relaxed);
         let ranks = self.peer_ranks();
         let snapshots = self.peer_snapshots.read();
-        let seeders = snapshots.values().filter(|s| s.peer_completion >= 1.0).count();
-        let mut peers: Vec<(SocketAddr, f64, bool, bool, i64, bool, bool)> = self.conn_handles.read().iter()
+        let mut peers: Vec<(SocketAddr, f64, bool, bool, i64)> = self.conn_handles.read().iter()
             .filter(|(_, h)| !h.is_closed())
             .map(|(addr, h)| {
                 let snap = snapshots.get(addr);
-                let useful = ranks.get(addr).is_some_and(|r| r.0);
-                let recent = snap.and_then(|s| s.last_useful_data).is_some_and(|d| d <= Duration::from_secs(15));
-                let seed = seeders == 1 && snap.is_some_and(|s| s.peer_completion >= 1.0);
-                let uploading = snap.is_some_and(|s| s.upload_rate > 0.0 && s.peer_interested);
-                let score = burst_delivery_score(snap.map_or(0.0, |s| s.download_rate),
-                    snap.map_or(Duration::ZERO, |s| s.rtt), recent, useful);
-                (*addr, score, snap.is_some_and(|s| !s.peer_choking), useful,
-                    h.stats().bytes_read_useful_data.load(Ordering::Relaxed), seed, uploading)
+                (*addr, snap.map_or(0.0, |s| s.download_rate), snap.is_some_and(|s| !s.peer_choking),
+                    ranks.get(addr).is_some_and(|r| r.0),
+                    h.stats().bytes_read_useful_data.load(Ordering::Relaxed))
             })
             .collect();
         drop(snapshots);
         if peers.len() <= max {
             return;
         }
-        // Keep the sole observed seed and active uploaders when possible.
-        // Prefer useful/unchoked peers, then recent rate and RTT; lifetime bytes
-        // are only a tie breaker so a fast newcomer can outrank a stale peer.
-        peers.sort_by(|a, b| a.5.cmp(&b.5).then(a.6.cmp(&b.6))
-            .then(a.3.cmp(&b.3)).then(a.2.cmp(&b.2))
-            .then(a.1.total_cmp(&b.1)).then(a.4.cmp(&b.4)));
+        // Choked peers first: they send nothing now. Then slowest by current
+        // rate, not total bytes: a peer that only just unchoked us has few
+        // bytes but may be the fastest here.
+        peers.sort_by(|a, b| a.2.cmp(&b.2)
+            .then(a.1.total_cmp(&b.1)).then(a.3.cmp(&b.3)).then(a.4.cmp(&b.4)));
         let excess = peers.len() - max;
         for (addr, ..) in peers.into_iter().take(excess) {
             self.drop_conn_addr(addr, "peer burst ended");
@@ -1093,7 +1062,11 @@ impl TorrentInner {
     pub(crate) fn note_dial_source(&self, source: wt_types::PeerSource, ok: bool) {
         let mut sources = self.dial_sources.lock();
         let entry = sources.entry(source).or_default();
-        record_source_outcome(entry, ok);
+        if ok {
+            entry.0 += 1;
+        } else {
+            entry.1 += 1;
+        }
     }
 
     pub(crate) fn take_dial_candidates(&self, max: usize) -> Vec<PeerInfo> {
@@ -1129,7 +1102,7 @@ impl TorrentInner {
         let fail_counts = self.dial_fail_counts.lock().clone();
         // Smoothed connect rate per thousand, so an untried source starts even.
         let source_rates: HashMap<_, _> = self.dial_sources.lock().iter()
-            .map(|(&source, &(ok, failed))| (source, source_score(ok, failed)))
+            .map(|(&source, &(ok, failed))| (source, (ok + 1) * 1000 / (ok + failed + 2)))
             .collect();
         eligible.sort_by_cached_key(|p| {
             let fails = fail_counts.get(&p.addr).copied().unwrap_or(0);
@@ -1179,7 +1152,6 @@ impl TorrentInner {
         self.route_epoch.send_modify(|epoch| *epoch = epoch.wrapping_add(1));
         self.dial_backoff.lock().clear();
         self.dial_fail_counts.lock().clear();
-        self.dial_sources.lock().clear();
         self.peer_notify.notify_one();
     }
 
@@ -2261,30 +2233,5 @@ mod dial_parity_tests {
         assert!(replaceable_for_age(false, ago(5), handshake, now), "nothing left we want");
         // Go's one-minute grace for a new connection is unchanged.
         assert!(!replaceable_for_age(true, None, handshake, handshake + Duration::from_secs(30)));
-    }
-}
-
-#[cfg(test)]
-mod smart_swarm_tests {
-    use super::*;
-    #[test]
-    fn discovery_learning_recovers_and_is_bounded() {
-        let mut record = (0, 0);
-        for _ in 0..100 { record_source_outcome(&mut record, false); }
-        assert!(source_score(record.0, record.1) < 250);
-        for _ in 0..100 { record_source_outcome(&mut record, true); }
-        assert!(source_score(record.0, record.1) > 750);
-        assert!(record.0 + record.1 <= 32);
-        assert_eq!(source_score(0, 0), 500);
-    }
-    #[test]
-    fn delivery_score_prefers_fast_recent_and_low_latency() {
-        let fast = burst_delivery_score(500_000.0, Duration::from_millis(200), true, true);
-        let slow = burst_delivery_score(50_000.0, Duration::from_millis(200), true, true);
-        assert!(fast > slow);
-        assert!(burst_delivery_score(100_000.0, Duration::from_millis(50), true, true)
-            > burst_delivery_score(100_000.0, Duration::from_secs(1), true, true));
-        assert!(burst_delivery_score(0.0, Duration::ZERO, true, true)
-            > burst_delivery_score(0.0, Duration::ZERO, false, false));
     }
 }
