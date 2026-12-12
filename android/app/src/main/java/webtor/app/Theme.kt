@@ -6,6 +6,8 @@ import android.content.ContextWrapper
 import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -410,13 +412,21 @@ val LocalPieceColors = compositionLocalOf { DefaultPieceColors }
 fun ThemedCard(
     modifier: Modifier = Modifier,
     shape: Shape? = null,
-    tonalElevation: Dp = 1.dp,
+    tonalElevation: Dp = 0.dp,
     color: Color = MaterialTheme.colorScheme.surfaceContainer,
     border: BorderStroke? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val glassColor = color.copy(alpha = 0.72f)
-    val glassBorder = border ?: BorderStroke(1.dp, Color.White.copy(alpha = 0.10f))
+    val glassColor = Color.White.copy(alpha = 0.08f)
+    val glassBorder = border ?: BorderStroke(
+        1.dp,
+        Brush.linearGradient(
+            colors = listOf(
+                Color.White.copy(alpha = 0.28f),
+                Color.White.copy(alpha = 0.05f),
+            ),
+        ),
+    )
     Surface(
         modifier,
         shape = shape ?: MaterialTheme.shapes.medium,
@@ -430,16 +440,43 @@ fun ThemedCard(
 
 @Composable
 fun ThemedScreenContainer(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    val bg = MaterialTheme.colorScheme.background
-    val ambientBrush = Brush.verticalGradient(
-        colors = listOf(
-            Color(0xFF1A1030).copy(alpha = 0.55f),
-            bg,
-            Color(0xFF0E1428).copy(alpha = 0.45f),
-        ),
-    )
+    val bg = Color(0xFF090714)
     Surface(modifier.fillMaxSize(), color = bg) {
-        Box(Modifier.fillMaxSize().background(ambientBrush), content = content)
+        Box(
+            Modifier
+                .fillMaxSize()
+                .drawBehind {
+                    drawRect(bg)
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(Color(0xFF7C3AED).copy(alpha = 0.38f), Color.Transparent),
+                            center = Offset(size.width * 0.15f, size.height * 0.12f),
+                            radius = size.width * 0.85f,
+                        ),
+                        center = Offset(size.width * 0.15f, size.height * 0.12f),
+                        radius = size.width * 0.85f,
+                    )
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(Color(0xFF06B6D4).copy(alpha = 0.24f), Color.Transparent),
+                            center = Offset(size.width * 0.90f, size.height * 0.45f),
+                            radius = size.width * 0.75f,
+                        ),
+                        center = Offset(size.width * 0.90f, size.height * 0.45f),
+                        radius = size.width * 0.75f,
+                    )
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(Color(0xFFA855F7).copy(alpha = 0.26f), Color.Transparent),
+                            center = Offset(size.width * 0.25f, size.height * 0.88f),
+                            radius = size.width * 0.80f,
+                        ),
+                        center = Offset(size.width * 0.25f, size.height * 0.88f),
+                        radius = size.width * 0.80f,
+                    )
+                },
+            content = content,
+        )
     }
 }
 

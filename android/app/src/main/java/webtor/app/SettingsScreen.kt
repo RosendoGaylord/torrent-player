@@ -1,5 +1,7 @@
 package webtor.app
 
+import androidx.compose.ui.graphics.Brush
+
 import androidx.compose.foundation.BorderStroke
 
 import androidx.activity.compose.BackHandler
@@ -133,7 +135,7 @@ fun SettingsScreen(
     val colors = MaterialTheme.colorScheme
 
     Scaffold(
-        containerColor = colors.background,
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = {
@@ -893,9 +895,17 @@ private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.68f),
+            containerColor = Color.White.copy(alpha = 0.08f),
         ),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.11f)),
+        border = BorderStroke(
+            1.dp,
+            Brush.linearGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.28f),
+                    Color.White.copy(alpha = 0.05f),
+                ),
+            ),
+        ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         shape = MaterialTheme.shapes.large,
         content = content,

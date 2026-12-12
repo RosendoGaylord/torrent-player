@@ -59,7 +59,7 @@ import java.net.URLEncoder
 private val AccentPurple = Color(0xFF8B5CF6)
 private val BgTop = Color(0xFF120A22)
 private val BgBottom = Color(0xFF07050C)
-private val CardDark = Color(0xFF161024)
+private val CardDark = Color(0x18FFFFFF)
 private val HealthGreen = Color(0xFF22C55E)
 private val HealthYellow = Color(0xFFEAB308)
 private val HealthRed = Color(0xFFEF4444)
@@ -306,7 +306,7 @@ fun SearchTabContent(
 
     Box(
         modifier = modifier
-            .background(Brush.verticalGradient(listOf(BgTop, BgBottom)))
+            .background(Color.Transparent)
             .padding(horizontal = 16.dp),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {

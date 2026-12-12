@@ -115,7 +115,7 @@ fun LibraryScreen(
 
     CompactDensity {
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             if (inSelectionMode) {
