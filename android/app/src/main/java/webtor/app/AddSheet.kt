@@ -16,6 +16,22 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalFocusManager
@@ -63,70 +79,72 @@ fun AddSheet(
     // Only a magnet can be saved before its file list arrives.
     val canAddPending = !ready && draft != null && isMagnetLink(draft.source.trim()) && !busy && existingEntry == null && onDownload != null && engineReady
     val canDownload = !busy && (ready && selection.isNotEmpty() && !insufficientSpace || canAddPending) && existingEntry == null && onDownload != null
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val accentPurple = Color(0xFF8B5CF6)
+    val glassBg = if (isDark) {
+        Brush.verticalGradient(listOf(Color(0xFF251E3B).copy(alpha = 0.64f), Color(0xFF151024).copy(alpha = 0.56f)))
+    } else {
+        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.88f), Color(0xFFF4F0FF).copy(alpha = 0.78f)))
+    }
+    val glassBorder = if (isDark) {
+        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.18f), Color.White.copy(alpha = 0.05f)))
+    } else {
+        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.95f), accentPurple.copy(alpha = 0.20f)))
+    }
+
     Scaffold(
         modifier = Modifier.imePadding(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
-                title = { Text("Add download", style = MaterialTheme.typography.titleLarge) },
+                title = { Text("Add download", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) },
                 actions = {
                     IconButton(onClick = onDismiss, enabled = !busy) {
                         Icon(Icons.Default.Close, contentDescription = "Close")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
+                    containerColor = Color.Transparent,
+                    scrolledContainerColor = Color.Transparent,
                     titleContentColor = MaterialTheme.colorScheme.onBackground,
                     actionIconContentColor = MaterialTheme.colorScheme.onBackground,
                 ),
             )
         },
         bottomBar = {
-            if (ready || existingEntry != null || canAddPending) Surface(
-                color = MaterialTheme.colorScheme.background,
-                tonalElevation = 2.dp,
-            ) {
-                Column(
-                    Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+            if (ready || existingEntry != null || canAddPending) {
+                val barShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(barShape)
+                        .background(glassBg)
+                        .border(1.dp, glassBorder, barShape),
                 ) {
-                    Text("$destination · ${if (storageKnown) "${formatBytes(freeBytes)} free" else "Free space unavailable"}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    when {
-                        existingEntry != null -> Text("This torrent is already in your library.", style = MaterialTheme.typography.bodyMedium)
-                        insufficientSpace -> Text("Not enough storage to download ${formatBytes(selectedBytes)}.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                        selection.isEmpty() && ready -> Text("Select at least one file to continue.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        canAddPending -> Text("No peers yet. Save this magnet and keep trying in the background.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    if (existingEntry != null) {
-                        Button(
-                            onClick = { onOpenExisting?.invoke() },
-                            enabled = !busy && onOpenExisting != null,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        ) {
-                            Text("Open existing torrent")
+                    Column(
+                        Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text("$destination · ${if (storageKnown) "${formatBytes(freeBytes)} free" else "Free space unavailable"}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        when {
+                            existingEntry != null -> Text("This torrent is already in your library.", style = MaterialTheme.typography.bodyMedium)
+                            insufficientSpace -> Text("Not enough storage to download ${formatBytes(selectedBytes)}.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                            selection.isEmpty() && ready -> Text("Select at least one file to continue.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            canAddPending -> Text("No peers yet. Save this magnet and keep trying in the background.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                    } else {
-                        if (ready) Text(
-                            "Download writes the selected files into the destination folder. Direct Play keeps the video in RAM and does not save the movie.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Button(
-                            onClick = { if (directPlayDefault && ready) onDirectPlay?.invoke() else onDownload?.invoke() },
-                            enabled = if (directPlayDefault && ready) selection.isNotEmpty() && !busy else canDownload,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        ) {
-                            Text(if (canAddPending) "Save and wait for peers" else if (directPlayDefault) "Watch now (Direct Play)" else "Save for offline (Download)", maxLines = 1)
-                        }
-                        if (ready) OutlinedButton(
-                            onClick = { if (directPlayDefault) onDownload?.invoke() else onDirectPlay?.invoke() },
-                            enabled = !busy && selection.isNotEmpty() && (!directPlayDefault || !insufficientSpace),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(
-                                if (directPlayDefault) "Save for offline (Download)" else "Watch now (Direct Play)",
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                        if (existingEntry != null) {
+                            AddSheetGlassButton(
+                                text = "Open existing torrent",
+                                enabled = !busy && onOpenExisting != null,
+                                primaryGlow = true,
+                                onClick = { onOpenExisting?.invoke() },
+                            )
+                        } else {
+                            AddSheetGlassButton(
+                                text = if (canAddPending) "Save and wait for peers" else "Save for offline (Download)",
+                                enabled = canDownload,
+                                primaryGlow = !ready,
+                                onClick = { onDownload?.invoke() },
                             )
                         }
                     }
@@ -139,59 +157,167 @@ fun AddSheet(
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            item {
-                SourceInput(magnet, engineReady, connecting && existingEntry == null, ready, busy, status, onMagnet, onAdd, onOpenFile, existingEntry != null, sourceFileName)
+            if (!ready) {
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(glassBg)
+                            .border(1.dp, glassBorder, RoundedCornerShape(20.dp))
+                            .padding(14.dp),
+                    ) {
+                        SourceInput(magnet, engineReady, connecting && existingEntry == null, ready, busy, status, onMagnet, onAdd, onOpenFile, existingEntry != null, sourceFileName)
+                    }
+                }
             }
             (error ?: draft?.error)?.let { message -> item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer), shape = MaterialTheme.shapes.medium) {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer), shape = RoundedCornerShape(16.dp)) {
                     Text(message, Modifier.padding(14.dp), color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodyMedium)
                 }
             } }
             if (ready) {
+                // 1. Poster banner / preview
                 item { draft?.let { DraftVideoPreview(it) } }
+
+                // 2. Torrent name + 3. Watch now (Direct Play) + 4. Filter pills + 5. Selected files summary
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(torrent?.name ?: "Choose files", style = MaterialTheme.typography.titleMedium)
-                        Text("${selection.size} of ${files.size} files selected · ${formatBytes(selectedBytes)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("Videos and matching subtitles start selected.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            torrent?.name ?: "Choose files",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+
+                        if (existingEntry == null) {
+                            AddSheetGlassButton(
+                                text = "Watch now (Direct Play)",
+                                enabled = !busy && selection.isNotEmpty() && onDirectPlay != null,
+                                primaryGlow = true,
+                                showPlayIcon = true,
+                                onClick = { onDirectPlay?.invoke() },
+                            )
+                        }
+
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            TextButton(onClick = { onSelectAll?.invoke() }, enabled = !busy) { Text("Select all") }
-                            TextButton(onClick = { onSelectNone?.invoke() }, enabled = !busy) { Text("Select none") }
-                            TextButton(onClick = { onSelectVideos?.invoke() }, enabled = !busy && hasVideo) { Text("Videos") }
-                            FilterChip(selected = videosOnly, onClick = { videosOnly = !videosOnly }, label = { Text("Videos only") })
+                            AddSheetGlassPill(
+                                label = "Select all",
+                                selected = false,
+                                enabled = !busy,
+                                onClick = { onSelectAll?.invoke() },
+                            )
+                            AddSheetGlassPill(
+                                label = "Select none",
+                                selected = false,
+                                enabled = !busy,
+                                onClick = { onSelectNone?.invoke() },
+                            )
+                            AddSheetGlassPill(
+                                label = "Videos",
+                                selected = false,
+                                enabled = !busy && hasVideo,
+                                onClick = { onSelectVideos?.invoke() },
+                            )
+                            AddSheetGlassPill(
+                                label = "Videos only",
+                                selected = videosOnly,
+                                enabled = !busy,
+                                onClick = { videosOnly = !videosOnly },
+                            )
                         }
-                        if (hiddenByVideosOnly > 0) Text(
-                            if (hiddenByVideosOnly == 1) "Videos only hides 1 file." else "Videos only hides $hiddenByVideosOnly files.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        if (files.size >= 8 || query.isNotEmpty()) OutlinedTextField(
-                            value = query, onValueChange = { query = it }, singleLine = true,
-                            modifier = Modifier.fillMaxWidth(), label = { Text("Search files") },
-                            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                            trailingIcon = if (query.isNotEmpty()) ({
-                                IconButton(onClick = { query = "" }) {
-                                    Icon(Icons.Default.Clear, contentDescription = "Clear search")
-                                }
-                            }) else null,
-                        )
+
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                "${selection.size} of ${files.size} files selected · ${formatBytes(selectedBytes)}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                "Videos and matching subtitles start selected.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            if (hiddenByVideosOnly > 0) Text(
+                                if (hiddenByVideosOnly == 1) "Videos only hides 1 file." else "Videos only hides $hiddenByVideosOnly files.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
+
+                // 6. Magnet link / torrent URL
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(glassBg)
+                            .border(1.dp, glassBorder, RoundedCornerShape(20.dp))
+                            .padding(14.dp),
+                    ) {
+                        SourceInput(magnet, engineReady, connecting && existingEntry == null, ready, busy, status, onMagnet, onAdd, onOpenFile, existingEntry != null, sourceFileName)
+                    }
+                }
+
+                // 7. Search files
+                if (files.size >= 8 || query.isNotEmpty()) {
+                    item {
+                        val searchShape = RoundedCornerShape(50)
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(searchShape)
+                                .background(glassBg)
+                                .border(1.dp, glassBorder, searchShape),
+                        ) {
+                            OutlinedTextField(
+                                value = query,
+                                onValueChange = { query = it },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                                placeholder = { Text("Search files") },
+                                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = Color.Transparent,
+                                    unfocusedBorderColor = Color.Transparent,
+                                    focusedContainerColor = Color.Transparent,
+                                    unfocusedContainerColor = Color.Transparent,
+                                    cursorColor = accentPurple,
+                                ),
+                                trailingIcon = if (query.isNotEmpty()) ({
+                                    IconButton(onClick = { query = "" }) {
+                                        Icon(Icons.Default.Clear, contentDescription = "Clear search")
+                                    }
+                                }) else null,
+                            )
+                        }
+                    }
+                }
+
+                // 8. File list
                 if (visibleFiles.isEmpty()) item { Text("No files match your search or filter.", style = MaterialTheme.typography.bodyMedium) }
                 items(visibleFiles, key = { it.index }) { file ->
                     val selected = file.index in selection
-                    Column {
+                    val rowShape = RoundedCornerShape(16.dp)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(rowShape)
+                            .background(glassBg)
+                            .border(1.dp, glassBorder, rowShape),
+                    ) {
                         Row(
                             Modifier.fillMaxWidth().heightIn(min = 56.dp)
                                 .toggleable(value = selected, enabled = !busy && onToggle != null, role = Role.Checkbox) { onToggle?.invoke(file.index) }
-                                .padding(vertical = 8.dp),
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Checkbox(checked = selected, onCheckedChange = null, enabled = !busy)
-                            Spacer(Modifier.width(12.dp))
+                            Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(file.path.ifBlank { file.name }, maxLines = 3, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
                                 Text(
@@ -201,7 +327,6 @@ fun AddSheet(
                                 )
                             }
                         }
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
                 }
             }
@@ -346,4 +471,139 @@ private fun fileKindLabel(name: String, path: String): String = when {
     name.isSubtitleName() || path.isSubtitleName() -> "Subtitle"
     name.isAudioName() || path.isAudioName() -> "Audio"
     else -> "Other"
+}
+
+
+@Composable
+private fun AddSheetGlassButton(
+    text: String,
+    enabled: Boolean,
+    primaryGlow: Boolean,
+    showPlayIcon: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val accentPurple = Color(0xFF8B5CF6)
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && enabled) 0.96f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "addSheetBtnScale",
+    )
+    val shape = RoundedCornerShape(50)
+    val bgBrush = when {
+        !enabled -> Brush.horizontalGradient(listOf(Color.Gray.copy(alpha = 0.25f), Color.Gray.copy(alpha = 0.20f)))
+        primaryGlow -> Brush.horizontalGradient(listOf(Color(0xFF7C3AED), Color(0xFFA855F7)))
+        isDark -> Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.14f), Color.White.copy(alpha = 0.07f)))
+        else -> Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.94f), Color(0xFFF1EBFF).copy(alpha = 0.85f)))
+    }
+    val borderBrush = when {
+        !enabled -> Brush.linearGradient(listOf(Color.Gray.copy(alpha = 0.2f), Color.Gray.copy(alpha = 0.1f)))
+        primaryGlow -> Brush.linearGradient(listOf(Color.White.copy(alpha = 0.45f), Color(0xFFD8B4FE).copy(alpha = 0.35f)))
+        isDark -> Brush.linearGradient(listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.08f)))
+        else -> Brush.linearGradient(listOf(Color.White, accentPurple.copy(alpha = 0.28f)))
+    }
+    val contentColor = when {
+        !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
+        primaryGlow -> Color.White
+        isDark -> Color(0xFFEDE9FE)
+        else -> Color(0xFF2D2246)
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 50.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .then(
+                if (primaryGlow && enabled) {
+                    Modifier.shadow(elevation = 14.dp, shape = shape, ambientColor = accentPurple, spotColor = accentPurple)
+                } else Modifier
+            )
+            .clip(shape)
+            .background(bgBrush)
+            .border(1.dp, borderBrush, shape)
+            .clickable(enabled = enabled, interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (showPlayIcon) {
+            Icon(Icons.Default.PlayArrow, contentDescription = null, tint = contentColor, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(
+            text = text,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = contentColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun AddSheetGlassPill(
+    label: String,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val accentPurple = Color(0xFF8B5CF6)
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && enabled) 0.94f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "addSheetPillScale",
+    )
+    val shape = RoundedCornerShape(50)
+    val bgBrush = when {
+        selected -> Brush.horizontalGradient(listOf(Color(0xFF7C3AED), Color(0xFFA855F7)))
+        isDark -> Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.11f), Color.White.copy(alpha = 0.05f)))
+        else -> Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.90f), Color(0xFFF3EEFF).copy(alpha = 0.76f)))
+    }
+    val borderBrush = when {
+        selected -> Brush.linearGradient(listOf(Color.White.copy(alpha = 0.45f), Color(0xFFD8B4FE).copy(alpha = 0.35f)))
+        isDark -> Brush.linearGradient(listOf(Color.White.copy(alpha = 0.20f), Color.White.copy(alpha = 0.06f)))
+        else -> Brush.linearGradient(listOf(Color.White, accentPurple.copy(alpha = 0.24f)))
+    }
+    val contentColor = when {
+        !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+        selected -> Color.White
+        isDark -> Color(0xFFE5DEFF)
+        else -> Color(0xFF2D2246)
+    }
+
+    Box(
+        modifier = Modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .then(
+                if (selected) {
+                    Modifier.shadow(elevation = 10.dp, shape = shape, ambientColor = accentPurple, spotColor = accentPurple)
+                } else Modifier
+            )
+            .clip(shape)
+            .background(bgBrush)
+            .border(1.dp, borderBrush, shape)
+            .clickable(enabled = enabled, interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            color = contentColor,
+        )
+    }
 }
