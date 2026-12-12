@@ -334,7 +334,7 @@ fun readableError(message: String?): String {
     return when {
         // The engine runs inside the app; only its own start failures mean it is down.
         "engine did not start" in lower || "engine down" in lower || "native engine initialization failed" in lower ->
-            "The download engine is not running. Close Torrent Player and open it again."
+            "The download engine is not running. Close CineTor and open it again."
         "payload transfers are disabled" in lower ->
             "Torrent data is paused by low battery or the network setting. Charge the phone, or check Settings."
         isNetworkFailure(lower) ->

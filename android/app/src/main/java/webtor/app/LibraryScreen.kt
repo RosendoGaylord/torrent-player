@@ -178,7 +178,7 @@ fun LibraryScreen(
                             Spacer(Modifier.width(8.dp))
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    "Torrent ",
+                                    "Cine",
                                     style = MaterialTheme.typography.titleMedium.copy(
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 19.sp,
@@ -186,7 +186,7 @@ fun LibraryScreen(
                                     ),
                                 )
                                 Text(
-                                    "Player",
+                                    "Tor",
                                     color = Color(0xFF8B5CF6),
                                     style = MaterialTheme.typography.titleMedium.copy(
                                         fontWeight = FontWeight.Bold,

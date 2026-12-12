@@ -387,7 +387,7 @@ class MainActivity : ComponentActivity() {
                 }
             } else {
                 session.showError(
-                    if (source?.scheme == "file") "Torrent Player cannot read files sent this way. Tap Add download, then Open torrent file."
+                    if (source?.scheme == "file") "CineTor cannot read files sent this way. Tap Add download, then Open torrent file."
                     else "Open a magnet link, a link to a .torrent file, or share a .torrent file.",
                 )
             }

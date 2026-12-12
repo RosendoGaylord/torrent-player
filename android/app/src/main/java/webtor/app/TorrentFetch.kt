@@ -74,7 +74,7 @@ internal fun secureTorrentUrl(url: URL): URL = when {
     url.protocol.equals("https", true) -> url
     url.protocol.equals("http", true) && (url.port == -1 || url.port == 80) ->
         URL("https", url.host, -1, url.file)
-    else -> error("This link uses plain HTTP on a custom port, which Torrent Player does not open. Use an https:// link or download the .torrent file.")
+    else -> error("This link uses plain HTTP on a custom port, which CineTor does not open. Use an https:// link or download the .torrent file.")
 }
 
 /** Blocking: call from a background thread. */

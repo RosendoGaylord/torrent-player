@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -679,16 +680,21 @@ private suspend fun loadDiscoverSectionsProgressive(
     }
 
     if (tmdbKey.isNotBlank()) {
-        val tmdbTasks: List<Pair<String, suspend () -> List<DiscoverItem>>> = listOf(
+        val tmdbTasks = mutableListOf<Pair<String, suspend () -> List<DiscoverItem>>>(
             "Trending Movies" to { fetchTmdb("/trending/movie/week", tmdbKey) },
             "Bollywood" to { fetchTmdb("/discover/movie?with_original_language=hi&sort_by=popularity.desc", tmdbKey) },
             "South Indian" to { fetchTmdb("/discover/movie?with_original_language=ta%7Cte%7Cml&sort_by=popularity.desc", tmdbKey) },
             "Hollywood" to { fetchTmdb("/discover/movie?with_original_language=en&sort_by=popularity.desc", tmdbKey) },
             "Web Series & TV" to { fetchTmdb("/trending/tv/week", tmdbKey) },
-            "Anime" to { fetchJikanAnime() },
-            "Animation" to { fetchTmdb("/discover/movie?with_genres=16&sort_by=popularity.desc", tmdbKey) },
-            "Sci-Fi" to { fetchTmdb("/discover/movie?with_genres=878&sort_by=popularity.desc", tmdbKey) },
+            "Anime" to { fetchTmdb("/discover/tv?with_genres=16&with_original_language=ja&sort_by=popularity.desc", tmdbKey) },
+            "K-Drama & Korean" to { fetchTmdb("/discover/tv?with_original_language=ko&sort_by=popularity.desc", tmdbKey) },
             "Action" to { fetchTmdb("/discover/movie?with_genres=28&sort_by=popularity.desc", tmdbKey) },
+            "Sci-Fi" to { fetchTmdb("/discover/movie?with_genres=878&sort_by=popularity.desc", tmdbKey) },
+            "Horror" to { fetchTmdb("/discover/movie?with_genres=27&sort_by=popularity.desc", tmdbKey) },
+            "Thriller & Mystery" to { fetchTmdb("/discover/movie?with_genres=53%7C9648&sort_by=popularity.desc", tmdbKey) },
+            "Comedy" to { fetchTmdb("/discover/movie?with_genres=35&sort_by=popularity.desc", tmdbKey) },
+            "Crime" to { fetchTmdb("/discover/movie?with_genres=80&sort_by=popularity.desc", tmdbKey) },
+            "Animation" to { fetchTmdb("/discover/movie?with_genres=16&sort_by=popularity.desc", tmdbKey) },
         )
         val built = runTasks(tmdbTasks)
         if (built.isNotEmpty()) return@supervisorScope built
@@ -736,7 +742,7 @@ private suspend fun fetchTmdb(path: String, keyOrToken: String): List<DiscoverIt
                     add(DiscoverItem(title = title, posterUrl = "https://image.tmdb.org/t/p/w342$posterPath"))
                 }
             }
-        }.take(16)
+        }.take(20)
     } finally {
         conn.disconnect()
     }

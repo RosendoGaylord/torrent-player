@@ -6,7 +6,7 @@ import android.os.Build
 fun buildDiagnosticsReport(entries: List<DownloadEntry>, appVersion: String, now: Long = System.currentTimeMillis()): String {
     val shown = entries.take(50)
     return buildString {
-        appendLine("Torrent Player diagnostics")
+        appendLine("CineTor diagnostics")
         appendLine("app=$appVersion")
         appendLine("android=${Build.VERSION.SDK_INT}")
         appendLine("generatedAt=$now")

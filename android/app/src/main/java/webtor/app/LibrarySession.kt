@@ -801,7 +801,7 @@ class LibrarySession(
                 if (generation != draftGeneration) return@launch
                 val message = when (t) {
                     is SecurityException, is java.io.FileNotFoundException ->
-                        "Torrent Player cannot read this file. Open it with the torrent file button instead."
+                        "CineTor cannot read this file. Open it with the torrent file button instead."
                     else -> readableError(t)
                 }
                 _ui.update { it.copy(error = message, addSheetOpen = true) }
@@ -1011,7 +1011,7 @@ class LibrarySession(
                     return@withLock
                 }
                 if (!directPlay && Build.VERSION.SDK_INT < 29) {
-                    setPrepareError("Torrent Player needs Android 10 or newer to save into Downloads.")
+                    setPrepareError("CineTor needs Android 10 or newer to save into Downloads.")
                     return@withLock
                 }
                 commitInProgress = true
@@ -2212,7 +2212,7 @@ class LibrarySession(
                 if (!_ui.value.engineReady) {
                     _ui.update {
                         it.copy(
-                            error = "The download engine is not running. Close Torrent Player and open it again.",
+                            error = "The download engine is not running. Close CineTor and open it again.",
                             addSheetOpen = if (commit) false else it.addSheetOpen,
                         )
                     }
@@ -2496,7 +2496,7 @@ class LibrarySession(
         val hasAnyUri = current.files.any { it.uri != null }
         if (!current.directPlay && !hasAnyUri && (current.metadataReady || current.files.isNotEmpty())) {
             if (Build.VERSION.SDK_INT < 29) {
-                failRestore(current.key, expectedGen, "Torrent Player needs Android 10 or newer to save into Downloads.")
+                failRestore(current.key, expectedGen, "CineTor needs Android 10 or newer to save into Downloads.")
                 return
             }
             val needed = current.files.filter { it.index in current.selected }.sumOf { it.length }
@@ -2512,7 +2512,7 @@ class LibrarySession(
         }
         if (!_ui.value.engineReady) waitForEngine()
         if (!_ui.value.engineReady) {
-            failRestore(current.key, expectedGen, "The download engine is not running. Close Torrent Player and open it again.")
+            failRestore(current.key, expectedGen, "The download engine is not running. Close CineTor and open it again.")
             return
         }
         var addedId: String? = null
@@ -3025,7 +3025,7 @@ class LibrarySession(
         _ui.update {
             it.copy(
                 engineReady = false,
-                error = "The download engine is not running. Close Torrent Player and open it again.",
+                error = "The download engine is not running. Close CineTor and open it again.",
                 statusLine = "Engine down",
             )
         }

@@ -42,7 +42,7 @@ fun ClearAllDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
         title = { Text("Delete downloaded files?", style = MaterialTheme.typography.titleLarge) },
-        text = { Text("Removes files Torrent Player saved in Downloads/Webtor. Library rows stay.") },
+        text = { Text("Removes files CineTor saved in Downloads/Webtor. Library rows stay.") },
         confirmButton = {
             TextButton(onClick = onConfirm) { Text("Delete") }
         },

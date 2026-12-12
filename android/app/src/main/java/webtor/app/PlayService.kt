@@ -21,7 +21,7 @@ import androidx.core.content.ContextCompat
  * is removed. Paused downloads do not keep a service or notification alive.
  */
 class PlayService : Service() {
-    private var title: String = "Torrent Player"
+    private var title: String = "CineTor"
     private var text: String = "Restoring downloads…"
     private var progress: Int = 0
     private var paused: Boolean = false
@@ -271,7 +271,7 @@ class PlayService : Service() {
                 if (Build.VERSION.SDK_INT >= 33 && manager.areNotificationsEnabled().not()) return
                 manager.createNotificationChannel(NotificationChannel("webtor-complete", "Completed downloads", NotificationManager.IMPORTANCE_DEFAULT))
                 val open = PendingIntent.getActivity(ctx, REQUEST_OPEN, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-                manager.notify(NOTIF_TIMEOUT_ID, NotificationCompat.Builder(ctx, "webtor-complete").setSilent(true).setSmallIcon(android.R.drawable.stat_sys_warning).setContentTitle("Transfers stopped in the background").setContentText("Android allows 6 hours a day. Open Torrent Player to continue.").setContentIntent(open).setAutoCancel(true).build())
+                manager.notify(NOTIF_TIMEOUT_ID, NotificationCompat.Builder(ctx, "webtor-complete").setSilent(true).setSmallIcon(android.R.drawable.stat_sys_warning).setContentTitle("Transfers stopped in the background").setContentText("Android allows 6 hours a day. Open CineTor to continue.").setContentIntent(open).setAutoCancel(true).build())
             }
         }
         const val ACTION_STOP = "webtor.app.STOP"

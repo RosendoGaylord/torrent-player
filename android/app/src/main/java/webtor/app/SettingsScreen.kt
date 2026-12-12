@@ -823,6 +823,41 @@ private fun ExperimentalSection(state: UiState, onAntiDpi: (Boolean) -> Unit) {
 private fun AboutSection() {
     val uri = LocalUriHandler.current
     SettingsCard {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = "CineTor",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                text = "A fast, lightweight movie discovery & torrent streaming app built for instant playback. Browse trending films, regional cinema, web series, and anime with smart filters and optional TMDB integration.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = "Enhanced & Maintained by Samiul Molla with 💜",
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+        GroupDivider()
+        SettingRow(
+            title = "Updates & Contact (Instagram)",
+            supporting = "@samiul440",
+            onClick = { runCatching { uri.openUri("https://instagram.com/samiul440") } },
+        )
+        GroupDivider()
+        SettingRow(
+            title = "☕ Buy Me a Coffee",
+            supporting = "Support CineTor development • buymeacoffee.com/samiulmollx",
+            onClick = { runCatching { uri.openUri("https://buymeacoffee.com/samiulmollx") } },
+        )
+        GroupDivider()
         SettingRow(
             title = "Privacy policy",
             supporting = "Nothing is collected. Lists every connection the app makes.",
