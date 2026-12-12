@@ -47,6 +47,7 @@ import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Public
@@ -106,6 +107,7 @@ private enum class SettingsCategory(
     Seeding("Seeding", "Share limits, Wi-Fi, and charging", Icons.Outlined.CloudUpload),
     Maintenance("Maintenance", "Cache, active transfers, and saved files", Icons.Outlined.Build),
     Experimental("Experimental", "Anti-DPI and early network features", Icons.Outlined.Science),
+    Updates("App updates", "Check, download and install verified builds", Icons.Filled.SystemUpdate),
     About("About", "Privacy policy, source code, and version", Icons.Outlined.Info),
 }
 
@@ -294,6 +296,9 @@ fun SettingsScreen(
                     SettingsCategory.Experimental -> item(key = "experimental") {
                         ExperimentalSection(state = state, onAntiDpi = onAntiDpi)
                     }
+                    SettingsCategory.Updates -> item(key = "updates") {
+                        SettingsCard { CineTorUpdatePanel(Modifier.padding(16.dp)) }
+                    }
                     SettingsCategory.About -> item(key = "about") {
                         AboutSection()
                     }
@@ -316,6 +321,7 @@ private val HubGroups = listOf(
     "System" to listOf(
         SettingsCategory.Maintenance,
         SettingsCategory.Experimental,
+        SettingsCategory.Updates,
         SettingsCategory.About,
     ),
 )

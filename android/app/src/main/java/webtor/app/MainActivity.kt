@@ -284,6 +284,8 @@ class MainActivity : ComponentActivity() {
                             dismissButton = { androidx.compose.material3.OutlinedButton(onClick = { pick(false) }) { androidx.compose.material3.Text("External app") } },
                         )
                     }
+                    CineTorUpdateNotice(enabled = !askPlayer && !searchOpen && state.screen == Screen.Library &&
+                        !state.addSheetOpen && state.deleteRequest == null && !state.clearAllConfirm && state.diagnosticsPreview == null)
                     state.diagnosticsPreview?.let { report ->
                         AlertDialog(onDismissRequest = session::closeDiagnostics, title = { androidx.compose.material3.Text("Diagnostics preview") }, text = { androidx.compose.material3.Text(report) }, confirmButton = { androidx.compose.material3.TextButton(onClick = session::shareDiagnostics) { androidx.compose.material3.Text("Share") } }, dismissButton = { androidx.compose.material3.TextButton(onClick = session::closeDiagnostics) { androidx.compose.material3.Text("Close") } })
                     }

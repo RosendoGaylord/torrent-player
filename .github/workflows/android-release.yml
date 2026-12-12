@@ -132,6 +132,7 @@ jobs:
           path: unsigned
 
       - name: Sign and verify CineTor APK
+        id: sign_apk
         shell: bash
         env:
           CINETOR_KEYSTORE_BASE64: ${{ secrets.CINETOR_KEYSTORE_BASE64 }}
@@ -195,10 +196,12 @@ jobs:
           (cd signed && sha256sum "CineTor-v$version.apk" > SHA256SUMS)
           printf 'commit=%s\nversionCode=%s\ncertificateSHA256=%s\n' "$GITHUB_SHA" "$version" "$EXPECTED_CERT_SHA256" > signed/BUILD_INFO.txt
 
+          printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
+
       - name: Upload verified signed APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: android-signed
+          name: android-signed-v${{ steps.sign_apk.outputs.version }}
           path: signed/
           if-no-files-found: error
           retention-days: 14
