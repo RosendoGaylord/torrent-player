@@ -176,6 +176,7 @@ class LibrarySession(
                         library = loaded,
                         loadWarning = storage.loadWarning,
                         performanceMode = PerformanceMode.parse(settings.getString("performanceMode", null)),
+                        swarmMode = SwarmMode.parse(settings.getString("swarmMode", null)),
                         maxPeers = settings.getInt("maxPeers", defaults.maxPeers).coerceIn(Policy.settings.maxPeers.min, Policy.settings.maxPeers.max),
                         ramCacheMiB = settings.getInt("ramCacheMiB", defaults.ramCacheMiB).coerceIn(RAM_CACHE_STEPS_MIB.first(), RAM_CACHE_STEPS_MIB.last()),
                         ramCacheAuto = settings.getBoolean("ramCacheAuto", !settings.contains("ramCacheMiB")),
@@ -229,6 +230,7 @@ class LibrarySession(
                     runCatching { withContext(io) { client.setDownloadRateBytesSec(_ui.value.downloadRateKiB.toLong() * 1024L) } }
                     runCatching {
                         mutex.withLock {
+                            applySwarmMode()
                             applyPerformancePolicy()
                             withContext(io) { client.setGhostMode(_ui.value.ghostMode) }
                             withContext(io) { client.setGhostProMode(_ui.value.ghostProMode) }
@@ -603,6 +605,30 @@ class LibrarySession(
                 }
             }
         }.onFailure { Log.w(EngineHost.TAG, "Thermal monitoring unavailable", it) }
+    }
+
+    fun setSwarmMode(mode: SwarmMode) {
+        settings.edit().putString("swarmMode", mode.name).apply()
+        _ui.update { it.copy(swarmMode = mode, swarmApplied = false, swarmError = null) }
+        if (_ui.value.engineReady && !isShuttingDown.get()) {
+            scope.launchCommand { applySwarmMode() }
+        }
+    }
+
+    private suspend fun applySwarmMode() {
+        if (!_ui.value.engineReady || isShuttingDown.get()) return
+        val mode = _ui.value.swarmMode
+        try {
+            val actual = withContext(io) { client.setSmartSwarm(mode == SwarmMode.Smart) }
+            _ui.update {
+                if (it.swarmMode != mode) it
+                else it.copy(swarmApplied = actual == (mode == SwarmMode.Smart),
+                    swarmError = if (actual == (mode == SwarmMode.Smart)) null else "Engine did not confirm selected mode.")
+            }
+        } catch (e: CancellationException) { throw e }
+        catch (e: Exception) {
+            _ui.update { if (it.swarmMode != mode) it else it.copy(swarmApplied = false, swarmError = "Could not apply swarm mode. Tap to retry.") }
+        }
     }
 
     fun setPerformanceMode(mode: PerformanceMode) {

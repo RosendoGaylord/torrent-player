@@ -466,3 +466,17 @@ fn magnet_with_a_tracker_waits_for_metadata_before_supplementing() {
     assert!(!rec.trackerless);
     assert_eq!(rec.supplemental_trackers, 0);
 }
+
+#[test]
+fn swarm_selection_is_independent_of_other_settings() {
+    let (_dir, server) = test_server();
+    let before = settings(&server, json!({}));
+    assert_eq!(before["smartSwarm"], false);
+    let smart = settings(&server, json!({"smartSwarm": true}));
+    assert_eq!(smart["smartSwarm"], true);
+    assert_eq!(smart["maxPeers"], before["maxPeers"]);
+    assert_eq!(smart["ghostProMode"], before["ghostProMode"]);
+    assert_eq!(smart["dialRatePerSec"], before["dialRatePerSec"]);
+    assert_eq!(settings(&server, json!({"smartSwarm": false}))["smartSwarm"], false);
+    server.close();
+}

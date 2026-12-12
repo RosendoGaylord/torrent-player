@@ -2191,6 +2191,7 @@ impl EngineServer {
         let resp = SettingsResponse {
             ghost_mode: self.ghost_mode.load(Ordering::SeqCst),
             ghost_pro_mode: self.ghost_pro_mode.load(Ordering::SeqCst),
+            smart_swarm: self.client.inner.smart_swarm.load(Ordering::SeqCst),
             dial_rate_per_sec: self.dial_rate_per_sec.load(Ordering::SeqCst),
             effective_dial_rate_per_sec: self.client.inner.dial_limiter.limit() as i64,
             peer_exploration: self.peer_exploration.load(Ordering::SeqCst),
@@ -2267,6 +2268,10 @@ impl EngineServer {
         if let Some(cache_bytes) = req.ram_cache_bytes {
             self.ram_cache_bytes.store(cache_bytes, Ordering::SeqCst);
             self.storage.set_memory_limit(cache_bytes);
+        }
+
+        if let Some(smart) = req.smart_swarm {
+            self.client.inner.smart_swarm.store(smart, Ordering::SeqCst);
         }
 
         if let Some(dial) = req.dial_rate_per_sec {

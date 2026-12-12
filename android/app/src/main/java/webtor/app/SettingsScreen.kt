@@ -147,6 +147,7 @@ fun SettingsScreen(
     onPauseOnLowBattery: (Boolean) -> Unit = {},
     onHomeLayout: (HomeLayout) -> Unit = {},
     onPerformanceMode: (PerformanceMode) -> Unit = {},
+    onSwarmMode: (SwarmMode) -> Unit = {},
 ) {
     var openCategory by remember { mutableStateOf<SettingsCategory?>(null) }
     val handleBack: () -> Unit = {
@@ -212,7 +213,7 @@ fun SettingsScreen(
                         }
                     }
                     SettingsCategory.Performance -> item(key = "performance") {
-                        SettingsCard { PerformanceSettings(state, onPerformanceMode, Modifier.padding(16.dp)) }
+                        SettingsCard { PerformanceSettings(state, onPerformanceMode, onSwarmMode, Modifier.padding(16.dp)) }
                     }
                     SettingsCategory.Appearance -> {
                         item(key = "appearance_library") {

@@ -198,6 +198,7 @@ class MainActivity : ComponentActivity() {
                                 onPauseOnLowBattery = session::setPauseOnLowBattery,
                                 onHomeLayout = session::setHomeLayout,
                                 onPerformanceMode = session::setPerformanceMode,
+                                onSwarmMode = session::setSwarmMode,
                             )
                             Screen.Files -> {
                                 val entry = state.library.find { it.key == state.openTorrentKey }

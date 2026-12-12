@@ -397,6 +397,9 @@ class EngineClient(
 
     fun maxPeers(): Int = get("/settings").optInt("maxPeers", 40)
 
+    fun setSmartSwarm(enabled: Boolean): Boolean =
+        post("/settings", JSONObject().put("smartSwarm", enabled)).getBoolean("smartSwarm")
+
     fun setSeeding(enabled: Boolean, allowed: Boolean, ratioMilli: Int, minutes: Int, uploadKiB: Int = 0) {
         // uploadKiB is ignored: upload stays unlimited so incomplete downloads can give
         // back freely, and finished seeding is only gated by ratio/time/Wi-Fi/charging.

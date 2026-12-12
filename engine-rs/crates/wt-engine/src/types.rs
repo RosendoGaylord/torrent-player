@@ -302,6 +302,8 @@ pub struct SeekStats {
 pub struct SettingsResponse {
     pub ghost_mode: bool,
     pub ghost_pro_mode: bool,
+    #[serde(default)]
+    pub smart_swarm: bool,
     pub dial_rate_per_sec: usize,
     pub effective_dial_rate_per_sec: i64,
     pub peer_exploration: bool,
@@ -363,6 +365,8 @@ pub struct SettingsRequest {
     pub payload_transfers_allowed: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dial_rate_per_sec: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub smart_swarm: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seek_log_path: Option<String>,
     #[serde(default, skip_serializing_if = "empty_string")]

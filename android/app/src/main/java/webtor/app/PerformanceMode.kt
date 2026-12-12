@@ -42,13 +42,22 @@ enum class PerformanceMode(val label: String, val detail: String, val forwardMiB
     }
 }
 
+enum class SwarmMode(val label: String, val detail: String) {
+    Classic("Classic Swarm (v134)", "Original speed-first peer selection and discovery. Default."),
+    Smart("Smart Swarm (v135)", "Experimental scoring with RTT, recent delivery and adaptive source history.");
+
+    companion object {
+        fun parse(value: String?): SwarmMode = entries.firstOrNull { it.name == value } ?: Classic
+    }
+}
+
 internal fun performanceThermalLabel(status: Int) = when (status) {
     0 -> "None"; 1 -> "Light"; 2 -> "Moderate"; 3 -> "Severe"; 4 -> "Critical"
     5 -> "Emergency"; 6 -> "Shutdown"; else -> "Unavailable"
 }
 
 @Composable
-internal fun PerformanceSettings(state: UiState, select: (PerformanceMode) -> Unit, modifier: Modifier = Modifier) {
+internal fun PerformanceSettings(state: UiState, select: (PerformanceMode) -> Unit, selectSwarm: (SwarmMode) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Performance mode", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Column(Modifier.selectableGroup()) {
@@ -64,6 +73,25 @@ internal fun PerformanceSettings(state: UiState, select: (PerformanceMode) -> Un
                 }
             }
         }
+        HorizontalDivider()
+        Text("Swarm Controller", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Column(Modifier.selectableGroup()) {
+            SwarmMode.entries.forEach { mode ->
+                Row(Modifier.fillMaxWidth().selectable(selected = state.swarmMode == mode, role = Role.RadioButton,
+                    onClick = { selectSwarm(mode) }).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(selected = state.swarmMode == mode, onClick = null)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(mode.label, fontWeight = FontWeight.SemiBold)
+                        Text(mode.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+        Text(if (state.swarmApplied) "Engine confirmed: ${state.swarmMode.label}" else state.swarmError ?: "Waiting for engine confirmation",
+            style = MaterialTheme.typography.bodySmall)
+        Text("Applies to new dial selections and future burst trimming. Existing connections are not restarted; compare with a fresh torrent session.",
+            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         HorizontalDivider()
         Text("Android thermal status: ${performanceThermalLabel(state.thermalStatus)}",
             color = if (state.thermalStatus >= 3) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)

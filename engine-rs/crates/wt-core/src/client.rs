@@ -196,6 +196,7 @@ pub struct ClientInner {
     /// Redo port mapping and LSD announces now (network changed, torrent added).
     port_map_wake: Arc<tokio::sync::Notify>,
     lsd_wake: Arc<tokio::sync::Notify>,
+    pub smart_swarm: AtomicBool,
     pub dial_limiter: Limiter,
     pub download_limiter: Limiter,
     pub upload_limiter: Limiter,
@@ -290,6 +291,7 @@ impl ClientInner {
             port_mappings: Mutex::new(Vec::new()),
             port_map_wake: Arc::new(tokio::sync::Notify::new()),
             lsd_wake: Arc::new(tokio::sync::Notify::new()),
+            smart_swarm: AtomicBool::new(false),
             dial_limiter,
             download_limiter,
             upload_limiter,
