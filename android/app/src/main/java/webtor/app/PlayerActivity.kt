@@ -571,6 +571,8 @@ class PlayerActivity : ComponentActivity(), MPVLib.EventObserver {
         else -> uri.toString()
     }
 
+    private var openedPerformanceMode = PerformanceMode.Balanced
+
     private fun startMpv() {
         lock.write {
             // A previous player still open (e.g. left in picture in picture) must let go first.
@@ -587,6 +589,8 @@ class PlayerActivity : ComponentActivity(), MPVLib.EventObserver {
         val mpvDir = subtitleFontDir()
         MPVLib.setOptionString("config", "yes")
         MPVLib.setOptionString("config-dir", mpvDir.path)
+        val performance = (application as WebtorApp).session.ui.value.performanceMode
+        openedPerformanceMode = performance
         listOf(
             // Same base as mpvEx: fast profile, hardware decode with software fallback.
             "profile" to "fast",
@@ -604,8 +608,8 @@ class PlayerActivity : ComponentActivity(), MPVLib.EventObserver {
             "cache" to "yes",
             // The torrent engine already holds the data on the phone; mpv needs only a short
             // read-ahead of its own, not a second large copy in memory.
-            "demuxer-max-bytes" to "32MiB",
-            "demuxer-max-back-bytes" to "16MiB",
+            "demuxer-max-bytes" to "${performance.forwardMiB}MiB",
+            "demuxer-max-back-bytes" to "${performance.backMiB}MiB",
             "hr-seek" to "no",
             "hr-seek-framedrop" to "yes",
             "cache-pause-initial" to "no",
@@ -1917,6 +1921,8 @@ class PlayerActivity : ComponentActivity(), MPVLib.EventObserver {
                     val entry = target?.first?.let(::libraryEntry)
                     val ram = if (entry?.directPlay == true) formatBytes(entry.downloaded) else "Not Direct Play"
                     val rows = listOf(
+                        "Player performance mode" to openedPerformanceMode.label,
+                        "Peer dial limit / s" to if (ui.performanceApplied) ui.performanceDialRate.toString() else "Not confirmed",
                         "Open → playback restart" to profile.startupLabel,
                         "Last seek → restart" to profile.seekLabel,
                         "Completed seeks" to profile.seeks.toString(),

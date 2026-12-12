@@ -146,6 +146,7 @@ class LibrarySession(
     fun start() {
         if (!started.compareAndSet(false, true)) return
         registerBatteryMonitor()
+        registerPerformanceThermalMonitor()
         scope.launch { applyNetworkUpdates() }
         serviceSuppressed = settings.getBoolean("serviceSuppressed", false)
         // Reset previous custom connection tuning once; subsequent user changes persist.
@@ -174,6 +175,7 @@ class LibrarySession(
                     it.copy(
                         library = loaded,
                         loadWarning = storage.loadWarning,
+                        performanceMode = PerformanceMode.parse(settings.getString("performanceMode", null)),
                         maxPeers = settings.getInt("maxPeers", defaults.maxPeers).coerceIn(Policy.settings.maxPeers.min, Policy.settings.maxPeers.max),
                         ramCacheMiB = settings.getInt("ramCacheMiB", defaults.ramCacheMiB).coerceIn(RAM_CACHE_STEPS_MIB.first(), RAM_CACHE_STEPS_MIB.last()),
                         ramCacheAuto = settings.getBoolean("ramCacheAuto", !settings.contains("ramCacheMiB")),
@@ -227,8 +229,7 @@ class LibrarySession(
                     runCatching { withContext(io) { client.setDownloadRateBytesSec(_ui.value.downloadRateKiB.toLong() * 1024L) } }
                     runCatching {
                         mutex.withLock {
-                            withContext(io) { client.setDialRatePerSec(if (_ui.value.fastPeerSearch) Policy.engine.fastPeerSearchDialRatePerSec else Policy.engine.dialRatePerSec) }
-                            withContext(io) { client.setPeerExploration(_ui.value.peerExploration) }
+                            applyPerformancePolicy()
                             withContext(io) { client.setGhostMode(_ui.value.ghostMode) }
                             withContext(io) { client.setGhostProMode(_ui.value.ghostProMode) }
                             withContext(io) { client.setClaudeSeekMode(_ui.value.claudeSeekMode) }
@@ -583,6 +584,51 @@ class LibrarySession(
                 if (t is CancellationException) throw t
                 _ui.update { it.copy(error = readableError(t)) }
             }
+        }
+    }
+
+    private fun registerPerformanceThermalMonitor() {
+        if (Build.VERSION.SDK_INT < 29) return
+        val power = app.getSystemService(android.os.PowerManager::class.java) ?: return
+        runCatching {
+            _ui.update { it.copy(thermalStatus = power.currentThermalStatus) }
+            // The session lives for the application process. No periodic CPU polling is needed.
+            power.addThermalStatusListener { status ->
+                scope.launch {
+                    if (_ui.value.thermalStatus == status) return@launch
+                    _ui.update { it.copy(thermalStatus = status) }
+                    if (_ui.value.engineReady && !isShuttingDown.get()) {
+                        scope.launchCommand { applyPerformancePolicy() }
+                    }
+                }
+            }
+        }.onFailure { Log.w(EngineHost.TAG, "Thermal monitoring unavailable", it) }
+    }
+
+    fun setPerformanceMode(mode: PerformanceMode) {
+        settings.edit().putString("performanceMode", mode.name).apply()
+        _ui.update { it.copy(performanceMode = mode, performanceApplied = false, performanceError = null) }
+        if (_ui.value.engineReady && !isShuttingDown.get()) {
+            scope.launchCommand { applyPerformancePolicy() }
+        }
+    }
+
+    // Only new peer discovery is adjusted; existing transfer limits, RAM settings,
+    // playback verification and hardware decoder policy are not touched.
+    private suspend fun applyPerformancePolicy() {
+        if (!_ui.value.engineReady || isShuttingDown.get()) return
+        val state = _ui.value
+        val baseRate = if (state.fastPeerSearch) Policy.engine.fastPeerSearchDialRatePerSec else Policy.engine.dialRatePerSec
+        val target = state.performanceMode.network(baseRate, state.peerExploration, state.thermalStatus)
+        try {
+            val actual = withContext(io) {
+                client.setDialRatePerSec(target.dialRate) to client.setPeerExploration(target.explore)
+            }
+            _ui.update { it.copy(performanceApplied = true, performanceDialRate = actual.first,
+                performanceExploration = actual.second, performanceError = null) }
+        } catch (e: CancellationException) { throw e }
+        catch (e: Exception) {
+            _ui.update { it.copy(performanceApplied = false, performanceError = "Engine did not confirm tuning; retry by selecting a mode.") }
         }
     }
 

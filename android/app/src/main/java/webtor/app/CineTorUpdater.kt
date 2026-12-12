@@ -114,7 +114,7 @@ internal object CineTorUpdater {
         }
     }
 
-    private fun copyBounded(input: InputStream, output: OutputStream, max: Long) {
+    private fun copyBounded(input: InputStream, output: OutputStream, max: Long, progress: (Long) -> Unit = {}) {
         var total = 0L
         val buf = ByteArray(64 * 1024)
         while (true) {
@@ -123,6 +123,7 @@ internal object CineTorUpdater {
             total += n
             require(total <= max) { "Update exceeds the permitted file size." }
             output.write(buf, 0, n)
+            progress(total)
         }
     }
     private fun readBounded(input: InputStream, max: Long): String =
@@ -167,7 +168,7 @@ internal object CineTorUpdater {
     }
 
     // The token is sent ONLY to the GitHub API. Signed storage redirects are fetched without Authorization.
-    private fun downloadArchive(candidate: Candidate, token: String, file: File) {
+    private fun downloadArchive(candidate: Candidate, token: String, file: File, progress: (Long, Long) -> Unit) {
         require(token.isNotBlank()) { "A read-only GitHub token is required for direct artifact downloads." }
         val api = connection(URL("$API/actions/artifacts/${candidate.artifactId}/zip"), token)
         var location: URL
@@ -182,7 +183,17 @@ internal object CineTorUpdater {
                 when (val code = conn.responseCode) {
                     200 -> {
                         require(conn.contentLengthLong <= MAX_APK) { "Update is too large." }
-                        conn.inputStream.use { input -> file.outputStream().use { copyBounded(input, it, MAX_APK) } }
+                        val total = conn.contentLengthLong
+                        var last = 0L
+                        progress(0, total)
+                        conn.inputStream.use { input -> file.outputStream().use { output ->
+                            copyBounded(input, output, MAX_APK) { bytes ->
+                                if (bytes - last >= 256 * 1024 || bytes == total) {
+                                    last = bytes; progress(bytes, total)
+                                }
+                            }
+                        } }
+                        progress(file.length(), total)
                         return
                     }
                     301, 302, 303, 307, 308 -> location = URL(location, conn.getHeaderField("Location") ?: throw IOException("Missing download redirect."))
@@ -225,10 +236,10 @@ internal object CineTorUpdater {
         } finally { temp.delete() }
     }
 
-    suspend fun download(context: Context, candidate: Candidate, token: String): Ready = withContext(Dispatchers.IO) {
+    suspend fun download(context: Context, candidate: Candidate, token: String, progress: (Long, Long) -> Unit = { _, _ -> }): Ready = withContext(Dispatchers.IO) {
         val archive = File.createTempFile("download-", ".zip", directory(context))
         try {
-            downloadArchive(candidate, token, archive)
+            downloadArchive(candidate, token, archive, progress)
             prepare(context, archive, candidate)
         } finally { archive.delete() }
     }
@@ -272,6 +283,10 @@ internal fun CineTorUpdatePanel(modifier: Modifier = Modifier, initial: CineTorU
     var message by remember { mutableStateOf("Check for a newer signed build.") }
     var token by remember { mutableStateOf("") }
     var showToken by remember { mutableStateOf(false) }
+    var rememberToken by remember { mutableStateOf(false) }
+    var savedToken by remember { mutableStateOf(UpdateTokenStore.exists(context)) }
+    val progressFlow = remember { kotlinx.coroutines.flow.MutableStateFlow<Pair<Long, Long>?>(null) }
+    val downloadProgress by progressFlow.collectAsState()
 
     fun runTask(task: suspend () -> Unit) {
         if (busy) return
@@ -281,8 +296,19 @@ internal fun CineTorUpdatePanel(modifier: Modifier = Modifier, initial: CineTorU
             catch (e: CancellationException) { throw e }
             catch (e: IllegalArgumentException) { message = e.message ?: "Update verification failed." }
             catch (e: Exception) { message = if (e is IOException && e.message?.startsWith("GitHub") == true) e.message!! else "Update operation failed. Check connectivity, file, or access and try again." }
-            finally { busy = false }
+            finally { busy = false; progressFlow.value = null }
         }
+    }
+
+    suspend fun fetchUpdate(next: CineTorUpdater.Candidate, access: String, rememberAccess: Boolean) {
+        message = "Downloading and verifying signed APK…"
+        ready = CineTorUpdater.download(context, next, access) { got, total -> progressFlow.value = got to total }
+        val stored = if (rememberAccess) withContext(Dispatchers.IO) {
+            runCatching { UpdateTokenStore.save(context, access) }.isSuccess
+        } else true
+        savedToken = UpdateTokenStore.exists(context)
+        message = if (stored) "Verified APK ready to install."
+            else "Verified APK ready. Could not save the token securely."
     }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { picked ->
@@ -315,11 +341,29 @@ internal fun CineTorUpdatePanel(modifier: Modifier = Modifier, initial: CineTorU
                 message = if (candidate == null) "No newer signed build found among recent artifacts." else "New signed build available."
             }
         }) { Text("Check for updates") }
+        if (savedToken) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Read-only token saved on this device", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                TextButton(enabled = !busy, onClick = {
+                    runTask {
+                        withContext(Dispatchers.IO) { UpdateTokenStore.clear(context) }
+                        savedToken = false
+                        message = "Saved token removed."
+                    }
+                }) { Text("Forget") }
+            }
+        }
         candidate?.let { next ->
             Text("CineTor v${next.version}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text("${String.format(java.util.Locale.US, "%.1f", next.bytes / 1048576.0)} MiB artifact · commit ${next.commit.take(7)}",
                 style = MaterialTheme.typography.bodySmall)
-            Button(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = { showToken = true }) { Text("Download verified update") }
+            Button(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
+                runTask {
+                    val access = withContext(Dispatchers.IO) { UpdateTokenStore.read(context) }
+                    if (access.isNullOrBlank()) { rememberToken = false; showToken = true }
+                    else fetchUpdate(next, access, false)
+                }
+            }) { Text("Download verified update") }
             TextButton(enabled = !busy, onClick = { uri.openUri(next.browserUrl) }) { Text("Open artifact on GitHub instead") }
         }
         OutlinedButton(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
@@ -334,7 +378,18 @@ internal fun CineTorUpdatePanel(modifier: Modifier = Modifier, initial: CineTorU
                 }
             }) { Text("Install CineTor v${update.version}") }
         }
-        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (busy) {
+            val current = downloadProgress
+            if (current != null && current.second > 0) {
+                val fraction = (current.first.toDouble() / current.second).coerceIn(0.0, 1.0)
+                LinearProgressIndicator(progress = { fraction.toFloat() }, modifier = Modifier.fillMaxWidth())
+                Text("${(fraction * 100).toInt()}% · ${String.format(java.util.Locale.US, "%.1f / %.1f MiB", current.first / 1048576.0, current.second / 1048576.0)}",
+                    style = MaterialTheme.typography.bodySmall)
+            } else {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+                current?.let { Text(String.format(java.util.Locale.US, "%.1f MiB downloaded", it.first / 1048576.0)) }
+            }
+        }
         Text(message, style = MaterialTheme.typography.bodySmall)
         Text("Updates never uninstall the app. Android asks you to approve installation. CI artifacts expire after 14 days.",
             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -343,11 +398,15 @@ internal fun CineTorUpdatePanel(modifier: Modifier = Modifier, initial: CineTorU
                 title = { Text("GitHub read-only access") },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Use a fine-grained token restricted to torrent-player with Actions: Read-only. It is not saved. Never use your signing password or a write-access token.",
+                        Text("Use a fine-grained token restricted to torrent-player with Actions: Read-only. Save it locally only if you choose. Never use your signing password or a write-access token.",
                             style = MaterialTheme.typography.bodySmall)
                         OutlinedTextField(value = token, onValueChange = { token = it },
                             label = { Text("Read-only GitHub token") }, singleLine = true,
                             visualTransformation = PasswordVisualTransformation())
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = rememberToken, onCheckedChange = { rememberToken = it })
+                            Text("Remember on this device (encrypted)", style = MaterialTheme.typography.bodySmall)
+                        }
                         TextButton(onClick = { uri.openUri(CineTorUpdater.TOKEN_PAGE) }) { Text("Create a read-only token on GitHub") }
                     }
                 },
@@ -355,11 +414,8 @@ internal fun CineTorUpdatePanel(modifier: Modifier = Modifier, initial: CineTorU
                     val access = token.trim()
                     val next = candidate
                     token = ""; showToken = false
-                    if (next != null) runTask {
-                        message = "Downloading and verifying signed APK…"
-                        ready = CineTorUpdater.download(context, next, access)
-                        message = "Verified APK ready to install."
-                    }
+                    val keep = rememberToken
+                    if (next != null) runTask { fetchUpdate(next, access, keep) }
                 }) { Text("Download") } },
                 dismissButton = { TextButton(onClick = { token = ""; showToken = false }) { Text("Cancel") } })
         }

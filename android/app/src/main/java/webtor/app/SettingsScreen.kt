@@ -101,6 +101,7 @@ private enum class SettingsCategory(
     val icon: ImageVector,
 ) {
     Playback("Playback", "Video player, Direct Play, and streaming", Icons.Outlined.PlayCircle),
+    Performance("Performance", "Streaming profiles and thermal status", Icons.Outlined.Build),
     Appearance("Appearance", "Home layout, dark mode, and palette", Icons.Outlined.Palette),
     Storage("Storage", "Save folder and memory per torrent", Icons.Outlined.Folder),
     Connections("Connections", "Network rules, speed limit, and peers", Icons.Outlined.Public),
@@ -145,6 +146,7 @@ fun SettingsScreen(
     onDownloadRateKiB: (Int) -> Unit = {},
     onPauseOnLowBattery: (Boolean) -> Unit = {},
     onHomeLayout: (HomeLayout) -> Unit = {},
+    onPerformanceMode: (PerformanceMode) -> Unit = {},
 ) {
     var openCategory by remember { mutableStateOf<SettingsCategory?>(null) }
     val handleBack: () -> Unit = {
@@ -208,6 +210,9 @@ fun SettingsScreen(
                                 onPauseOnLowBattery = onPauseOnLowBattery,
                             )
                         }
+                    }
+                    SettingsCategory.Performance -> item(key = "performance") {
+                        SettingsCard { PerformanceSettings(state, onPerformanceMode, Modifier.padding(16.dp)) }
                     }
                     SettingsCategory.Appearance -> {
                         item(key = "appearance_library") {
@@ -311,6 +316,7 @@ fun SettingsScreen(
 private val HubGroups = listOf(
     "Library & playback" to listOf(
         SettingsCategory.Playback,
+        SettingsCategory.Performance,
         SettingsCategory.Appearance,
         SettingsCategory.Storage,
     ),
