@@ -1,4 +1,41 @@
-# Torrent Player (webtor.app)
+# CineTor (webtor.app) — Agent instructions
+
+## Start every new development session here
+
+This repository is the durable project memory. Before modifying anything, read:
+
+1. [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) — current state and next action.
+2. [ROADMAP.md](ROADMAP.md) — milestones, owner choices and skipped work.
+3. [KNOWN_ISSUES.md](KNOWN_ISSUES.md) — blockers and outstanding tests.
+4. [CHANGELOG.md](CHANGELOG.md) — implementation and release history.
+
+Reconcile those files with the actual default branch, versionCode, commit history, CI runs and artifacts. Old chats and docs may be stale. Do not guess missing project context, claim access that is unavailable, or confuse a pushed commit with a successful build or device test.
+
+## CineTor owner requirements
+
+- CineTor is an Android-first fork. Kotlin/Compose UI, native Rust torrent engine, mpv/FFmpeg torrent player, and separately isolated NewPipe/Media3 online-media development.
+- **UI is accepted and complete.** Preserve the Liquid Glass interface, purple/blue/white identity and adaptive dark/light design. No unrelated redesign.
+- **Stability and backward compatibility first.** Preserve existing library data, settings, torrent playback, Direct Play, signing and updater behavior.
+- Skip further CPU/thermal optimization, advanced decoding changes and download manager upgrades unless the owner explicitly reopens them. Existing implementations must keep working.
+- Classic v144 is the torrent-only baseline. Preserve its tag and signed release asset; never retag or overwrite it for Full.
+- Full v145+ is separate online-media development. Keep failures in the online path isolated from the torrent engine/player.
+- Fix and verify v145 before proceeding to v146. Use pinned extractor dependencies and a reviewed, tested, signed APK update pipeline. No remote executable JAR/DEX loading.
+- Never silently change application ID, signing keys, dependency security checks or release compatibility. Never commit tokens, secrets, private logs or credentials.
+- Make the smallest justified changes. Do not add unrelated features. Publish releases only with owner approval and verified assets.
+
+## Workflow and verification
+
+- Inspect the relevant files and existing tests first, respect current branch state, preserve unrelated changes, and avoid concurrent writes or force pushes.
+- For app changes, record the versionCode, exact commit, build and signing results, relevant artifact, and any device-test results. For docs-only changes, do not bump app version or claim a new APK.
+- Keep the repository's existing build scripts, pinned dependencies and CI conventions. Check any inherited instructions against the CineTor fork before running a release script; do not accidentally publish to upstream.
+- Use the actual build logs to diagnose failures. Do not bypass checks simply to make CI green. Separate a hypothesis from a verified cause and a CI success from device validation.
+- If available, run relevant unit tests and regression tests; verify signing and upgrade compatibility. If device/terminal access is absent, report exactly what remains untested.
+- Before ending a development session, update DEVELOPMENT_STATUS.md, and update ROADMAP.md, CHANGELOG.md and KNOWN_ISSUES.md when relevant. Record owner decisions, blockers and next concrete steps, so a new conversation can continue without the prior transcript.
+- Keep this file up to date when the owner explicitly changes standing development rules.
+
+## Inherited upstream developer instructions
+
+The following existing operational notes are retained for reference. Local paths/worktrees may not exist in connector-only sessions; do not claim to have checked them if inaccessible. Confirm fork-specific release policy and target before executing upstream scripts. The owner may authorize a different release schedule.
 
 - **One session, one worktree.** Work on your own branch in your own worktree (Orca makes one). Before committing, run `git worktree list`: if another worktree has your branch checked out, stop and ask the user. To undo committed work, use `git revert`, never reset.
 - **Release:** `scripts/ship.sh <x.y.z>` does everything (see `docs/PLAY_STORE.md`, Each later release).
