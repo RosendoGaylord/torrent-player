@@ -30,6 +30,17 @@ Reconcile those files with the actual default branch, versionCode, commit histor
 - The owner delegates routine non-UI engineering decisions, fixes, refactoring, tests and stability improvements within the agreed roadmap. Proceed independently without asking for approval on every technical change. Preserve existing owner restrictions (skipped milestones, release approval, signing/application identity, Classic baseline, security and backward compatibility).
 - If a proposed UI change needs approval, ask first; do not bundle it silently into an otherwise authorized technical fix. Communicate material unresolved blockers, risks and required user actions concisely without unnecessary technical details.
 
+## Mandatory pre-build compatibility review
+
+Before introducing or upgrading an external library, or pushing a fix that triggers a full build:
+
+- Inspect the exact pinned upstream tag, release notes, breaking changes, upstream app integration, dependency manifests and relevant known issues. Do not assume latest means compatible.
+- Compare Android min/target/compile SDK, Java/Kotlin/Gradle/AGP, desugaring, transitive dependency resolution, repository availability, native ABIs, packaging and R8/ProGuard requirements. Check the actual upstream APIs against local call sites.
+- Review license compatibility, required notices and corresponding source/distribution obligations before publishing an APK. In particular NewPipeExtractor is GPL-3.0-or-later; Classic's existing MIT/MPL notices alone do not establish compliance for Full.
+- Review the entire relevant change and potential regressions, not just the first failing line. Run targeted checks (dependency resolution, compilation, unit tests, release shrinking and device smoke tests as available) before triggering an expensive signed build. Do not claim tests were run if the environment cannot run them. Use CI for checks that cannot run locally and record limitations.
+- Do not blindly retry a failed build or suppress errors globally; establish the concrete diagnostic and check related failure modes. Keep existing features and UI unchanged unless the owner expressly approves UI changes.
+- Record the compatibility findings, tests, unresolved risks and build outcome in the handoff documents. A successful CI build alone is not proof of runtime compatibility or release readiness.
+
 ## Workflow and verification
 
 - Inspect the relevant files and existing tests first, respect current branch state, preserve unrelated changes, and avoid concurrent writes or force pushes.
