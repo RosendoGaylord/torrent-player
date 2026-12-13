@@ -18,9 +18,8 @@ Snapshot: 2026-12-14 (IST). Recheck the live branch and Actions before starting 
 | 143 | `4ae40b0` | [#43](https://github.com/RosendoGaylord/torrent-player/actions/runs/49090116571) | Success |
 | 144 | `37825da` | [#44](https://github.com/RosendoGaylord/torrent-player/actions/runs/49133530049) | Success; signed APK |
 | 145 | `8939fd0` | [#45](https://github.com/RosendoGaylord/torrent-player/actions/runs/49165422893) | Failed in Gradle configuration; no signed APK |
-
 | 145 (fix) | [`6214d3a`](https://github.com/RosendoGaylord/torrent-player/commit/6214d3a5691f2a1cd936c38f497e9962c8bdb975) | [#46](https://github.com/RosendoGaylord/torrent-player/actions/runs/49170068960) | Failed at release minification (R8); signing skipped |
-| 145 (R8 fix) | [`27a0585`](https://github.com/RosendoGaylord/torrent-player/commit/27a058570434839472c9cdbdcc2e379c77286331) | [CI #47](https://github.com/RosendoGaylord/torrent-player/actions/runs/49171378619) — in_progress | New build verification pending |
+| 145 (R8 fix) | [`27a0585`](https://github.com/RosendoGaylord/torrent-player/commit/27a058570434839472c9cdbdcc2e379c77286331) | [CI #47](https://github.com/RosendoGaylord/torrent-player/actions/runs/49171378619) | Success; signed APK and original certificate verified |
 
 Documentation changes do not constitute a new app build.
 
@@ -29,15 +28,23 @@ Documentation changes do not constitute a new app build.
 - Classic v144 source: [37825da](https://github.com/RosendoGaylord/torrent-player/commit/37825da7153a7c32342479deff64f0cb6e3f59b6). Tag `v144` was read successfully and has versionCode 144.
 - Owner reported publishing [Classic v144 release](https://github.com/RosendoGaylord/torrent-player/releases/tag/v144). Release asset not independently verified through the available connector; check assets before claiming permanent APK availability.
 - [Signed CI artifact](https://github.com/RosendoGaylord/torrent-player/actions/runs/49133530049/artifacts/16684459015) was verified available; recorded expiry 2026-12-27 at 16:31 UTC. Do not rely on temporary artifacts for permanent releases.
-- Full v145: initial source pushed; pinned-tag regex corrected in 6214d3a. CI #46 failed at R8; targeted compatibility rules committed in 27a0585. [CI #47](https://github.com/RosendoGaylord/torrent-player/actions/runs/49171378619) — in_progress. No successful v145 build verified yet. No v146 implementation confirmed.
+- Full v145: initial source pushed; pinned-tag regex corrected in 6214d3a. CI #46 failed at R8; targeted compatibility rules committed in 27a0585. [CI #47](https://github.com/RosendoGaylord/torrent-player/actions/runs/49171378619) — successful; signed APK verified. [Artifact 16699634200](https://github.com/RosendoGaylord/torrent-player/actions/runs/49171378619/artifacts/16699634200), expires 2026-12-27 22:26:43 UTC. No v146 implementation confirmed.
 
 ## Resume here
 
-1. Check CI for 27a0585 (R8 compatibility fix). If it fails, inspect the new full build log; see [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
-2. Verify CI compilation, signing and artifacts. A successful CI build does not establish device playback success.
+1. CI #47 compilation, signing and artifact upload are successful. Do not rebuild solely for the resolved configuration/R8 issues.
+2. Test an in-place v144 to v145 update on a device, preserving settings/library data; verify live extraction and playback. CI success does not establish device compatibility.
 3. Regression-test Classic behaviors: torrent add/search/download, Direct Play, seeking, cache pressure, playback/resume, external player, settings and upgrade compatibility.
 4. Test online search, direct URL resolution, quality/track selection, supported HLS/DASH/HTTPS paths, expiry refresh, error handling, cancellation, DNS, and isolation from torrent playback. These are planned acceptance checks, not claims that all features already work.
 5. Update these handoff documents with exact commit, workflow, outcome, owner decisions and next action. Then proceed to v146 only with v145 verified.
+
+## Signing and updater audit (2026-12-14)
+
+- Compared v144 and the actual v145 build commit 27a0585. Signing workflow, CineTorUpdater.kt, UpdateTokenStore.kt, MainActivity.kt, SettingsScreen.kt and update FileProvider paths have identical blobs.
+- Both signing job logs verify the same pinned certificate SHA-256 `0937e8cfe23db56d24e0133d710a53478d057eb4a41a38191a987f13cb8f3eb4`, one signer and APK signatures v2/v3. Package `webtor.app`, versionCode increases 144 to 145.
+- CI builds unsigned APK separately, then signs using the restricted `cinetor-signing` environment, zipalign, apksigner verification and SHA256SUMS/BUILD_INFO. Keep signing secrets out of app code and logs; do not change them.
+- Updater checks successful CI runs on the intended branch and workflow, newer signed artifact, package/certificate/version and checksums. Read-only GitHub Actions token is needed for in-app artifact download; optional local storage uses Android Keystore AES-GCM. Imported signed APK/ZIP is also supported. Automatic check is daily on app startup; installation requires Android user confirmation.
+- v145 adds onlineClient to AppDns without modifying the existing updater open() path; manifest adds online activities without changing updater provider. No runtime update test performed. The current channel can offer v145 to v144 users; no separate Classic/Full channel selection exists in the reviewed updater. Public Full release remains gated by device tests, licensing review and owner approval.
 
 ## Owner constraints
 
