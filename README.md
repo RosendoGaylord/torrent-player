@@ -1,24 +1,18 @@
 <div align="center">
 
-<img src="https://img.shields.io/badge/CINE-TOR-8B5CF6?style=for-the-badge&amp;labelColor=171329" alt="CineTor">
+<img src="docs/images/cinetor-banner.svg" alt="CineTor — Stream smarter. Watch sooner. Liquid Glass UI, native Rust and Direct Play." width="960">
 
-# CineTor
+<br>
 
-**Stream smarter. Watch sooner.**
+<a href="https://github.com/RosendoGaylord/torrent-player/releases/tag/v144"><img src="docs/images/cinetor-download.svg" alt="Download CineTor Classic v144 — signed Android APK" width="300"></a>
 
-A modern, open-source Android torrent player.<br>
-Liquid Glass interface. Native Rust engine. Intelligent playback.
+**[All releases](https://github.com/RosendoGaylord/torrent-player/releases) · [Source](https://github.com/RosendoGaylord/torrent-player/tree/karmugilen/rust-engine) · [Support](https://github.com/RosendoGaylord/torrent-player/issues)**
 
-<a href="https://github.com/RosendoGaylord/torrent-player/releases/tag/v144"><img src="https://img.shields.io/badge/Download%20Classic-v144-7C3AED?style=for-the-badge&amp;logo=android&amp;logoColor=white" alt="Download CineTor Classic v144"></a>
-<a href="https://github.com/RosendoGaylord/torrent-player/releases"><img src="https://img.shields.io/badge/All%20releases-GitHub-2563EB?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="All releases"></a>
+<img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&amp;logo=android&amp;logoColor=white" alt="Android 8.0+">
+<a href="engine-rs"><img src="https://img.shields.io/badge/Engine-Rust-8B5CF6?style=flat-square&amp;logo=rust&amp;logoColor=white" alt="Rust engine"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/Open%20source-MIT%20%2B%20MPL--2.0-475569?style=flat-square" alt="MIT and MPL-2.0"></a>
 
-<a href="https://github.com/RosendoGaylord/torrent-player/stargazers"><img src="https://img.shields.io/github/stars/RosendoGaylord/torrent-player?style=flat-square&amp;color=A855F7" alt="Stars"></a>
-<a href="https://github.com/RosendoGaylord/torrent-player/releases"><img src="https://img.shields.io/github/downloads/RosendoGaylord/torrent-player/total?style=flat-square&amp;color=60A5FA" alt="Downloads"></a>
-<img src="https://img.shields.io/badge/Android-8.0%2B-34D399?style=flat-square&amp;logo=android&amp;logoColor=white" alt="Android 8.0+">
-<a href="engine-rs"><img src="https://img.shields.io/badge/Engine-Rust-F59E0B?style=flat-square&amp;logo=rust&amp;logoColor=white" alt="Rust engine"></a>
-<a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT%20%2B%20MPL--2.0-64748B?style=flat-square" alt="MIT and MPL-2.0"></a>
-
-**[Editions](#editions) · [Features](#features) · [Install](#installation) · [Milestones](#development-milestones) · [Build](#building-from-source)**
+[Editions](#editions) · [Features](#features) · [Install](#installation) · [Milestones](#development-milestones) · [Build](#building-from-source)
 
 </div>
 
