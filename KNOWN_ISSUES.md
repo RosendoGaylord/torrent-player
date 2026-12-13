@@ -2,7 +2,7 @@
 
 Last checked: 2026-12-14. Recheck the live branch and CI before fixing any item.
 
-## P0 — v145 initial configuration failure (fix committed; verification pending)
+## P0 — v145 initial configuration failure (cleared in CI #46)
 
 - Source: [8939fd0](https://github.com/RosendoGaylord/torrent-player/commit/8939fd0ece0510a54cd56b1e32da119d9d9c6f50)
 - CI: [run #45](https://github.com/RosendoGaylord/torrent-player/actions/runs/49165422893), [failed job](https://github.com/RosendoGaylord/torrent-player/actions/runs/49165422893/job/151243705353).
@@ -10,9 +10,16 @@ Last checked: 2026-12-14. Recheck the live branch and CI before fixing any item.
 - Exact error: `Use a pinned stable NewPipeExtractor tag`.
 - `android/gradle.properties` currently declares `cinetor.extractorVersion=v0.27.1`.
 - Confirmed over-escaped Kotlin regex. Fixed in [6214d3a](https://github.com/RosendoGaylord/torrent-player/commit/6214d3a5691f2a1cd936c38f497e9962c8bdb975) using `v[0-9]+[.][0-9]+[.][0-9]+`. Eight pattern cases passed in a standalone equivalent regex check; Kotlin/Gradle CI itself is not yet verified. The pinned version and validation guard remain unchanged.
-- Replacement [CI #46](https://github.com/RosendoGaylord/torrent-player/actions/runs/49170068960) is in progress at last check.
+- Replacement [CI #46](https://github.com/RosendoGaylord/torrent-player/actions/runs/49170068960) progressed beyond configuration and failed later at R8.
 - The build stopped during Gradle configuration. Kotlin compilation, APK generation, signing and runtime behavior remain unverified.
 - Exit criteria: successful configuration, compilation and signing, followed by device verification. More compile or dependency errors may become visible afterward.
+
+## P0 — v145 release minification failure (open)
+
+- [CI #46](https://github.com/RosendoGaylord/torrent-player/actions/runs/49170068960) completed with failure at `:app:minifyReleaseWithR8`; signing skipped.
+- [Job log](https://github.com/RosendoGaylord/torrent-player/actions/runs/49170068960/job/151258557911) reports R8 compilation failed to complete, but the visible summary does not identify the specific missing class or other root cause.
+- [Full build-log artifact](https://github.com/RosendoGaylord/torrent-player/actions/runs/49170068960/artifacts/16700246321): inspect before choosing a fix. Avoid blanket warning suppression or disabling shrinking without evidence.
+- No new source change has been made for this failure yet.
 
 ## P1 — Full playback validation pending (not a confirmed runtime bug)
 
