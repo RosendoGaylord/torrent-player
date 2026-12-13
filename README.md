@@ -1,30 +1,51 @@
-<h1 align="center">CineTor</h1>
+<div align="center">
 
-<p align="center">
-  <strong>Open-source torrent streaming and downloading for Android.</strong><br>
-  Native Rust engine · Direct Play · Liquid Glass UI
-</p>
+<img src="https://img.shields.io/badge/CINE-TOR-8B5CF6?style=for-the-badge&amp;labelColor=171329" alt="CineTor">
 
-<p align="center">
-  <a href="https://github.com/RosendoGaylord/torrent-player/releases"><img src="https://img.shields.io/github/v/release/RosendoGaylord/torrent-player?style=flat-square&amp;color=8B5CF6" alt="Release"></a>
-  <a href="https://github.com/RosendoGaylord/torrent-player/releases"><img src="https://img.shields.io/github/downloads/RosendoGaylord/torrent-player/total?style=flat-square" alt="Downloads"></a>
-  <a href="https://github.com/RosendoGaylord/torrent-player/stargazers"><img src="https://img.shields.io/github/stars/RosendoGaylord/torrent-player?style=flat-square" alt="Stars"></a>
-  <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&amp;logo=android" alt="Android 8.0+">
-  <a href="engine-rs"><img src="https://img.shields.io/badge/Engine-Rust-B7410E?style=flat-square&amp;logo=rust" alt="Rust engine"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT%20%2B%20MPL--2.0-blue?style=flat-square" alt="MIT and MPL-2.0"></a>
-</p>
+# CineTor
 
-<p align="center">
-  <a href="#editions">Editions</a> ·
-  <a href="#features">Features</a> ·
-  <a href="#installation">Installation</a> ·
-  <a href="#building-from-source">Build</a> ·
-  <a href="#credits-and-license">Credits</a>
-</p>
+**Stream smarter. Watch sooner.**
+
+A modern, open-source Android torrent player.<br>
+Liquid Glass interface. Native Rust engine. Intelligent playback.
+
+<a href="https://github.com/RosendoGaylord/torrent-player/releases/tag/v144"><img src="https://img.shields.io/badge/Download%20Classic-v144-7C3AED?style=for-the-badge&amp;logo=android&amp;logoColor=white" alt="Download CineTor Classic v144"></a>
+<a href="https://github.com/RosendoGaylord/torrent-player/releases"><img src="https://img.shields.io/badge/All%20releases-GitHub-2563EB?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="All releases"></a>
+
+<a href="https://github.com/RosendoGaylord/torrent-player/stargazers"><img src="https://img.shields.io/github/stars/RosendoGaylord/torrent-player?style=flat-square&amp;color=A855F7" alt="Stars"></a>
+<a href="https://github.com/RosendoGaylord/torrent-player/releases"><img src="https://img.shields.io/github/downloads/RosendoGaylord/torrent-player/total?style=flat-square&amp;color=60A5FA" alt="Downloads"></a>
+<img src="https://img.shields.io/badge/Android-8.0%2B-34D399?style=flat-square&amp;logo=android&amp;logoColor=white" alt="Android 8.0+">
+<a href="engine-rs"><img src="https://img.shields.io/badge/Engine-Rust-F59E0B?style=flat-square&amp;logo=rust&amp;logoColor=white" alt="Rust engine"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT%20%2B%20MPL--2.0-64748B?style=flat-square" alt="MIT and MPL-2.0"></a>
+
+**[Editions](#editions) · [Features](#features) · [Install](#installation) · [Milestones](#development-milestones) · [Build](#building-from-source)**
+
+</div>
+
+---
 
 CineTor is an independent Android-focused fork of [Torrent Player](https://github.com/karmugilen/torrent-player), with a redesigned interface and playback, seeking and memory-management improvements. It streams directly from the BitTorrent swarm without requiring the entire file to be downloaded first.
 
 ## Editions
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<h3>◈ CineTor Classic</h3>
+<img src="https://img.shields.io/badge/v144-Released-16A34A?style=flat-square" alt="v144 released"><br><br>
+<strong>Pure torrent experience.</strong><br>
+Stream, download and manage torrents with the Liquid Glass interface and adaptive playback engine.<br><br>
+<a href="https://github.com/RosendoGaylord/torrent-player/releases/tag/v144"><strong>Get Classic →</strong></a>
+</td>
+<td width="50%" valign="top">
+<h3>✦ CineTor Full</h3>
+<img src="https://img.shields.io/badge/v145%2B-In%20development-A855F7?style=flat-square" alt="Full in development"><br><br>
+<strong>Torrents and online media.</strong><br>
+The next edition adds isolated NewPipe-based search and HTTPS playback. Stable release pending.<br><br>
+<a href="https://github.com/RosendoGaylord/torrent-player/commits/karmugilen/rust-engine/"><strong>Follow development →</strong></a>
+</td>
+</tr>
+</table>
 
 | | CineTor Classic | CineTor Full |
 | --- | --- | --- |
@@ -47,7 +68,27 @@ The APK is intended to remain available as a release asset rather than relying o
 
 Development begins with build 145. The online-media foundation uses NewPipeExtractor for search and a separate HTTPS playback path. This is not a published stable Full edition yet: its initial CI build failed and compatibility testing is pending. Classic remains the recommended downloadable edition until Full is ready.
 
+---
+
 ## Features
+
+<table>
+<tr>
+<td width="50%" valign="top"><h3>▶ Direct Play</h3>Start watching while data arrives. A bounded RAM cache keeps storage usage under control.</td>
+<td width="50%" valign="top"><h3>✦ Liquid Glass</h3>Translucent surfaces, purple accents, responsive controls and adaptive light/dark appearance.</td>
+</tr>
+<tr>
+<td valign="top"><h3>⚡ Predictive Seeking</h3>Prioritize the new playback position and prefetch data for responsive seeking.</td>
+<td valign="top"><h3>◉ Intelligent Buffering</h3>Adaptive recovery and profile-aware RAM management respond to delivery pressure.</td>
+</tr>
+<tr>
+<td valign="top"><h3>⬡ Native Rust Engine</h3>BitTorrent v1/v2, peer discovery and modern swarm protocols in a native engine.</td>
+<td valign="top"><h3>↓ Download &amp; Manage</h3>Selective downloads, adjustable seeding, storage controls and detailed swarm insight.</td>
+</tr>
+</table>
+
+<details>
+<summary><strong>Explore the complete feature list</strong></summary>
 
 ### Torrent streaming and downloads
 
@@ -76,6 +117,10 @@ Playback start time and seeking responsiveness depend on the torrent swarm, netw
 ### Privacy
 
 No CineTor account, advertising or developer-operated analytics service is required. BitTorrent peers and external search, artwork and media services can see network and request information. Read the [privacy policy](PRIVACY.md) for the details. Classic does not include the Full edition's online-media extraction path.
+
+</details>
+
+---
 
 ## Installation
 
@@ -108,6 +153,8 @@ Use the releases in this repository, not the upstream Torrent Player download li
 4. Play in CineTor or a compatible external player.
 5. Manage playback, transfers, storage and seeding from the library and settings.
 
+---
+
 ## Development milestones
 
 | Build | Changes |
@@ -115,12 +162,20 @@ Use the releases in this repository, not the upstream Torrent Player download li
 | 141 | Liquid Glass UI refinements, live backdrop lens and responsive controls |
 | 142 | Predictive, profile-aware Auto RAM with pressure hysteresis |
 | 143 | Bounded latest-target predictive seek prefetch |
-| 144 | Timed adaptive buffering and delivery-pressure recovery; Classic edition |
-| 145 | Isolated NewPipe online search and HTTPS playback foundation (development) |
+| **144** | **Classic release** — timed adaptive buffering and delivery-pressure recovery |
+| **145** | **Full development** — isolated NewPipe online search and HTTPS playback foundation |
 
 See [commit history](https://github.com/RosendoGaylord/torrent-player/commits/karmugilen/rust-engine/) and [releases](https://github.com/RosendoGaylord/torrent-player/releases) for updates.
 
+---
+
 ## Under the hood
+
+<div align="center">
+
+**Kotlin & Jetpack Compose** · **Rust** · **mpv / FFmpeg**
+
+</div>
 
 - **Android:** Kotlin, Jetpack Compose, JNI, foreground transfer service and storage management in `android/app` and `android/core`.
 - **Torrent engine:** native Rust shared library in `engine-rs/`, with verified piece delivery, playhead-first scheduling and peer discovery.
@@ -130,6 +185,9 @@ See [commit history](https://github.com/RosendoGaylord/torrent-player/commits/ka
 Technical documentation: [Direct Play](docs/DIRECT_PLAY.md) · [Signing](docs/SIGNING.md) · [Privacy](PRIVACY.md) · [Android engine build](engine-rs/docs/ANDROID_BUILD.md).
 
 ## Building from source
+
+<details>
+<summary><strong>Developer setup, build commands and tests</strong></summary>
 
 Use the Classic commit linked above to reproduce the torrent-only source; the default branch contains ongoing Full development and may not build successfully yet.
 
@@ -153,6 +211,10 @@ cd android && ./gradlew :app:testDebugUnitTest :core:test --no-daemon -x buildRu
 cd engine-rs && cargo test --workspace
 ```
 
+</details>
+
+---
+
 ## Contributing and support
 
 - Report issues or request features in [CineTor Issues](https://github.com/RosendoGaylord/torrent-player/issues).
@@ -170,6 +232,9 @@ CineTor is based on [Torrent Player by karmugilen](https://github.com/karmugilen
 
 CineTor does not host media or torrent catalogs. Only download, stream or share content that you have the right to access and distribute.
 
+---
+
+<p align="center"><strong>Open source. Built for the way you watch.</strong></p>
 <p align="center">
   <a href="https://github.com/RosendoGaylord/torrent-player">CineTor on GitHub</a> ·
   <a href="https://github.com/RosendoGaylord/torrent-player/releases">Downloads</a> ·
