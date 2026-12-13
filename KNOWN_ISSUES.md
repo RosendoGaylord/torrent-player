@@ -2,14 +2,15 @@
 
 Last checked: 2026-12-14. Recheck the live branch and CI before fixing any item.
 
-## P0 — v145 fails before compilation (open)
+## P0 — v145 initial configuration failure (fix committed; verification pending)
 
 - Source: [8939fd0](https://github.com/RosendoGaylord/torrent-player/commit/8939fd0ece0510a54cd56b1e32da119d9d9c6f50)
 - CI: [run #45](https://github.com/RosendoGaylord/torrent-player/actions/runs/49165422893), [failed job](https://github.com/RosendoGaylord/torrent-player/actions/runs/49165422893/job/151243705353).
 - File: `android/app/build.gradle.kts`, line 9 in the failed revision.
 - Exact error: `Use a pinned stable NewPipeExtractor tag`.
 - `android/gradle.properties` currently declares `cinetor.extractorVersion=v0.27.1`.
-- The observed Kotlin regex literal in the validation appears over-escaped. Inspect the actual file before editing. Test valid and invalid version strings; keep strict pinned stable-tag validation. Do not disable the guard or replace the pinned version without reason.
+- Confirmed over-escaped Kotlin regex. Fixed in [6214d3a](https://github.com/RosendoGaylord/torrent-player/commit/6214d3a5691f2a1cd936c38f497e9962c8bdb975) using `v[0-9]+[.][0-9]+[.][0-9]+`. Eight pattern cases passed in a standalone equivalent regex check; Kotlin/Gradle CI itself is not yet verified. The pinned version and validation guard remain unchanged.
+- Replacement [CI #46](https://github.com/RosendoGaylord/torrent-player/actions/runs/49170068960) is in progress at last check.
 - The build stopped during Gradle configuration. Kotlin compilation, APK generation, signing and runtime behavior remain unverified.
 - Exit criteria: successful configuration, compilation and signing, followed by device verification. More compile or dependency errors may become visible afterward.
 
