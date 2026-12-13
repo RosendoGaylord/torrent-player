@@ -25,8 +25,9 @@ CineTor is an Android-first fork of Torrent Player with a native Rust torrent en
 | Additional CPU & thermal optimization | Skipped by owner | Retain existing performance/thermal implementation |
 | Advanced video decoding | Skipped by owner | Retain existing decoder |
 | Intelligent download manager upgrade | Skipped by owner | Keep existing manager unchanged |
-| 145: NewPipe integration | CI #47 successful; signed APK; device tests pending | Pinned extractor, isolated online adapter and HTTPS playback |
-| 146: Verified extractor updates | Planned, not implemented | Safe APK-based update pipeline; no remote executable JAR/DEX loading |
+| 145: NewPipe integration | CI #47 successful; owner reports online playback works; regression tests pending | Pinned extractor, isolated online adapter and HTTPS playback |
+| 146: Online media UI follow-up | Owner-approved, code pushed; CI/device checks pending | Four-tab Liquid Glass dock and matching online search components |
+| 147 (provisional): Verified extractor updates | Deferred; not implemented | Safe APK-based update pipeline; no remote executable JAR/DEX loading |
 | F-Droid publishing | Planned; no version assigned | Audit metadata, license/dependencies, reproducibility and disclosures before submitting |
 
 The earlier roadmap was described as 13 milestones. Its full original wording/order is not recoverable from the available chat excerpts; the table reconstructs known work and decisions using Git history and owner instructions, rather than inventing missing milestones.
@@ -35,7 +36,7 @@ The earlier roadmap was described as 13 milestones. Its full original wording/or
 
 1. CI #47 completed successfully, including original-certificate signing. Preserve this build; proceed with in-place update and playback tests.
 2. Verify signed CI APK, then device-test the existing torrent paths and the separate online search/playback paths.
-3. Only after v145 is stable, implement v146's verified extractor update pipeline. Design pinned dependency updates, review, tests, signing and rollback; do not dynamically load code from the network.
+3. After v146 UI follow-up and baseline regression checks, implement the verified extractor update pipeline (provisionally v147). Design pinned dependency updates, review, tests, signing and rollback; do not dynamically load code from the network.
 4. Prepare Full release when the owner approves and verification is complete.
 5. F-Droid readiness review and publishing when requested.
 
