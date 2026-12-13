@@ -6,7 +6,7 @@ Last reconciled: 2026-12-14. Build numbers refer to Android versionCode, not ver
 
 | Build | Verification |
 | --- | --- |
-| 145 | CI failed at Gradle configuration; see [known issues](KNOWN_ISSUES.md). |
+| 145 | Initial CI #45 failed at Gradle configuration; regex corrected in [6214d3a](https://github.com/RosendoGaylord/torrent-player/commit/6214d3a5691f2a1cd936c38f497e9962c8bdb975); [CI #46](https://github.com/RosendoGaylord/torrent-player/actions/runs/49170068960) in progress at last check. |
 | 144 | CI #44 successful, signed APK generated; Classic release reported published by owner. |
 | 143 | CI #43 successful. |
 | 142 | CI #42 successful. |
@@ -18,6 +18,7 @@ Newest first, derived from the repository commit messages. Intermediate commits 
 
 | Build | Commit | Change |
 | --- | --- | --- |
+| 145 | [6214d3a](https://github.com/RosendoGaylord/torrent-player/commit/6214d3a5691f2a1cd936c38f497e9962c8bdb975) | Correct over-escaped stable-tag regex, preserve pinned extractor version and strict validation; CI pending. |
 | — | [1e769dc](https://github.com/RosendoGaylord/torrent-player/commit/1e769dc934cc2c1572fc950d49ce887dfb5b47a6) | docs: showcase CineTor with adaptive icon, glass hero and custom download link |
 | — | [f981b78](https://github.com/RosendoGaylord/torrent-player/commit/f981b785d80fa9bc9c12f493ca842647544c9d1f) | docs: add matching CineTor Classic download button |
 | — | [c67cc0d](https://github.com/RosendoGaylord/torrent-player/commit/c67cc0d3085f94b19e276bec40e198604578bf2f) | docs: add CineTor glass banner using actual adaptive launcher icon |
