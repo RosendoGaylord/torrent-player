@@ -19,18 +19,20 @@ Snapshot: 2026-12-14 (IST). Recheck the live branch and Actions before starting 
 | 144 | `37825da` | [#44](https://github.com/RosendoGaylord/torrent-player/actions/runs/49133530049) | Success; signed APK |
 | 145 | `8939fd0` | [#45](https://github.com/RosendoGaylord/torrent-player/actions/runs/49165422893) | Failed in Gradle configuration; no signed APK |
 
-Last documentation commit before this handoff: `1e769dc` (README hero and download link). Documentation changes do not constitute a new app build.
+| 145 (fix) | [`6214d3a`](https://github.com/RosendoGaylord/torrent-player/commit/6214d3a5691f2a1cd936c38f497e9962c8bdb975) | [#46](https://github.com/RosendoGaylord/torrent-player/actions/runs/49170068960) | In progress at last check; compilation/signing pending |
+
+Documentation changes do not constitute a new app build.
 
 ## Editions and release state
 
 - Classic v144 source: [37825da](https://github.com/RosendoGaylord/torrent-player/commit/37825da7153a7c32342479deff64f0cb6e3f59b6). Tag `v144` was read successfully and has versionCode 144.
 - Owner reported publishing [Classic v144 release](https://github.com/RosendoGaylord/torrent-player/releases/tag/v144). Release asset not independently verified through the available connector; check assets before claiming permanent APK availability.
 - [Signed CI artifact](https://github.com/RosendoGaylord/torrent-player/actions/runs/49133530049/artifacts/16684459015) was verified available; recorded expiry 2026-12-27 at 16:31 UTC. Do not rely on temporary artifacts for permanent releases.
-- Full v145: initial source pushed, no successful build yet. No v146 implementation confirmed.
+- Full v145: initial source pushed; pinned-tag regex corrected in 6214d3a. CI #46 in progress at last check; no successful build yet. No v146 implementation confirmed.
 
 ## Resume here
 
-1. Read [KNOWN_ISSUES.md](KNOWN_ISSUES.md) for the exact v145 blocker. Inspect current Gradle script/property and validate the smallest fix.
+1. Check CI #46 for the v145 regex fix. If it fails, inspect the new logs and fix the next verified blocker; see [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 2. Verify CI compilation, signing and artifacts. A successful CI build does not establish device playback success.
 3. Regression-test Classic behaviors: torrent add/search/download, Direct Play, seeking, cache pressure, playback/resume, external player, settings and upgrade compatibility.
 4. Test online search, direct URL resolution, quality/track selection, supported HLS/DASH/HTTPS paths, expiry refresh, error handling, cancellation, DNS, and isolation from torrent playback. These are planned acceptance checks, not claims that all features already work.
