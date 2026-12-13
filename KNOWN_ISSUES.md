@@ -14,14 +14,14 @@ Last checked: 2026-12-14. Recheck the live branch and CI before fixing any item.
 - The build stopped during Gradle configuration. Kotlin compilation, APK generation, signing and runtime behavior remain unverified.
 - Exit criteria: successful configuration, compilation and signing, followed by device verification. More compile or dependency errors may become visible afterward.
 
-## P0 — v145 release minification failure (targeted fix committed; CI pending)
+## Resolved CI blocker — v145 release minification failure
 
 - [CI #46](https://github.com/RosendoGaylord/torrent-player/actions/runs/49170068960) completed with failure at `:app:minifyReleaseWithR8`; signing skipped.
 - [Job log](https://github.com/RosendoGaylord/torrent-player/actions/runs/49170068960/job/151258557911) reports R8 compilation failed to complete, but the visible summary does not identify the specific missing class or other root cause.
 - [Full build-log artifact](https://github.com/RosendoGaylord/torrent-player/actions/runs/49170068960/artifacts/16700246321): inspect before choosing a fix. Avoid blanket warning suppression or disabling shrinking without evidence.
 - Full artifact inspected: R8 reports missing optional desktop JavaBeans classes, javax.script and jdk.dynalink references from Rhino. Service-provider metadata also emitted a warning.
 - [27a0585](https://github.com/RosendoGaylord/torrent-player/commit/27a058570434839472c9cdbdcc2e379c77286331) adds targeted ProGuard rules informed by [upstream NewPipe Android rules](https://github.com/TeamNewPipe/NewPipe/blob/dev/app/proguard-rules.pro). R8 and resource shrinking remain enabled. No broad suppression of unrelated dependencies. Existing UI, engine, signing and extractor pin unchanged.
-- [CI #47](https://github.com/RosendoGaylord/torrent-player/actions/runs/49171378619) — in_progress. CI and actual online playback still need verification.
+- [CI #47](https://github.com/RosendoGaylord/torrent-player/actions/runs/49171378619) — completed successfully; release compilation, original certificate signing and artifact upload verified. Actual online playback still needs device verification.
 
 ## P1 — Full playback validation pending (not a confirmed runtime bug)
 
@@ -47,10 +47,17 @@ README uses the CineTor glass banner and actual adaptive launcher foreground. Ol
 
 - Reviewed exact [Extractor v0.27.1 README](https://github.com/TeamNewPipe/NewPipeExtractor/blob/v0.27.1/README.md), [dependency manifest](https://github.com/TeamNewPipe/NewPipeExtractor/blob/v0.27.1/gradle/libs.versions.toml), [extractor build](https://github.com/TeamNewPipe/NewPipeExtractor/blob/v0.27.1/extractor/build.gradle.kts), [NewPipe Android dependency manifest](https://github.com/TeamNewPipe/NewPipe/blob/dev/gradle/libs.versions.toml) and [Android R8 rules](https://github.com/TeamNewPipe/NewPipe/blob/dev/app/proguard-rules.pro).
 - Upstream Android dev uses the same v0.27.1 extractor and desugar_jdk_libs_nio 2.1.5. Extractor Java 17 is consistent with CineTor's Java/Kotlin 17. CineTor minSdk 26 meets the baseline and includes NIO desugaring. Extractor uses Rhino core/engine 1.8.1, protobuf-javalite 4.36.2, jsoup 1.24.1 and pinned nanojson; upstream OkHttp 5.5.1 is a test dependency in the extractor, not a reason by itself to replace CineTor's 4.12.0 HTTP stack.
-- Compare resolved runtime dependencies and upstream R8 retention rules (including protobuf generated fields, Rhino engine and optional desktop references) if CI or device tests indicate an issue. Current R8 fix is being verified in CI #47; do not initiate another speculative code change while that run is in progress.
+- Compare resolved runtime dependencies and upstream R8 retention rules (including protobuf generated fields, Rhino engine and optional desktop references) if CI or device tests indicate an issue. CI #47 passed R8 and signing. Runtime retention and playback still need tests; avoid speculative changes.
 - Reviewed local NewPipeMediaProvider, OnlinePlaybackActivity, Gradle settings and docs/ONLINE_MEDIA.md. The separate adapter design and HTTPS pipeline are present, but live extraction, release-minified runtime behavior, device compatibility and regression tests are not verified. Check the adapter's exact APIs and supported stream types against the pinned release before further changes.
 - GPL-3.0-or-later distribution review remains a release gate for Full: existing GPL text and online-media notices are present, but NOTICE.md and README must accurately describe the combined distribution and corresponding source obligations. Do not claim compliance or publish Full publicly until reviewed; preserve Classic's original licensing.
 - Mandatory pre-build review now in AGENTS.md. Local Android execution is not available in this connector session; static review is not a substitute for compilation, shrinking and device tests.
+
+## Updater compatibility and edition separation
+
+- v144 and v145 signing logs match the original certificate, package ID and increasing versionCode. Updater and signing workflow files unchanged; same certificate required for future updates.
+- [Signed v145 artifact](https://github.com/RosendoGaylord/torrent-player/actions/runs/49171378619/artifacts/16699634200) verified present; expires 2026-12-27 22:26:43 UTC.
+- Device upgrade and data preservation remain untested. The current updater offers any newer successful signed artifact from the intended branch, including Full v145 to Classic v144. A separate Classic-only update channel does not yet exist. Do not silently change updater UI or channel policy; obtain owner direction if needed.
+- No changes to application source, signing environment or update UI made during this audit.
 
 ## Reporting rule
 
