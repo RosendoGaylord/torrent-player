@@ -1,0 +1,38 @@
+# CineTor — Known issues and verification backlog
+
+Last checked: 2026-12-14. Recheck the live branch and CI before fixing any item.
+
+## P0 — v145 fails before compilation (open)
+
+- Source: [8939fd0](https://github.com/RosendoGaylord/torrent-player/commit/8939fd0ece0510a54cd56b1e32da119d9d9c6f50)
+- CI: [run #45](https://github.com/RosendoGaylord/torrent-player/actions/runs/49165422893), [failed job](https://github.com/RosendoGaylord/torrent-player/actions/runs/49165422893/job/151243705353).
+- File: `android/app/build.gradle.kts`, line 9 in the failed revision.
+- Exact error: `Use a pinned stable NewPipeExtractor tag`.
+- `android/gradle.properties` currently declares `cinetor.extractorVersion=v0.27.1`.
+- The observed Kotlin regex literal in the validation appears over-escaped. Inspect the actual file before editing. Test valid and invalid version strings; keep strict pinned stable-tag validation. Do not disable the guard or replace the pinned version without reason.
+- The build stopped during Gradle configuration. Kotlin compilation, APK generation, signing and runtime behavior remain unverified.
+- Exit criteria: successful configuration, compilation and signing, followed by device verification. More compile or dependency errors may become visible afterward.
+
+## P1 — Full playback validation pending (not a confirmed runtime bug)
+
+- Verify search and URL resolution, available quality/track selection, Media3 HTTPS/HLS/DASH playback where applicable, expired URL refresh, resume, cancellation, errors and DNS behavior.
+- Regression-test torrent Direct Play, downloads, seeking, buffer recovery and external players. Ensure online failure does not break the Rust engine, mpv path or existing stored data.
+- Do not start v146 until the v145 baseline is verified.
+
+## P1 — Release and upgrade verification
+
+- Classic v144 CI signed artifact was verified, with expiry 2026-12-27 16:31 UTC. The owner reported publishing v144 to GitHub Releases; the permanent asset still needs independent verification.
+- Same package ID across editions means normal Android upgrade and signature rules apply. Test same-signature updates and avoid data loss. Never assume a downgrade works.
+- Preserve Classic's existing tag and APK. Never overwrite them for Full.
+
+## Inherited test debt (historical, current status unverified)
+
+The previous AGENTS.md reports four failing tests: two in `RamCachePolicyTest`, one in `DownloadEntryTest`, and Rust `test_cache_shrink_preserves_dirty_download_bytes`. Re-run before classifying them as current failures; do not silently ignore new test failures or weaken assertions.
+
+## Documentation assets
+
+README uses the CineTor glass banner and actual adaptive launcher foreground. Older upstream PNG screenshots and legacy launcher PNGs still show Torrent Player branding. The owner supplied current screenshots in chat; upload/README integration was not completed and is not part of this handoff task. No UI redesign requested.
+
+## Reporting rule
+
+Record reproducible symptoms, version, commit/run, relevant logs, expected behavior, proposed fix, verification and status. Mark resolved only after evidence. Separate observed defects from hypotheses and planned tests.
