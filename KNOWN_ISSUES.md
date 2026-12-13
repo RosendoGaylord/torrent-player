@@ -27,7 +27,7 @@ Last checked: 2026-12-14. Recheck the live branch and CI before fixing any item.
 
 - Verify search and URL resolution, available quality/track selection, Media3 HTTPS/HLS/DASH playback where applicable, expired URL refresh, resume, cancellation, errors and DNS behavior.
 - Regression-test torrent Direct Play, downloads, seeking, buffer recovery and external players. Ensure online failure does not break the Rust engine, mpv path or existing stored data.
-- Do not start v146 until the v145 baseline is verified.
+- Owner reports v145 playback works; v146 is explicitly requested online UI follow-up. Further extractor-update work deferred until regression checks.
 
 ## P1 — Release and upgrade verification
 
@@ -56,9 +56,14 @@ README uses the CineTor glass banner and actual adaptive launcher foreground. Ol
 
 - v144 and v145 signing logs match the original certificate, package ID and increasing versionCode. Updater and signing workflow files unchanged; same certificate required for future updates.
 - [Signed v145 artifact](https://github.com/RosendoGaylord/torrent-player/actions/runs/49171378619/artifacts/16699634200) verified present; expires 2026-12-27 22:26:43 UTC.
-- Device upgrade and data preservation remain untested. The current updater offers any newer successful signed artifact from the intended branch, including Full v145 to Classic v144. A separate Classic-only update channel does not yet exist. Do not silently change updater UI or channel policy; obtain owner direction if needed.
+- Owner reports v145 playback works after update; full data preservation and updater regression remain untested. The current updater offers any newer successful signed artifact from the intended branch, including Full v145 to Classic v144. A separate Classic-only update channel does not yet exist. Do not silently change updater UI or channel policy; obtain owner direction if needed.
 - No changes to application source, signing environment or update UI made during this audit.
 
 ## Reporting rule
 
 Record reproducible symptoms, version, commit/run, relevant logs, expected behavior, proposed fix, verification and status. Mark resolved only after evidence. Separate observed defects from hypotheses and planned tests.
+
+## v146 UI follow-up verification
+
+- https://github.com/RosendoGaylord/torrent-player/commit/7b3da702a7b76b39d7d3026cb17be98db59fdb14 — owner-approved Online dock tab and matching Liquid Glass search. No new libraries or changes to playback/signing.
+- [CI #48](https://github.com/RosendoGaylord/torrent-player/actions/runs/49174162017) — in_progress. Android compilation and device visual checks pending. Validate four-tab width, selected indicator, back behavior, keyboard, theme settings and results scroll above dock. Query/service/quality are saveable; results reload after leaving the tab.
