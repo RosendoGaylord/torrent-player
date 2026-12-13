@@ -14,7 +14,7 @@ Reconcile those files with the actual default branch, versionCode, commit histor
 ## CineTor owner requirements
 
 - CineTor is an Android-first fork. Kotlin/Compose UI, native Rust torrent engine, mpv/FFmpeg torrent player, and separately isolated NewPipe/Media3 online-media development.
-- **UI is accepted and complete.** Preserve the Liquid Glass interface, purple/blue/white identity and adaptive dark/light design. No unrelated redesign.
+- **UI is accepted and complete.** Preserve the Liquid Glass interface, purple/blue/white identity and adaptive dark/light design. Before any visible UI/UX change, including a regression fix that changes appearance or interaction, explain the proposed change briefly and obtain the owner's explicit permission. Do not implement it before approval.
 - **Stability and backward compatibility first.** Preserve existing library data, settings, torrent playback, Direct Play, signing and updater behavior.
 - Skip further CPU/thermal optimization, advanced decoding changes and download manager upgrades unless the owner explicitly reopens them. Existing implementations must keep working.
 - Classic v144 is the torrent-only baseline. Preserve its tag and signed release asset; never retag or overwrite it for Full.
@@ -22,6 +22,13 @@ Reconcile those files with the actual default branch, versionCode, commit histor
 - Fix and verify v145 before proceeding to v146. Use pinned extractor dependencies and a reviewed, tested, signed APK update pipeline. No remote executable JAR/DEX loading.
 - Never silently change application ID, signing keys, dependency security checks or release compatibility. Never commit tokens, secrets, private logs or credentials.
 - Make the smallest justified changes. Do not add unrelated features. Publish releases only with owner approval and verified assets.
+
+## Owner communication and delegated autonomy
+
+- The owner does not want routine technical explanations of bugs, root causes, error logs or implementation fixes. By default, report only concise outcome/status, build/signing verification and any action genuinely needed from the owner. Ask whether the owner wants technical details; provide them only if the owner says yes or explicitly asks for them.
+- Keep complete technical diagnostics in KNOWN_ISSUES.md, DEVELOPMENT_STATUS.md and CHANGELOG.md as appropriate, even when not presenting them in chat.
+- The owner delegates routine non-UI engineering decisions, fixes, refactoring, tests and stability improvements within the agreed roadmap. Proceed independently without asking for approval on every technical change. Preserve existing owner restrictions (skipped milestones, release approval, signing/application identity, Classic baseline, security and backward compatibility).
+- If a proposed UI change needs approval, ask first; do not bundle it silently into an otherwise authorized technical fix. Communicate material unresolved blockers, risks and required user actions concisely without unnecessary technical details.
 
 ## Workflow and verification
 
