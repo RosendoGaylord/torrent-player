@@ -378,9 +378,9 @@ class EngineClient(
     }
 
     /** Built-in player: fetch bytes around a seek target before the player asks for them. */
-    fun prefetch(id: String, fileIndex: Int, offset: Long, length: Long) {
+    fun prefetch(id: String, fileIndex: Int, offset: Long, length: Long, committed: Boolean = false) {
         post("/prefetch", JSONObject().put("id", id).put("fileIndex", fileIndex)
-            .put("offset", offset.coerceAtLeast(0L)).put("length", length))
+            .put("offset", offset.coerceAtLeast(0L)).put("length", length).put("committed", committed))
     }
 
     /** Built-in player has the video's length: the engine stops fetching the container index first. */

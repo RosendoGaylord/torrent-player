@@ -110,6 +110,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.text.font.FontWeight
 import dev.jdtech.mpv.MPVLib
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.CancellationException
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -233,6 +235,8 @@ class PlayerActivity : ComponentActivity(), MPVLib.EventObserver {
     /** Release the player once. Detach the picture first so no render thread touches a freed context. */
     private fun teardown() {
         loadJob?.cancel()
+        seekHints.close()
+        prefetchJob?.cancel()
         lock.write {
             if (!alive) return
             alive = false
@@ -874,8 +878,16 @@ class PlayerActivity : ComponentActivity(), MPVLib.EventObserver {
         gate.playPressed()?.let { obey(it); return }
         mpvSend { MPVLib.command(arrayOf("cycle", "pause")) }
     }
-    fun seekBy(seconds: Int) { profiler.seek(); gate.seekRequested(); mpvSend { MPVLib.command(arrayOf("seek", seconds.toString(), "relative+keyframes")) } }
-    fun seekTo(seconds: Double) { profiler.seek(); gate.seekRequested(); mpvSend { MPVLib.command(arrayOf("seek", "%.3f".format(java.util.Locale.ROOT, seconds), "absolute+keyframes")) } }
+    fun seekBy(seconds: Int) {
+        prefetchFor(position.doubleValue + seconds, duration.doubleValue, committed = true)
+        profiler.seek(); gate.seekRequested()
+        mpvSend { MPVLib.command(arrayOf("seek", seconds.toString(), "relative+keyframes")) }
+    }
+    fun seekTo(seconds: Double, committed: Boolean = true) {
+        if (committed) prefetchFor(seconds, duration.doubleValue, committed = true)
+        profiler.seek(); gate.seekRequested()
+        mpvSend { MPVLib.command(arrayOf("seek", "%.3f".format(java.util.Locale.ROOT, seconds), "absolute+keyframes")) }
+    }
     fun cycle(what: String) { mpvSend { MPVLib.command(arrayOf("osd-msg", "cycle", what)) } }
     fun next() = switchTo(playlistPos.intValue + 1)
     fun previous() = switchTo(playlistPos.intValue - 1)
@@ -922,6 +934,7 @@ class PlayerActivity : ComponentActivity(), MPVLib.EventObserver {
         position.doubleValue = 0.0; cached.doubleValue = 0.0
         duration.doubleValue = 0.0 // the old episode's length must not show under the new title
         spans.value = emptyList(); fileDone.value = null; currentFile = null
+        seekHintEpoch++
         val target = fileOf(item)
         val start = target?.second?.takeIf { it.playbackPositionMs > 1000 }?.playbackPositionMs?.div(1000.0)
         target?.let { (entry, file) -> (application as WebtorApp).session.playerSwitched(entry.key, file.index) }
@@ -1123,21 +1136,52 @@ class PlayerActivity : ComponentActivity(), MPVLib.EventObserver {
     private val spans = mutableStateOf<List<Span>>(emptyList())
     @Volatile private var currentFile: Triple<String, Int, Long>? = null
     private var prefetchJob: kotlinx.coroutines.Job? = null
+    @Volatile private var seekHintEpoch = 0L
+    private data class PendingSeekHint(val id: String, val index: Int, val epoch: Long,
+        val range: SeekPrefetchRange, val committed: Boolean)
+    private val seekHints = Channel<PendingSeekHint>(Channel.CONFLATED)
 
     /**
-     * While the user is still dragging, ask the engine for the bytes around the
-     * spot they are aiming at, so the seek starts on data already arriving.
-     * Time maps to bytes by the file's average bitrate.
+     * One serialized JNI worker; a newer target replaces queued hints.
+     * Never wait for a speculative request before sending the real mpv seek.
      */
-    private fun prefetchFor(targetSeconds: Double, durationSeconds: Double) {
-        val (id, index, length) = currentFile ?: return
-        if (durationSeconds <= 0) return
-        if (readyAt((targetSeconds / durationSeconds).toFloat()) == true) return
-        prefetchJob?.cancel()
+    private fun prefetchFor(targetSeconds: Double, durationSeconds: Double, committed: Boolean = false) {
+        if (committed) seekHintEpoch++
+        if (!targetSeconds.isFinite() || !durationSeconds.isFinite() || durationSeconds <= 0) return
+        val item = items.getOrNull(playlistPos.intValue) ?: return
+        val (id, index) = torrentOf(item.uri) ?: return
+        val target = targetSeconds.coerceIn(0.0, durationSeconds)
+        if (readyAt((target / durationSeconds).toFloat()) == true) return
+        if (target >= position.doubleValue && target <= cached.doubleValue) return
+        val app = application as WebtorApp
+        val state = app.session.ui.value
+        val length = currentFile?.takeIf { it.first == id && it.second == index }?.third
+            ?: state.library.find { it.engineId == id }?.files?.find { it.index == index }?.length ?: return
+        val range = seekPrefetchRange(length, target, durationSeconds, state.ramCacheMiB, committed) ?: return
+        seekHints.trySend(PendingSeekHint(id, index, seekHintEpoch, range, committed))
+        if (prefetchJob?.isActive == true) return
         prefetchJob = lifecycleScope.launch(Dispatchers.IO) {
-            delay(150) // only the spot the finger rests on
-            val estimate = (length * (targetSeconds / durationSeconds)).toLong()
-            runCatching { (application as WebtorApp).engineClient.prefetch(id, index, estimate - (2L shl 20), 10L shl 20) }
+            var last: PendingSeekHint? = null
+            var lastAt = 0L
+            for (first in seekHints) {
+                var hint = first
+                if (!hint.committed) {
+                    // Coalesce drag events for 100ms; commits bypass the delay
+                    // unless a drag batch is already pending.
+                    delay(100)
+                }
+                while (true) { hint = seekHints.tryReceive().getOrNull() ?: break }
+                if (hint.epoch != seekHintEpoch) continue
+                val now = android.os.SystemClock.elapsedRealtime()
+                if (!hint.committed && last == hint && now - lastAt < 1_000L) continue
+                try {
+                    app.engineClient.prefetch(hint.id, hint.index, hint.range.offset, hint.range.length,
+                        committed = hint.committed)
+                    last = hint
+                    lastAt = now
+                } catch (e: CancellationException) { throw e }
+                catch (_: Exception) { /* Advisory only; mpv's actual range remains authoritative. */ }
+            }
         }
     }
     private val swarm = mutableStateOf<String?>(null)
@@ -1170,8 +1214,9 @@ class PlayerActivity : ComponentActivity(), MPVLib.EventObserver {
         val file = files.find { it.index == fileIndex } ?: return
         if (file.length <= 0) return
         fileDone.value = (file.progress * 100).toInt().coerceIn(0, 100)
-        if (file.progress >= 1.0) { spans.value = listOf(Span(0f, 1f, 1f)); return }
+        if (items.getOrNull(playlistPos.intValue)?.uri != item.uri) return
         currentFile = Triple(id, fileIndex, file.length)
+        if (file.progress >= 1.0) { spans.value = listOf(Span(0f, 1f, 1f)); return }
         val offset = files.takeWhile { it.index != fileIndex }.sumOf { it.length }
         val pieces = runCatching { client.pieces(id, 4096) }.getOrNull() ?: return
         val pl = pieces.pieceLength.takeIf { it > 0 } ?: return
@@ -1327,7 +1372,7 @@ class PlayerActivity : ComponentActivity(), MPVLib.EventObserver {
             )
             popup = scrub.label; popupSub = scrub.note; popupLevel = null
             when (scrub.action) {
-                PlayerGestures.ScrubAction.SEEK_NOW -> { lastScrubAt = now; seekTo(target) }
+                PlayerGestures.ScrubAction.SEEK_NOW -> { lastScrubAt = now; seekTo(target, committed = false) }
                 PlayerGestures.ScrubAction.PREFETCH -> prefetchFor(target, dur)
                 PlayerGestures.ScrubAction.WAIT -> {}
             }

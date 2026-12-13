@@ -1551,7 +1551,7 @@ impl EngineServer {
 
     /// Built-in player seek preview: while the user drags to a new spot, fetch the
     /// bytes around it at High so the seek lands on data that is already arriving.
-    /// Uses the resume-demand slot; it expires after 20 s or with the next prefetch.
+    /// Uses the resume-demand slot; short-lived, bounded hints never replace the actual reader's focus.
     fn handle_prefetch(&self, body: &str) -> (u16, Vec<u8>) {
         let bad = || (400, serde_json::to_vec(&json!({"error": "invalid json"})).unwrap());
         let Ok(v) = serde_json::from_str::<serde_json::Value>(body) else { return bad() };
@@ -1561,11 +1561,13 @@ impl EngineServer {
             v.get("offset").and_then(|x| x.as_i64()),
         ) else { return bad() };
         let length = v.get("length").and_then(|x| x.as_i64()).unwrap_or(4 << 20).clamp(256 << 10, 32 << 20);
+        let committed = v.get("committed").and_then(|x| x.as_bool()).unwrap_or(false);
         let Some(record) = self.record_by_id(id) else {
             return (404, serde_json::to_vec(&json!({"error": "torrent not found"})).unwrap());
         };
         let rec = record.read();
-        if rec.paused || !self.payload_transfers_allowed.load(Ordering::SeqCst) {
+        if rec.paused || !rec.configured || rec.checking || rec.torrent.closed() || rec.error.is_some()
+            || !self.payload_transfers_allowed.load(Ordering::SeqCst) {
             return (200, serde_json::to_vec(&json!({"ok": false})).unwrap());
         }
         let files = rec.torrent.files();
@@ -1578,9 +1580,15 @@ impl EngineServer {
             return (200, serde_json::to_vec(&json!({"ok": false})).unwrap());
         }
         let start = offset.clamp(0, file_length - 1);
-        let stop = (start + length).min(file_length);
+        // Speculative demand must not consume the active reader's cache.
+        let budget = if rec.direct_play {
+            self.storage.get_storage(&rec.info_hash).map(|st| st.max_cache_bytes() / 8).unwrap_or(4 << 20)
+        } else { 32 << 20 };
+        let length = length.min(budget.max(256 << 10));
+        let stop = start.saturating_add(length).min(file_length);
         let begin = (file_offset + start) / piece_length;
         let end = (file_offset + stop + piece_length - 1) / piece_length;
+        let end = end.min(begin + (budget / piece_length).max(1));
         drop(files);
         let coordinator = rec.playback_coordinator.clone();
         let rec_id = rec.id.clone();
@@ -1592,7 +1600,7 @@ impl EngineServer {
         let weak = self.self_ref.get().cloned().unwrap_or_default();
         let expire_id = rec_id.clone();
         self.client.inner.tokio_handle.spawn(async move {
-            tokio::time::sleep(Duration::from_secs(20)).await;
+            tokio::time::sleep(Duration::from_secs(if committed { 8 } else { 3 })).await;
             if let (Some(server), Some(demand)) = (weak.upgrade(), coordinator.expire_resume(generation)) {
                 crate::playback::PlaybackHost::publish_demand(&*server, &expire_id, &demand);
             }
