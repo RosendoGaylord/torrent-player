@@ -25,7 +25,7 @@ CineTor is an Android-first fork of Torrent Player with a native Rust torrent en
 | Additional CPU & thermal optimization | Skipped by owner | Retain existing performance/thermal implementation |
 | Advanced video decoding | Skipped by owner | Retain existing decoder |
 | Intelligent download manager upgrade | Skipped by owner | Keep existing manager unchanged |
-| 145: NewPipe integration | R8 fix pushed after CI #46 failed; new CI verification pending | Pinned extractor, isolated online adapter and HTTPS playback |
+| 145: NewPipe integration | CI #47 successful; signed APK; device tests pending | Pinned extractor, isolated online adapter and HTTPS playback |
 | 146: Verified extractor updates | Planned, not implemented | Safe APK-based update pipeline; no remote executable JAR/DEX loading |
 | F-Droid publishing | Planned; no version assigned | Audit metadata, license/dependencies, reproducibility and disclosures before submitting |
 
@@ -33,7 +33,7 @@ The earlier roadmap was described as 13 milestones. Its full original wording/or
 
 ## Execution order
 
-1. Verify CI for the targeted R8 compatibility fix (27a0585); the earlier Gradle validation blocker is cleared. Do not bump the build prematurely or change the torrent engine.
+1. CI #47 completed successfully, including original-certificate signing. Preserve this build; proceed with in-place update and playback tests.
 2. Verify signed CI APK, then device-test the existing torrent paths and the separate online search/playback paths.
 3. Only after v145 is stable, implement v146's verified extractor update pipeline. Design pinned dependency updates, review, tests, signing and rollback; do not dynamically load code from the network.
 4. Prepare Full release when the owner approves and verification is complete.
