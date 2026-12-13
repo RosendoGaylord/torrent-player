@@ -40,7 +40,7 @@
   },
 
   "ramCache": {
-    "_source": "android/app/src/main/java/webtor/app/RamCachePolicy.kt (autoRamCacheMiB), Formatters.kt (RAM_CACHE_STEPS_MIB), LibrarySession.kt applyAutoRamCache (active transfer count).",
+    "_source": "android/app/src/main/java/webtor/app/RamCachePolicy.kt (legacy autoRamCacheMiB and v142 predictiveRamBudget), Formatters.kt (RAM_CACHE_STEPS_MIB), LibrarySession.kt applyAutoRamCache. Android v142 uses the predictive controller; the auto object below is the legacy rule retained for compatibility.",
     "stepsMiB": [16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512, 768, 1024],
     "auto": {
       "_rule": "reserve = max(lowMemoryThreshold, total / reserveTotalDivisor); available = max(0, availableBytes - reserve); budget = min(total / budgetTotalDivisor, available / budgetAvailableDivisor); perTransfer = budget / max(1, activeTransfers) in MiB; result = the first of autoStepsMiB that is <= perTransfer, else minMiB. Low-RAM devices and an unknown total get minMiB. activeTransfers counts torrents not paused, not being deleted, and either unfinished or seeding (at least 1).",

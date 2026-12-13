@@ -149,7 +149,7 @@ android {
         applicationId = providers.gradleProperty("webtor.applicationId").getOrElse("webtor.app")
         minSdk = 26
         targetSdk = 36
-        versionCode = 141
+        versionCode = 142
         versionName = "2.7.2-search"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {

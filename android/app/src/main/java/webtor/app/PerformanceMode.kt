@@ -96,7 +96,7 @@ internal fun PerformanceSettings(state: UiState, select: (PerformanceMode) -> Un
                 Text(if (state.performanceApplied) "Engine: ${state.performanceDialRate} new dials/s · exploration ${if (state.performanceExploration) "on" else "off"}"
                     else state.performanceError ?: "Engine tuning not confirmed yet", style = MaterialTheme.typography.bodySmall)
                 if (state.ghostProMode) Text("Ghost Pro preserved. Legacy peer-slot exploration is incompatible with it.", style = MaterialTheme.typography.bodySmall)
-                Text("Torrent RAM limit and manual speed limits are unchanged. These are tuning profiles, not CPU quotas or guaranteed performance.",
+                Text("Auto RAM uses this profile and available memory. Manual cache and speed limits are unchanged. These are tuning profiles, not CPU quotas or guaranteed performance.",
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

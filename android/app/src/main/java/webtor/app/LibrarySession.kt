@@ -47,6 +47,10 @@ class LibrarySession(
     private val io = Dispatchers.IO
     private val mutex = Mutex()
     private val persistenceMutex = Mutex()
+    private val ramController = PredictiveRamController()
+    private var autoRamApplied: Int? = null
+    private var ramRefreshJob: Job? = null
+    private var lastRamRefreshAt = -AUTO_RAM_SAMPLE_MS
     private val started = AtomicBoolean(false)
     private val initialized = CompletableDeferred<Unit>()
     private val isShuttingDown = AtomicBoolean(false)
@@ -729,6 +733,8 @@ class LibrarySession(
                 val applied = if (_ui.value.engineReady) {
                     withContext(io) { client.setRamCacheMiB(size) }
                 } else size
+                ramController.reset()
+                autoRamApplied = null
                 settings.edit().putInt("ramCacheMiB", applied).putBoolean("ramCacheAuto", false).apply()
                 _ui.update { it.copy(ramCacheMiB = applied, ramCacheAuto = false) }
             } catch (cancelled: CancellationException) {
@@ -742,6 +748,8 @@ class LibrarySession(
     fun setAutoRamCache() {
         scope.launchCommand {
             try {
+                ramController.reset()
+                autoRamApplied = null
                 val applied = applyAutoRamCache()
                 settings.edit().putBoolean("ramCacheAuto", true).apply()
                 _ui.update { it.copy(ramCacheMiB = applied, ramCacheAuto = true) }
@@ -761,23 +769,56 @@ class LibrarySession(
 
     private suspend fun applyAutoRamCache(): Int {
         val state = _ui.value
-        val active = state.library.count {
-            !it.paused && !it.isDeleting && (!it.complete || it.liveStatus()?.seeding == true)
-        }.coerceAtLeast(1)
-        val size = withContext(io) {
+        val playbackKeys = (app as? WebtorApp)?.playbackLeases?.activeKeys().orEmpty()
+        // Paused/resting entries may retain native storage. Count every attached
+        // engine ID, including an in-flight prepare, not just moving downloads.
+        val resident = (state.library.mapNotNull { it.engineId } + listOfNotNull(state.prepare?.engineId))
+            .distinct().size.coerceAtLeast(1)
+        val possiblePlayer = if (state.library.any { it.directPlay && !it.paused && it.engineId != null }) 1 else 0
+        val players = maxOf(playbackKeys.size, possiblePlayer)
+        val estimatedRate = state.library.asSequence().filter { it.key in playbackKeys }
+            .flatMap { entry ->
+                val focused = entry.focusedFile
+                entry.files.asSequence().filter { it.index in entry.selected && (focused == null || it.index == focused) }
+            }.map { estimatedMediaRate(it.length, it.playbackDurationMs) }.maxOrNull() ?: 0L
+        val sample = withContext(io) {
             val manager = app.getSystemService(android.app.ActivityManager::class.java)
             val memory = android.app.ActivityManager.MemoryInfo()
             manager.getMemoryInfo(memory)
-            autoRamCacheMiB(memory.totalMem, memory.availMem, memory.threshold, manager.isLowRamDevice || memory.lowMemory, active)
+            RamBudgetSample(memory.totalMem, memory.availMem, memory.threshold,
+                manager.isLowRamDevice || memory.lowMemory, resident, players, state.performanceMode, estimatedRate)
         }
+        val now = android.os.SystemClock.elapsedRealtime()
+        val size = ramController.choose(sample, autoRamApplied ?: state.ramCacheMiB, now,
+            initial = autoRamApplied == null)
         if (!state.engineReady) return size
-        return try {
+        if (autoRamApplied == size) return size
+        val applied = try {
             withContext(io) { client.setRamCacheMiB(size) }
         } catch (failure: EngineException) {
-            // An active Direct Play torrent may need larger buffers to verify
-            // its pieces. Retain the working limit until that session closes.
-            if (size < state.ramCacheMiB && failure.message?.contains("active Direct Play torrent") == true) state.ramCacheMiB
+            // Preserve the working limit if the engine refuses a reduction.
+            if (size < state.ramCacheMiB && failure.message?.contains("active Direct Play torrent") == true) return state.ramCacheMiB
             else throw failure
+        }
+        autoRamApplied = applied
+        return applied
+    }
+
+    /** Reuse the existing event loop; no new timer or per-frame polling.
+     * Serialize with user commands and keep at most one pending refresh. */
+    private fun scheduleAutoRamRefresh() {
+        val state = _ui.value
+        if (!state.ramCacheAuto || !state.engineReady || state.restoring || isShuttingDown.get()) return
+        if (state.library.none { it.engineId != null } && state.prepare == null) return
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastRamRefreshAt < AUTO_RAM_SAMPLE_MS || ramRefreshJob?.isActive == true) return
+        lastRamRefreshAt = now
+        ramRefreshJob = scope.launchCommand {
+            if (!isShuttingDown.get() && !_ui.value.restoring) {
+                try { refreshAutoRamCache() }
+                catch (e: CancellationException) { throw e }
+                catch (e: Exception) { Log.w(EngineHost.TAG, "Automatic RAM adjustment failed", e) }
+            }
         }
     }
     private var lastSeedSignature: String? = null
@@ -2915,6 +2956,7 @@ class LibrarySession(
                 lastPersistAt = now
             }
             if (state.screen == Screen.Settings) refreshStorageStats()
+            scheduleAutoRamRefresh()
             if (!serviceSuppressed && !isShuttingDown.get()) {
                 syncService()
             }

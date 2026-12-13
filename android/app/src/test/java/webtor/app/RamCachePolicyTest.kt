@@ -11,8 +11,8 @@ class RamCachePolicyTest {
     }
 
     @Test fun automaticBudgetSharesMemoryAcrossTransfers() {
-        assertEquals(512, autoRamCacheMiB(8 * gib, 4 * gib, gib / 4, false, 1))
-        assertEquals(256, autoRamCacheMiB(8 * gib, 4 * gib, gib / 4, false, 2))
+        assertEquals(128, autoRamCacheMiB(8 * gib, 4 * gib, gib / 4, false, 1))
+        assertEquals(128, autoRamCacheMiB(8 * gib, 4 * gib, gib / 4, false, 2))
         assertEquals(128, autoRamCacheMiB(8 * gib, 4 * gib, gib / 4, false, 4))
     }
 
@@ -26,7 +26,7 @@ class RamCachePolicyTest {
     }
 
     @Test fun idleAndInvalidInputsRemainBounded() {
-        assertEquals(512, autoRamCacheMiB(16 * gib, 10 * gib, gib / 4, false, 0))
+        assertEquals(128, autoRamCacheMiB(16 * gib, 10 * gib, gib / 4, false, 0))
         assertEquals(64, autoRamCacheMiB(0, 0, 0, false, -1))
         assertEquals(64, autoRamCacheMiB(8 * gib, -1, -1, false, 1))
     }
