@@ -14,12 +14,14 @@ Last checked: 2026-12-14. Recheck the live branch and CI before fixing any item.
 - The build stopped during Gradle configuration. Kotlin compilation, APK generation, signing and runtime behavior remain unverified.
 - Exit criteria: successful configuration, compilation and signing, followed by device verification. More compile or dependency errors may become visible afterward.
 
-## P0 — v145 release minification failure (open)
+## P0 — v145 release minification failure (targeted fix committed; CI pending)
 
 - [CI #46](https://github.com/RosendoGaylord/torrent-player/actions/runs/49170068960) completed with failure at `:app:minifyReleaseWithR8`; signing skipped.
 - [Job log](https://github.com/RosendoGaylord/torrent-player/actions/runs/49170068960/job/151258557911) reports R8 compilation failed to complete, but the visible summary does not identify the specific missing class or other root cause.
 - [Full build-log artifact](https://github.com/RosendoGaylord/torrent-player/actions/runs/49170068960/artifacts/16700246321): inspect before choosing a fix. Avoid blanket warning suppression or disabling shrinking without evidence.
-- No new source change has been made for this failure yet.
+- Full artifact inspected: R8 reports missing optional desktop JavaBeans classes, javax.script and jdk.dynalink references from Rhino. Service-provider metadata also emitted a warning.
+- [27a0585](https://github.com/RosendoGaylord/torrent-player/commit/27a058570434839472c9cdbdcc2e379c77286331) adds targeted ProGuard rules informed by [upstream NewPipe Android rules](https://github.com/TeamNewPipe/NewPipe/blob/dev/app/proguard-rules.pro). R8 and resource shrinking remain enabled. No broad suppression of unrelated dependencies. Existing UI, engine, signing and extractor pin unchanged.
+- [CI #47](https://github.com/RosendoGaylord/torrent-player/actions/runs/49171378619) — in_progress. CI and actual online playback still need verification.
 
 ## P1 — Full playback validation pending (not a confirmed runtime bug)
 
