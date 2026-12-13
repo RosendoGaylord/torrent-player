@@ -6,7 +6,7 @@ plugins {
 
 val repoRoot = rootProject.projectDir.parentFile
 val extractorVersion = providers.gradleProperty("cinetor.extractorVersion").get()
-require(extractorVersion.matches(Regex("v[0-9]+\\\\.[0-9]+\\\\.[0-9]+"))) { "Use a pinned stable NewPipeExtractor tag" }
+require(extractorVersion.matches(Regex("v[0-9]+[.][0-9]+[.][0-9]+"))) { "Use a pinned stable NewPipeExtractor tag" }
 
 // Rust engine inputs: sources + manifests + build script (not target/ or tests/).
 val rustEngineSources = fileTree(repoRoot.resolve("engine-rs")) {
