@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="320" viewBox="0 0 960 320" role="img" aria-labelledby="title desc">
+  <title id="title">CineTor — Stream smarter. Watch sooner.</title>
+  <desc id="desc">The CineTor adaptive launcher icon alongside the CineTor wordmark on a blue and violet glass-inspired background.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#10192d"/><stop offset=".52" stop-color="#15152c"/><stop offset="1" stop-color="#29154a"/></linearGradient>
+    <radialGradient id="blue"><stop stop-color="#379cff" stop-opacity=".31"/><stop offset="1" stop-color="#379cff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="purple"><stop stop-color="#a855f7" stop-opacity=".37"/><stop offset="1" stop-color="#a855f7" stop-opacity="0"/></radialGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffffff" stop-opacity=".12"/><stop offset="1" stop-color="#ffffff" stop-opacity=".025"/></linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b5dbff" stop-opacity=".55"/><stop offset=".5" stop-color="#ffffff" stop-opacity=".08"/><stop offset="1" stop-color="#c4a1ff" stop-opacity=".38"/></linearGradient>
+    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#a5dfff"/><stop offset="1" stop-color="#bd9aff"/></linearGradient>
+    <linearGradient id="launcher" gradientUnits="userSpaceOnUse" x1="25" y1="23" x2="84" y2="86"><stop stop-color="#75CEFF"/><stop offset=".5" stop-color="#7869F6"/><stop offset="1" stop-color="#7235D9"/></linearGradient>
+    <clipPath id="clip"><rect x="1" y="1" width="958" height="318" rx="30"/></clipPath>
+  </defs>
+  <g clip-path="url(#clip)">
+    <rect width="960" height="320" fill="url(#bg)"/>
+    <ellipse cx="122" cy="45" rx="470" ry="340" fill="url(#blue)"/>
+    <ellipse cx="870" cy="280" rx="500" ry="320" fill="url(#purple)"/>
+    <path d="M650 -50 C790 80 990 14 1040 186 M600 -50 C750 125 1000 58 1040 220 M566 -50 C700 168 1010 110 1040 255" fill="none" stroke="#a78bfa" stroke-opacity=".11" stroke-width="2"/>
+    <rect x="27" y="27" width="906" height="266" rx="24" fill="url(#glass)" stroke="url(#edge)" stroke-width="1.5"/>
+    <path d="M52 29 H425" stroke="#d3e9ff" stroke-opacity=".33" stroke-width="1.5" stroke-linecap="round"/>
+    <!-- Actual Android adaptive launcher foreground: drawable/ic_cinetor_glass.xml. -->
+    <g transform="translate(63 62) scale(1.8)">
+      <rect x="0" y="0" width="108" height="108" rx="26" fill="#161513" stroke="#c4b5fd" stroke-opacity=".35" stroke-width=".8"/>
+      <path d="M54,22 C71.7,22 86,36.3 86,54 C86,71.7 71.7,86 54,86 C36.3,86 22,71.7 22,54 C22,36.3 36.3,22 54,22 Z" fill="url(#launcher)"/>
+      <path d="M54,24 C70.6,24 84,37.4 84,54 C84,70.6 70.6,84 54,84 C37.4,84 24,70.6 24,54 C24,37.4 37.4,24 54,24 Z" fill="none" stroke="white" stroke-opacity=".8" stroke-width="1.8"/>
+      <path d="M29,44 C35,30 48,25 60,27 C48,30 39,36 35,46 Z" fill="white" fill-opacity=".4667"/>
+      <path d="M46,39 Q46,35 50,37 L72,51 Q76,54 72,57 L50,71 Q46,73 46,69 Z" fill="white"/>
+      <path d="M39,49 L39,65 Q39,71 45,75" fill="none" stroke="white" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/>
+    </g>
+    <g font-family="Arial, Helvetica, sans-serif">
+      <text x="304" y="90" fill="#c4b5fd" font-size="19" font-weight="700" letter-spacing="4">OPEN SOURCE  /  ANDROID</text>
+      <text x="300" y="168" fill="#fff" font-size="83" font-weight="700" letter-spacing="-4">Cine<tspan fill="url(#brand)">Tor</tspan></text>
+      <text x="306" y="211" fill="#f0edff" font-size="30" font-weight="500">Stream smarter. Watch sooner.</text>
+      <text x="307" y="252" fill="#c7c7e7" font-size="19">Liquid Glass UI  ·  Native Rust  ·  Direct Play</text>
+    </g>
+  </g>
+  <rect x="1" y="1" width="958" height="318" rx="30" fill="none" stroke="url(#edge)" stroke-width="2"/>
+</svg>
