@@ -43,6 +43,15 @@ The previous AGENTS.md reports four failing tests: two in `RamCachePolicyTest`, 
 
 README uses the CineTor glass banner and actual adaptive launcher foreground. Older upstream PNG screenshots and legacy launcher PNGs still show Torrent Player branding. The owner supplied current screenshots in chat; upload/README integration was not completed and is not part of this handoff task. No UI redesign requested.
 
+## Pre-build compatibility review (2026-12-14)
+
+- Reviewed exact [Extractor v0.27.1 README](https://github.com/TeamNewPipe/NewPipeExtractor/blob/v0.27.1/README.md), [dependency manifest](https://github.com/TeamNewPipe/NewPipeExtractor/blob/v0.27.1/gradle/libs.versions.toml), [extractor build](https://github.com/TeamNewPipe/NewPipeExtractor/blob/v0.27.1/extractor/build.gradle.kts), [NewPipe Android dependency manifest](https://github.com/TeamNewPipe/NewPipe/blob/dev/gradle/libs.versions.toml) and [Android R8 rules](https://github.com/TeamNewPipe/NewPipe/blob/dev/app/proguard-rules.pro).
+- Upstream Android dev uses the same v0.27.1 extractor and desugar_jdk_libs_nio 2.1.5. Extractor Java 17 is consistent with CineTor's Java/Kotlin 17. CineTor minSdk 26 meets the baseline and includes NIO desugaring. Extractor uses Rhino core/engine 1.8.1, protobuf-javalite 4.36.2, jsoup 1.24.1 and pinned nanojson; upstream OkHttp 5.5.1 is a test dependency in the extractor, not a reason by itself to replace CineTor's 4.12.0 HTTP stack.
+- Compare resolved runtime dependencies and upstream R8 retention rules (including protobuf generated fields, Rhino engine and optional desktop references) if CI or device tests indicate an issue. Current R8 fix is being verified in CI #47; do not initiate another speculative code change while that run is in progress.
+- Reviewed local NewPipeMediaProvider, OnlinePlaybackActivity, Gradle settings and docs/ONLINE_MEDIA.md. The separate adapter design and HTTPS pipeline are present, but live extraction, release-minified runtime behavior, device compatibility and regression tests are not verified. Check the adapter's exact APIs and supported stream types against the pinned release before further changes.
+- GPL-3.0-or-later distribution review remains a release gate for Full: existing GPL text and online-media notices are present, but NOTICE.md and README must accurately describe the combined distribution and corresponding source obligations. Do not claim compliance or publish Full publicly until reviewed; preserve Classic's original licensing.
+- Mandatory pre-build review now in AGENTS.md. Local Android execution is not available in this connector session; static review is not a substitute for compilation, shrinking and device tests.
+
 ## Reporting rule
 
 Record reproducible symptoms, version, commit/run, relevant logs, expected behavior, proposed fix, verification and status. Mark resolved only after evidence. Separate observed defects from hypotheses and planned tests.
