@@ -2860,6 +2860,16 @@ impl crate::playback::PlaybackHost for EngineServer {
             .is_some_and(|r| r.read().torrent.piece_complete(piece))
     }
 
+    fn playback_delivery_rate(&self, id: &str) -> Option<f64> {
+        let record = self.record_by_id(id)?;
+        let rec = record.read();
+        rec.rates.fresh_download_rate(Instant::now())
+    }
+
+    fn playback_length_known(&self, id: &str, file_index: usize) -> bool {
+        self.record_by_id(id).is_some_and(|record| record.read().length_known.contains(&file_index))
+    }
+
     fn playback_cache_budget(&self, id: &str) -> Option<i64> {
         let rec = self.record_by_id(id)?;
         let rec = rec.read();

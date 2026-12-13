@@ -100,6 +100,8 @@ pub trait PlaybackHost: Send + Sync {
         None
     }
     fn refresh_playback_completion(&self, _id: &str, _pieces: &[u32]) {}
+    fn playback_delivery_rate(&self, _id: &str) -> Option<f64> { None }
+    fn playback_length_known(&self, _id: &str, _file_index: usize) -> bool { false }
     /// Verified torrent bytes, `None` while they are not downloaded.
     fn read_verified(&self, _id: &str, _abs: i64, _length: i64) -> Option<Vec<u8>> {
         None
@@ -840,7 +842,8 @@ pub struct PlaybackSession {
     tail_read: bool,
     demand_since: Instant,
     demand_bytes: usize,
-    demand_rate: f64,
+    demand_wait: Duration,
+    last_body_read: Option<Instant>,
     seek_pieces: Option<SeekPieces>,
     opened_at: Instant,
     first_byte_logged: bool,
@@ -964,7 +967,9 @@ impl PlaybackSession {
             window: PlaybackWindow::default(),
             adaptive: if adaptive_on || burst_on {
                 let mut a = AdaptiveBuffer::new(burst_on);
-                let _ = a.observe(0.0, forward.max(ADAPTIVE_BUFFER_MIN_BYTES));
+                // Small steady-state bootstrap, still bounded by the real
+                // cache and not used during header/index probing.
+                let _ = a.observe((1 << 20) as f64, forward.max(ADAPTIVE_BUFFER_MIN_BYTES));
                 Some(a)
             } else {
                 None
@@ -985,7 +990,8 @@ impl PlaybackSession {
             tail_read: false,
             demand_since: Instant::now(),
             demand_bytes: 0,
-            demand_rate: 0.0,
+            demand_wait: Duration::ZERO,
+            last_body_read: None,
             seek_pieces: None,
             opened_at: Instant::now(),
             first_byte_logged: false,
@@ -1088,7 +1094,8 @@ impl PlaybackSession {
             tail_read: false,
             demand_since: Instant::now(),
             demand_bytes: 0,
-            demand_rate: 0.0,
+            demand_wait: Duration::ZERO,
+            last_body_read: None,
             seek_pieces: None,
             opened_at: Instant::now(),
             first_byte_logged: false,
@@ -1152,12 +1159,24 @@ impl PlaybackSession {
         }
         self.update_window(offset);
         let focused = self.focus_pending;
+        let steady = self.adaptive.is_some() && !self.open_phase && !self.scrubbing && !focused
+            && offset >= self.startup_head_bytes && offset < self.length - self.startup_tail_bytes;
+        let read_started = Instant::now();
+        if !steady || self.last_body_read.is_none_or(|at| read_started.saturating_duration_since(at) > Duration::from_secs(3)) {
+            self.demand_since = read_started;
+            self.demand_bytes = 0;
+            self.demand_wait = Duration::ZERO;
+        }
+        let mut waited = Duration::ZERO;
         let mut n = 0;
         while n < want {
             if n > 0 && self.direct_play {
                 self.update_window(offset + n as i64);
             }
+            let before = Instant::now();
             let got = self.backend.read_at(&mut buf[n..want], offset + n as i64)?;
+            let delay = before.elapsed();
+            if delay >= Duration::from_millis(40) { waited += delay; }
             if got == 0 {
                 break;
             }
@@ -1180,12 +1199,26 @@ impl PlaybackSession {
                     self.seek_sprint = None;
                 }
             }
-            self.demand_bytes += n;
-            let elapsed = self.demand_since.elapsed().as_secs_f64();
-            if elapsed >= 0.5 {
-                self.demand_rate = self.demand_bytes as f64 / elapsed;
-                self.demand_bytes = 0;
-                self.demand_since = Instant::now();
+            if steady {
+                self.last_body_read = Some(Instant::now());
+                self.demand_bytes = self.demand_bytes.saturating_add(n);
+                self.demand_wait += waited;
+                let elapsed = self.demand_since.elapsed().as_secs_f64();
+                if elapsed >= 1.0 {
+                    let media = self.seek_pieces.as_ref().and_then(|p| p.get()).and_then(|plan| plan.bytes_per_sec);
+                    let delivery = self.host.as_ref().and_then(|h| h.playback_delivery_rate(&self.torrent_id));
+                    let budget = self.host.as_ref().and_then(|h| h.playback_cache_budget(&self.torrent_id));
+                    let limit = self.forward_limit(media, budget);
+                    if let Some(adaptive) = &mut self.adaptive {
+                        adaptive.observe_playback(self.demand_bytes as f64 / elapsed, media,
+                            delivery, self.demand_wait.as_secs_f64() / elapsed, limit);
+                    }
+                    self.demand_since = Instant::now();
+                    self.demand_bytes = 0;
+                    self.demand_wait = Duration::ZERO;
+                }
+            } else {
+                self.last_body_read = None;
             }
             self.finish_focus();
             // Go finishFocusLocked: a seek's first bytes re-centre the window
@@ -1216,6 +1249,18 @@ impl PlaybackSession {
         }
     }
 
+    /// The existing fixed window remains the baseline. With adaptive
+    /// Direct Play and a larger actual cache, permit extra read-ahead,
+    /// but never reserve more than half of that cache for the added window.
+    fn forward_limit(&self, media_rate: Option<f64>, cache_budget: Option<i64>) -> i64 {
+        let baseline = if !self.boost && !self.direct_play {
+            media_rate.map_or(self.forward_bytes, |r| ((r * WINDOW_SECONDS) as i64).clamp(self.forward_bytes, 128 << 20))
+        } else { self.forward_bytes };
+        if self.direct_play && self.adaptive.is_some() {
+            baseline.max(cache_budget.map_or(0, |b| (b / 2).clamp(0, 128 << 20)))
+        } else { baseline }
+    }
+
     pub fn update_window(&mut self, mut offset: i64) {
         if self.length <= 0 || self.piece_length <= 0 {
             return;
@@ -1241,7 +1286,13 @@ impl PlaybackSession {
         let in_body = !in_head && !in_tail;
 
         if self.open_phase {
-            if in_body
+            // Built-in player has already parsed duration/index. Only switch
+            // after a sequential head read, never on a random tail probe.
+            let length_known = in_head && self.have_offset && offset > 0
+                && offset > self.last_offset && offset - self.last_offset < PLAYBACK_SCRUB_JUMP_BYTES
+                && !self.focus_pending && (offset == self.cursor || offset == self.cursor.saturating_sub(1))
+                && self.host.as_ref().is_some_and(|h| h.playback_length_known(&self.torrent_id, self.file_index));
+            if in_body || length_known
                 || (self.adaptive.is_some()
                     && self.have_offset
                     && offset >= 256 << 10
@@ -1316,24 +1367,24 @@ impl PlaybackSession {
         }
 
         let bytes_per_sec = self.seek_pieces.as_ref().and_then(|p| p.get()).and_then(|plan| plan.bytes_per_sec);
-        let settled = match bytes_per_sec {
-            // Seconds only ever widen the window: narrowing it for low-bitrate
-            // video left less ready when a seek landed.
-            Some(rate) if !self.boost && !self.direct_play => {
-                ((rate * WINDOW_SECONDS) as i64).clamp(self.forward_bytes, 128 << 20)
-            }
-            _ => self.forward_bytes,
-        };
-        let mut forward = if let Some(ref mut adaptive) = self.adaptive {
-            adaptive
-                .observe(self.demand_rate, settled)
-                .max(PLAYBACK_URGENT_BYTES)
+        let budget = self.host.as_ref().and_then(|h| h.playback_cache_budget(&self.torrent_id));
+        let settled = self.forward_limit(bytes_per_sec, budget);
+        // Multiple window publications in one read must not feed the same
+        // sample into the EWMA repeatedly. Sampling happens in read_inner.
+        let mut forward = if let Some(ref adaptive) = self.adaptive {
+            adaptive.window().min(settled).max(PLAYBACK_URGENT_BYTES)
         } else {
             settled
         };
         let ghost = self.host.as_ref().is_some_and(|h| h.ghost_pro());
         let mut urgent_bytes = bytes_per_sec
             .map_or(PLAYBACK_URGENT_BYTES, |rate| ((rate * URGENT_SECONDS) as i64).clamp(PLAYBACK_URGENT_BYTES, 16 << 20));
+        // Widen the contiguous recovery span when sustained slow reads are
+        // observed. The existing Now tip, cache allowance and peer scheduler
+        // still bound it; no additional connections or forced playback pause.
+        if !self.open_phase && !self.scrubbing && self.adaptive.as_ref().is_some_and(|a| a.delivery_pressure() > 0.20) {
+            urgent_bytes = urgent_bytes.max((forward / 3).min(8 << 20));
+        }
         let mut lookahead_bytes = 0;
         if ghost {
             forward = forward.max(64 << 20).max(6 * self.piece_length);
@@ -1346,10 +1397,6 @@ impl PlaybackSession {
             }
         }
         forward = forward.max(urgent_bytes);
-        let budget = self
-            .host
-            .as_ref()
-            .and_then(|h| h.playback_cache_budget(&self.torrent_id));
         self.start_seek_index(budget);
         let plan = self.seek_pieces.clone();
         let keyframes: &[u32] = plan.as_ref().and_then(|p| p.get()).map_or(&[], |plan| &plan.pieces);

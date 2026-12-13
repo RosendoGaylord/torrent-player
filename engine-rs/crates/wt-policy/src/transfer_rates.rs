@@ -20,6 +20,12 @@ impl TransferRates {
         self.down
     }
 
+    /// Cached status rate only while the sample is fresh; no extra status poll.
+    pub fn fresh_download_rate(&self, now: Instant) -> Option<f64> {
+        self.last_sample.filter(|t| now.saturating_duration_since(*t).as_secs() < 3)
+            .map(|_| self.down.max(0) as f64)
+    }
+
     pub fn up(&self) -> i64 {
         self.up
     }
