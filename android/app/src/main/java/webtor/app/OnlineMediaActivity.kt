@@ -19,7 +19,29 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-/** Online search is separate from torrent search, history and library. */
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
+
+/** Legacy internal activity entry remains valid; the primary entry is the home dock. */
 class OnlineMediaActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -32,96 +54,215 @@ class OnlineMediaActivity : ComponentActivity() {
                 glassBlur = state.glassBlur, glassReflection = state.glassReflection,
                 glassTransparency = state.glassTransparency) {
                 ThemedScreenContainer {
-                    val scope = rememberCoroutineScope()
-                    var query by rememberSaveable { mutableStateOf("") }
-                    var service by rememberSaveable { mutableStateOf(OnlineService.YouTube.name) }
-                    var maxHeight by rememberSaveable { mutableIntStateOf(1080) }
-                    var results by remember { mutableStateOf<List<OnlineResult>>(emptyList()) }
-                    var error by remember { mutableStateOf<String?>(null) }
-                    var busy by remember { mutableStateOf(false) }
-                    var job by remember { mutableStateOf<Job?>(null) }
-                    var generation by remember { mutableIntStateOf(0) }
-                    fun play(page: String) {
-                        startActivity(Intent(this@OnlineMediaActivity, OnlinePlaybackActivity::class.java)
-                            .putExtra("page", page).putExtra("maxHeight", maxHeight))
-                    }
-                    fun submit() {
-                        val term = query.trim()
-                        if (term.isBlank()) return
-                        generation++
-                        val token = generation
-                        job?.cancel()
-                        error = null
-                        busy = false
-                        if (term.contains("://")) {
-                            if (OnlineService.fromPage(term) != null) play(term)
-                            else error = "Paste a supported HTTPS video or audio page."
-                            return
-                        }
-                        results = emptyList()
-                        busy = true
-                        job = scope.launch {
-                            try {
-                                val found = NewPipeMediaProvider.search(OnlineService.valueOf(service), term)
-                                if (generation == token) {
-                                    results = found
-                                    if (found.isEmpty()) error = "No playable results on this page."
-                                }
-                            } catch (e: CancellationException) { throw e }
-                            catch (e: Exception) { if (generation == token) error = onlineError(e) }
-                            catch (_: LinkageError) { if (generation == token) error = "Extractor is incompatible. Check for an update." }
-                            finally { if (generation == token) busy = false }
-                        }
-                    }
-                    Scaffold(containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                    Scaffold(containerColor = Color.Transparent,
                         topBar = { TopAppBar(title = { Text("Online media") },
-                            navigationIcon = { TextButton(onClick = { finish() }) { Text("Back") } }) }) { padding ->
-                        Column(Modifier.fillMaxSize().padding(padding).padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            OutlinedTextField(value = query, onValueChange = { query = it },
-                                label = { Text("Search or paste video URL") }, singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
-                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                                keyboardActions = KeyboardActions(onSearch = { submit() }))
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                var menu by remember { mutableStateOf(false) }
-                                Box {
-                                    OutlinedButton(onClick = { menu = true }) { Text(OnlineService.valueOf(service).label) }
-                                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                                        OnlineService.entries.forEach { item ->
-                                            DropdownMenuItem(text = { Text(item.label) }, onClick = {
-                                                menu = false; service = item.name; generation++; job?.cancel(); busy = false; results = emptyList(); error = null
-                                            })
-                                        }
-                                    }
-                                }
-                                var qualityMenu by remember { mutableStateOf(false) }
-                                Box {
-                                    OutlinedButton(onClick = { qualityMenu = true }) { Text("${maxHeight}p max") }
-                                    DropdownMenu(expanded = qualityMenu, onDismissRequest = { qualityMenu = false }) {
-                                        listOf(360,720,1080,2160).forEach { height ->
-                                            DropdownMenuItem(text = { Text("${height}p") }, onClick = { maxHeight = height; qualityMenu = false })
-                                        }
-                                    }
-                                }
-                            }
-                            Button(onClick = { submit() }, enabled = query.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("Search / Open") }
-                            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-                            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                            Text("NewPipeExtractor ${NewPipeMediaProvider.version} · Online media only",
-                                style = MaterialTheme.typography.labelSmall)
-                            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                items(results, key = { it.page }) { item ->
-                                    Card(onClick = { play(item.page) }, modifier = Modifier.fillMaxWidth()) {
-                                        Column(Modifier.padding(14.dp)) {
-                                            Text(item.title, style = MaterialTheme.typography.titleMedium)
-                                            Text(item.uploader + if (item.duration > 0) " · ${playbackTime(item.duration * 1000)}" else "",
-                                                style = MaterialTheme.typography.bodySmall)
-                                        }
-                                    }
-                                }
-                            }
+                            navigationIcon = { TextButton(onClick = { finish() }) { Text("Back") } },
+                            colors = TopAppBarDefaults.topAppBarColors(
+                                containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent)) }) { padding ->
+                        OnlineMediaContent(Modifier.fillMaxSize().padding(padding))
+                    }
+                }
+            }
+        }
+    }
+}
+
+private val onlineAccent = Color(0xFF8B5CF6)
+
+/** Shared online search UI; extractor and playback behavior stay isolated. */
+@Composable
+internal fun OnlineMediaContent(modifier: Modifier = Modifier, bottomContentPadding: Dp = 28.dp) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var query by rememberSaveable { mutableStateOf("") }
+    var service by rememberSaveable { mutableStateOf(OnlineService.YouTube.name) }
+    var maxHeight by rememberSaveable { mutableIntStateOf(1080) }
+    var results by remember { mutableStateOf<List<OnlineResult>>(emptyList()) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var job by remember { mutableStateOf<Job?>(null) }
+    var generation by remember { mutableIntStateOf(0) }
+    fun play(page: String) {
+        context.startActivity(Intent(context, OnlinePlaybackActivity::class.java)
+            .putExtra("page", page).putExtra("maxHeight", maxHeight))
+    }
+    fun submit() {
+        val term = query.trim()
+        if (term.isBlank()) return
+        generation++
+        val token = generation
+        job?.cancel()
+        error = null
+        busy = false
+        if (term.contains("://")) {
+            if (OnlineService.fromPage(term) != null) play(term)
+            else error = "Paste a supported HTTPS video or audio page."
+            return
+        }
+        results = emptyList()
+        busy = true
+        job = scope.launch {
+            try {
+                val found = NewPipeMediaProvider.search(OnlineService.valueOf(service), term)
+                if (generation == token) {
+                    results = found
+                    if (found.isEmpty()) error = "No playable results on this page."
+                }
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) { if (generation == token) error = onlineError(e) }
+            catch (_: LinkageError) { if (generation == token) error = "Extractor is incompatible. Check for an update." }
+            finally { if (generation == token) busy = false }
+        }
+    }
+    Column(modifier = modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Spacer(Modifier.height(2.dp))
+        val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+        val searchInteraction = remember { MutableInteractionSource() }
+        val isSearchFocused by searchInteraction.collectIsFocusedAsState()
+        val pillScale by animateFloatAsState(
+            targetValue = if (isSearchFocused) 1.015f else 1f,
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessMediumLow,
+            ),
+            label = "searchPillScale",
+        )
+        val pillGlow by animateDpAsState(
+            targetValue = if (isSearchFocused) 20.dp else 10.dp,
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessLow,
+            ),
+            label = "searchPillGlow",
+        )
+        val pillShape = RoundedCornerShape(50)
+        val pillFill = if (isDark) {
+            Brush.verticalGradient(
+                listOf(Color(0xFF271F3F).copy(alpha = 0.72f), Color(0xFF161126).copy(alpha = 0.64f))
+            )
+        } else {
+            Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = 0.88f), Color(0xFFF3EEFF).copy(alpha = 0.78f))
+            )
+        }
+        val pillBorder = if (isSearchFocused) {
+            Brush.linearGradient(listOf(onlineAccent, Color(0xFFC084FC), onlineAccent.copy(alpha = 0.7f)))
+        } else if (isDark) {
+            Brush.linearGradient(listOf(Color.White.copy(alpha = 0.24f), onlineAccent.copy(alpha = 0.35f)))
+        } else {
+            Brush.linearGradient(listOf(Color.White.copy(alpha = 0.95f), onlineAccent.copy(alpha = 0.32f)))
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .graphicsLayer {
+                    scaleX = pillScale
+                    scaleY = pillScale
+                }
+                .shadow(
+                    elevation = pillGlow,
+                    shape = pillShape,
+                    ambientColor = onlineAccent.copy(alpha = if (isSearchFocused) 0.75f else 0.35f),
+                    spotColor = onlineAccent.copy(alpha = if (isSearchFocused) 0.85f else 0.4f),
+                )
+                .clip(pillShape)
+                .background(pillFill)
+                .advancedGlassSurface(radiusDp = 999f, style = 1f, interaction = searchInteraction)
+                .border(if (isSearchFocused) 1.dp else 0.75.dp, pillBorder, pillShape),
+        ) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier.fillMaxWidth(),
+                interactionSource = searchInteraction,
+                shape = pillShape,
+                placeholder = {
+                    Text(
+                        "Search or paste video URL",
+                        color = if (isDark) Color(0xFFA79CC4) else Color(0xFF6B5E8C),
+                    )
+                },
+                singleLine = true,
+                leadingIcon = {
+                    Icon(
+                        Icons.Default.Search,
+                        contentDescription = null,
+                        tint = if (isSearchFocused) onlineAccent else if (isDark) Color(0xFFC4B5FD) else Color(0xFF7C3AED),
+                    )
+                },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Color.Transparent,
+                    unfocusedBorderColor = Color.Transparent,
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    cursorColor = onlineAccent,
+                ),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { submit() }),
+                trailingIcon = {
+                    if (query.isNotEmpty()) {
+                        IconButton(
+                            onClick = {
+                                query = ""
+                                generation++
+                                job?.cancel()
+                                busy = false
+                                results = emptyList()
+                                error = null
+                            },
+                        ) {
+                            Icon(
+                                Icons.Default.Clear,
+                                contentDescription = "Clear",
+                                tint = if (isDark) Color(0xFFC4B5FD) else Color(0xFF7C3AED),
+                            )
                         }
+                    }
+                },
+            )
+        }
+
+
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            var menu by remember { mutableStateOf(false) }
+            Box {
+                SettingsOutlinedButton(onClick = { menu = true }) { Text(OnlineService.valueOf(service).label) }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    OnlineService.entries.forEach { item ->
+                        DropdownMenuItem(text = { Text(item.label) }, onClick = {
+                            menu = false; service = item.name; generation++; job?.cancel(); busy = false; results = emptyList(); error = null
+                        })
+                    }
+                }
+            }
+            var qualityMenu by remember { mutableStateOf(false) }
+            Box {
+                SettingsOutlinedButton(onClick = { qualityMenu = true }) { Text("${maxHeight}p max") }
+                DropdownMenu(expanded = qualityMenu, onDismissRequest = { qualityMenu = false }) {
+                    listOf(360, 720, 1080, 2160).forEach { height ->
+                        DropdownMenuItem(text = { Text("${height}p") }, onClick = { maxHeight = height; qualityMenu = false })
+                    }
+                }
+            }
+        }
+        SettingsButton(onClick = { submit() }, enabled = query.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+            Text("Search / Open")
+        }
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        Text("NewPipeExtractor ${NewPipeMediaProvider.version} · Online media only",
+            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(bottom = bottomContentPadding)) {
+            items(results, key = { it.page }) { item ->
+                val shape = RoundedCornerShape(22.dp)
+                ThemedCard(modifier = Modifier.fillMaxWidth().clip(shape).clickable { play(item.page) },
+                    shape = shape) {
+                    Column(Modifier.fillMaxWidth().advancedGlassSurface(radiusDp = 22f, style = 1f).padding(14.dp)) {
+                        Text(item.title, style = MaterialTheme.typography.titleMedium)
+                        Text(item.uploader + if (item.duration > 0) " · ${playbackTime(item.duration * 1000)}" else "",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }

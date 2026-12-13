@@ -28,6 +28,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material.icons.filled.PlayCircleOutline
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.luminance
 import dev.chrisbanes.haze.HazeState
@@ -115,6 +118,8 @@ fun LibraryScreen(
     val streamPrefs = remember { streamCtx.getSharedPreferences("torrent_search_prefs", android.content.Context.MODE_PRIVATE) }
     var streamMode by remember { mutableStateOf(streamPrefs.getBoolean("stream_mode", false)) }
     var activeTab by rememberSaveable { mutableStateOf(0) }
+    var previousPrimaryTab by rememberSaveable { mutableStateOf(0) }
+    val onlineStateHolder = rememberSaveableStateHolder()
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(LibraryFilter.ALL) }
     var sort by rememberSaveable { mutableStateOf(LibrarySort.RECENT) }
@@ -123,6 +128,7 @@ fun LibraryScreen(
     var sortMenuOpen by remember { mutableStateOf(false) }
 
     val inSelectionMode = selectedKeys.isNotEmpty()
+    BackHandler(enabled = activeTab == 2 && !inSelectionMode) { activeTab = previousPrimaryTab }
     val listState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
 
     LaunchedEffect(state.message) {
@@ -311,6 +317,13 @@ fun LibraryScreen(
                     modifier = Modifier.fillMaxSize(),
                     bottomContentPadding = 112.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
                 )
+            } else if (activeTab == 2 && !inSelectionMode) {
+                onlineStateHolder.SaveableStateProvider("online-media") {
+                    OnlineMediaContent(
+                        modifier = Modifier.fillMaxSize(),
+                        bottomContentPadding = 112.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+                    )
+                }
             } else {
         val smallLayout = state.homeLayout == HomeLayout.Small
         LazyColumn(
@@ -711,8 +724,8 @@ fun LibraryScreen(
                         .padding(horizontal = 8.dp, vertical = 7.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
-                    val tabWidth = ((maxWidth - 12.dp) / 3f).coerceAtLeast(0.dp)
-                    val targetOffset = (tabWidth + 6.dp) * activeTab.coerceIn(0, 2).toFloat()
+                    val tabWidth = ((maxWidth - 18.dp) / 4f).coerceAtLeast(0.dp)
+                    val targetOffset = (tabWidth + 6.dp) * activeTab.coerceIn(0, 3).toFloat()
 
                     val animatedOffset by animateDpAsState(
                         targetValue = targetOffset,
@@ -752,7 +765,8 @@ fun LibraryScreen(
                     val items = listOf(
                         Triple(0, "Search", Icons.Default.Search),
                         Triple(1, "Library", Icons.Default.VideoLibrary),
-                        Triple(2, "Settings", Icons.Default.Settings),
+                        Triple(2, "Online", Icons.Default.PlayCircleOutline),
+                        Triple(3, "Settings", Icons.Default.Settings),
                     )
 
                     items.forEach { (idx, label, icon) ->
@@ -784,10 +798,15 @@ fun LibraryScreen(
                                     indication = null,
                                     role = Role.Tab,
                                     onClick = {
-                                        if (idx == 2) onSettings() else activeTab = idx
+                                        if (idx == 3) {
+                                            onSettings()
+                                        } else {
+                                            if (idx == 2 && activeTab != 2) previousPrimaryTab = activeTab
+                                            activeTab = idx
+                                        }
                                     },
                                 )
-                                .padding(horizontal = 6.dp, vertical = 8.dp),
+                                .padding(horizontal = 2.dp, vertical = 8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {
