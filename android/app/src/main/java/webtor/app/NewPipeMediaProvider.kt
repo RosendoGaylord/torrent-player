@@ -1,0 +1,120 @@
+package webtor.app
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.schabi.newpipe.extractor.NewPipe
+import org.schabi.newpipe.extractor.downloader.Downloader
+import org.schabi.newpipe.extractor.downloader.Request
+import org.schabi.newpipe.extractor.downloader.Response
+import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
+import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
+import org.schabi.newpipe.extractor.search.SearchInfo
+import org.schabi.newpipe.extractor.stream.*
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+
+internal interface OnlineMediaProvider {
+    val version: String
+    suspend fun search(service: OnlineService, query: String): List<OnlineResult>
+    suspend fun resolve(page: String, maxHeight: Int): OnlineResolved
+}
+
+/** Exactly one versioned adapter; no downloaded executable or reflection API. */
+internal object NewPipeMediaProvider : OnlineMediaProvider {
+    override val version = BuildConfig.EXTRACTOR_VERSION
+    private val mutex = Mutex()
+    private val initializedExtractor by lazy { NewPipe.init(ExtractorDownloader()) }
+
+    override suspend fun search(service: OnlineService, query: String): List<OnlineResult> = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            initializedExtractor
+            val source = NewPipe.getService(service.serviceId)
+            val result = SearchInfo.getInfo(source, source.searchQHFactory.fromQuery(query.trim().take(300)))
+            result.relatedItems.filterIsInstance<StreamInfoItem>().mapNotNull {
+                if (OnlineService.fromPage(it.url) != service) null
+                else OnlineResult(it.url, it.name, it.uploaderName.orEmpty(), it.duration)
+            }.distinctBy { it.page }.take(80)
+        }
+    }
+
+    override suspend fun resolve(page: String, maxHeight: Int): OnlineResolved = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            val service = OnlineService.fromPage(page) ?: throw IOException("Unsupported online media page")
+            initializedExtractor
+            val source = NewPipe.getService(service.serviceId)
+            if (source.getLinkTypeByUrl(page) != org.schabi.newpipe.extractor.StreamingService.LinkType.STREAM)
+                throw IOException("Open an individual video or audio page")
+            val info = StreamInfo.getInfo(source, page)
+            val live = info.streamType == StreamType.LIVE_STREAM || info.streamType == StreamType.AUDIO_LIVE_STREAM
+            val audioOnly = info.streamType in setOf(StreamType.AUDIO_STREAM, StreamType.AUDIO_LIVE_STREAM, StreamType.POST_LIVE_AUDIO_STREAM)
+            fun delivery(stream: Stream) = when (stream.deliveryMethod) {
+                DeliveryMethod.PROGRESSIVE_HTTP -> OnlineDelivery.Progressive
+                DeliveryMethod.HLS -> OnlineDelivery.Hls
+                DeliveryMethod.DASH -> OnlineDelivery.Dash
+                else -> null
+            }
+            fun video(stream: VideoStream): OnlineTrack? {
+                val method = delivery(stream) ?: return null
+                if (!stream.isUrl || !isOnlineMediaUrl(stream.content)) return null
+                val height = stream.height.takeIf { it > 0 }
+                    ?: Regex("([0-9]+)p").find(stream.resolution)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+                return OnlineTrack(stream.content, method, height, stream.bitrate, stream.codec.orEmpty())
+            }
+            fun sound(stream: AudioStream): OnlineTrack? {
+                val method = delivery(stream) ?: return null
+                if (!stream.isUrl || !isOnlineMediaUrl(stream.content)) return null
+                return OnlineTrack(stream.content, method, bitrate = stream.averageBitrate, codec = stream.codec.orEmpty())
+            }
+            val manifests = listOfNotNull(
+                info.hlsUrl?.takeIf(::isOnlineMediaUrl)?.let { OnlineTrack(it, OnlineDelivery.Hls) },
+                info.dashMpdUrl?.takeIf(::isOnlineMediaUrl)?.let { OnlineTrack(it, OnlineDelivery.Dash) })
+            val candidates = onlineCandidates(info.videoStreams.mapNotNull(::video), info.videoOnlyStreams.mapNotNull(::video),
+                info.audioStreams.mapNotNull(::sound), manifests, audioOnly, live, maxHeight)
+            if (candidates.isEmpty()) throw IOException("No supported HTTPS stream is available")
+            OnlineResolved(info.name, live, candidates)
+        }
+    }
+}
+
+private class ExtractorDownloader : Downloader() {
+    override fun execute(request: Request): Response {
+        val url = request.url()
+        if (!isOnlineMediaUrl(url)) throw IOException("HTTPS required")
+        val method = request.httpMethod().uppercase(java.util.Locale.ROOT)
+        if (method !in setOf("GET", "HEAD", "POST")) throw IOException("Unsupported extraction request")
+        val headers = request.headers()
+        val contentType = headers.entries.firstOrNull { it.key.equals("Content-Type", true) }
+            ?.value?.firstOrNull()?.toMediaTypeOrNull()
+        val body = if (method == "POST") (request.dataToSend() ?: ByteArray(0)).toRequestBody(contentType) else null
+        val req = okhttp3.Request.Builder().url(url).apply {
+            headers.forEach { (name, values) ->
+                if (!name.equals("Host", true) && !name.equals("Content-Length", true))
+                    values.forEach { addHeader(name, it) }
+            }
+            if (headers.keys.none { it.equals("User-Agent", true) })
+                header("User-Agent", ONLINE_USER_AGENT)
+        }.method(method, body).build()
+        val client = AppDns.onlineClient().newBuilder().callTimeout(30, TimeUnit.SECONDS).build()
+        client.newCall(req).execute().use { result ->
+            if (result.code == 429) throw ReCaptchaException("Service rate limit", url)
+            val source = result.body?.source()
+            val cap = 16L * 1024 * 1024
+            if (source?.request(cap + 1) == true) throw IOException("Extraction response too large")
+            return Response(result.code, result.message, result.headers.toMultimap(),
+                source?.readUtf8().orEmpty(), result.request.url.toString())
+        }
+    }
+}
+
+internal const val ONLINE_USER_AGENT = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36"
+
+internal fun onlineError(error: Throwable): String = when (error) {
+    is ReCaptchaException -> "The service is rate limiting requests. Try again later."
+    is ContentNotAvailableException -> "This content is not available to the extractor."
+    is IOException -> "Could not load online media. Check network access or try another video."
+    else -> "Online extraction failed. This service may have changed; check for a CineTor update."
+}

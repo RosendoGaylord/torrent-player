@@ -11,6 +11,13 @@ dependencyResolutionManagement {
     repositories {
         mavenCentral()
         google()
+        // Restricted to the pinned extractor and its upstream nanojson fork.
+        maven("https://jitpack.io") {
+            content {
+                includeGroup("com.github.teamnewpipe")
+                includeGroup("com.github.TeamNewPipe")
+            }
+        }
     }
 }
 

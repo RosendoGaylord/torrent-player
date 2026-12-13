@@ -9,3 +9,9 @@
 
 # libmpv calls back into these from native code.
 -keep class dev.jdtech.mpv.** { *; }
+
+
+# NewPipeExtractor upstream documented R8 rules.
+-keep class org.mozilla.javascript.** { *; }
+-keep class org.mozilla.classfile.ClassFileWriter
+-dontwarn org.mozilla.javascript.tools.**

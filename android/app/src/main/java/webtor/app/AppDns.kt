@@ -65,6 +65,39 @@ internal object AppDns {
 
     fun cacheSignature(): String = config.signature
 
+    private val onlineSystemClient by lazy { OkHttpClient.Builder().build() }
+
+    /** Online extraction and media use HTTPS with normal certificate validation.
+     * A pending custom resolver fails closed, like the existing GET adapter. */
+    fun onlineClient(): OkHttpClient {
+        val current = config
+        if (current.pending) throw IOException("Custom DNS is waiting for the engine")
+        val parent = current.customClient ?: onlineSystemClient
+        return parent.newBuilder()
+            .followSslRedirects(false)
+            .dns(object : Dns {
+                override fun lookup(hostname: String): List<InetAddress> {
+                    return parent.dns.lookup(hostname).filterNot {
+                        it.isAnyLocalAddress || it.isLoopbackAddress || it.isLinkLocalAddress ||
+                            it.isSiteLocalAddress || it.isMulticastAddress ||
+                            (it.address.size == 16 && (it.address[0].toInt() and 0xfe) == 0xfc)
+                    }.ifEmpty { throw UnknownHostException("Public online media address required") }
+                }
+            })
+            .addInterceptor { chain ->
+                if (!chain.request().url.isHttps) throw IOException("HTTPS required for online media")
+                chain.proceed(chain.request())
+            }
+            .addNetworkInterceptor { chain ->
+                if (!chain.request().url.isHttps) throw IOException("HTTPS required for online media")
+                chain.proceed(chain.request())
+            }
+            .connectTimeout(12, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
+            .writeTimeout(15, TimeUnit.SECONDS)
+            .build()
+    }
+
     fun open(url: URL): HttpURLConnection {
         val current = config
         if (current.pending) throw IOException("Custom DNS is waiting for the engine")

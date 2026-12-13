@@ -1,0 +1,38 @@
+# Online media integration (CineTor v145)
+
+Optional online search/playback is isolated from the Rust torrent engine, library,
+existing MPV player and torrent performance profiles. v145 uses NewPipeExtractor
+v0.27.1, pinned in android/gradle.properties, with Android Media3 1.6.1 and normal
+HTTPS certificate verification. The upstream Java API is contained in
+NewPipeMediaProvider; app-owned DTOs and the OnlineMediaProvider interface remain
+independent of upstream types. No arbitrary plugin code or dynamic DEX is loaded.
+
+Initial scope: individual videos/audio and first-page text search for YouTube,
+SoundCloud, media.ccc.de and Bandcamp; paste supported HTTPS page URL. PeerTube
+instance selection, channel/playlist browsing, pagination and offline media
+download are not included in v145. Only compatible HTTPS progressive/HLS/DASH URL
+streams are used; extractor-specific inline manifests and restricted content may
+not play. Actual quality depends on formats exposed by the site and device codec
+support. The online player uses separate audio/video sources where compatible,
+re-resolves the original page once on a player error, then tries a bounded list
+of alternative candidates. No signed CDN URL is saved. Online player releases the media pipeline on
+leaving the foreground, retaining position only; it resolves again on return. The existing torrent policy and MPV code remain untouched.
+
+Future v146: check official stable releases, pin exact reviewed version, build and
+run unit/integration checks in CI, then use CineTor's existing signature-checked
+APK update path. Never silently install remote executable JAR/DEX or unreviewed
+snapshot. Failed build or extraction regression must not promote the candidate.
+An extractor version bump alone is not proof of live playback compatibility.
+No upstream API availability or perpetual playback can be guaranteed.
+
+## Licensing
+
+NewPipeExtractor is GPL-3.0-or-later, copyright its upstream contributors.
+See [upstream source at v0.27.1](https://github.com/TeamNewPipe/NewPipeExtractor/tree/v0.27.1)
+and [GPL text](../licenses/NewPipeExtractor-GPL-3.0.txt). Existing MIT notices
+remain intact. Distribution of a combined Android app with the GPL library
+must meet GPL-3.0-or-later obligations, including corresponding source and
+build instructions; the MIT notice does not waive those obligations. Do not
+publish the APK publicly until distribution compliance has been reviewed.
+Media3 is Apache-2.0. Upstream version pins and build configuration are in
+the Android Gradle files. No endorsement by Team NewPipe is implied.

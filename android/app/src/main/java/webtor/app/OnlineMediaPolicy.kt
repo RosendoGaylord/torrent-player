@@ -1,0 +1,69 @@
+package webtor.app
+
+import java.net.URI
+import java.util.Locale
+
+/** Stable application-owned boundary. Extractor objects never escape the adapter. */
+internal enum class OnlineService(val label: String, val serviceId: Int) {
+    YouTube("YouTube", 0), SoundCloud("SoundCloud", 1), MediaCCC("media.ccc.de", 2), Bandcamp("Bandcamp", 4);
+
+    companion object {
+        fun fromPage(raw: String): OnlineService? {
+            val uri = try { URI(raw.trim()) } catch (_: Exception) { return null }
+            if (!validOnlineUrl(uri)) return null
+            val host = uri.host.lowercase(Locale.ROOT)
+            fun under(domain: String) = host == domain || host.endsWith(".$domain")
+            return when {
+                under("youtube.com") || host == "youtu.be" -> YouTube
+                under("soundcloud.com") -> SoundCloud
+                host == "media.ccc.de" -> MediaCCC
+                under("bandcamp.com") -> Bandcamp
+                else -> null
+            }
+        }
+    }
+}
+
+private fun validOnlineUrl(uri: URI): Boolean =
+    uri.scheme.equals("https", true) && !uri.host.isNullOrBlank() &&
+        uri.rawUserInfo == null && (uri.port == -1 || uri.port == 443)
+
+internal fun isOnlineMediaUrl(raw: String?): Boolean {
+    if (raw.isNullOrBlank() || raw.length > 32_768) return false
+    return try { validOnlineUrl(URI(raw)) } catch (_: Exception) { false }
+}
+
+internal data class OnlineResult(val page: String, val title: String, val uploader: String, val duration: Long)
+internal enum class OnlineDelivery { Progressive, Hls, Dash }
+internal data class OnlineTrack(val url: String, val delivery: OnlineDelivery, val height: Int = 0,
+    val bitrate: Int = 0, val codec: String = "")
+internal data class OnlineCandidate(val video: OnlineTrack, val audio: OnlineTrack? = null)
+internal data class OnlineResolved(val title: String, val live: Boolean, val candidates: List<OnlineCandidate>)
+
+/** Prefer resolution within the user's cap, then compatible AVC/AAC where
+ * available; keep a few fallbacks. Do not pair separate manifest periods. */
+internal fun onlineCandidates(muxed: List<OnlineTrack>, videoOnly: List<OnlineTrack>,
+    audio: List<OnlineTrack>, manifests: List<OnlineTrack>, audioOnly: Boolean,
+    live: Boolean, maxHeight: Int): List<OnlineCandidate> {
+    fun usable(t: OnlineTrack) = isOnlineMediaUrl(t.url)
+    val progressiveAudio = audio.filter { usable(it) && it.delivery == OnlineDelivery.Progressive }
+        .sortedWith(compareByDescending<OnlineTrack> { it.codec.startsWith("mp4a", true) }
+            .thenByDescending { it.bitrate })
+    val manifestChoices = manifests.filter(::usable).distinctBy { it.url }.map { OnlineCandidate(it) }
+    if (audioOnly) return (manifestChoices + audio.filter(::usable).sortedByDescending { it.bitrate }
+        .map { OnlineCandidate(it) }).distinctBy { it.video.url }.take(6)
+    val choices = (muxed.filter(::usable).map { OnlineCandidate(it) } +
+        videoOnly.filter { usable(it) && it.delivery == OnlineDelivery.Progressive }.mapNotNull { v ->
+            progressiveAudio.firstOrNull()?.let { OnlineCandidate(v, it) }
+        }).filter { it.video.height <= maxHeight }
+        .sortedWith(compareByDescending<OnlineCandidate> { it.video.height }
+            .thenByDescending { it.video.codec.startsWith("avc", true) }
+            .thenByDescending { it.audio == null }
+            .thenByDescending { it.video.bitrate })
+    // Keep at least one lower-resolution candidate rather than filling the
+    // retry budget with near-identical representations of the top resolution.
+    val primary = choices.distinctBy { it.video.height }
+    val alternate = choices.filterNot { it in primary }
+    val ordered = if (live) manifestChoices + primary + alternate else primary + manifestChoices + alternate
+    return ordered.distinctBy { it.video.url to it.audio?.url }.take(6)
+}

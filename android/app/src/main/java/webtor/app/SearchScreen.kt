@@ -465,6 +465,11 @@ fun SearchTabContent(
                 )
             }
 
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
+                GlassSearchPill(label = "Online videos", selected = false,
+                    onClick = { context.startActivity(android.content.Intent(context, OnlineMediaActivity::class.java)) })
+            }
+
             if (!searchedOnce && !loading) {
                 Spacer(Modifier.height(8.dp))
                 LazyColumn(

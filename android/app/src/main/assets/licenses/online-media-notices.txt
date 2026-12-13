@@ -1,0 +1,4 @@
+CineTor online media includes NewPipeExtractor v0.27.1, GPL-3.0-or-later. Upstream source: https://github.com/TeamNewPipe/NewPipeExtractor/tree/v0.27.1
+CineTor corresponding source and build configuration: https://github.com/RosendoGaylord/torrent-player
+GPL text: NewPipeExtractor-GPL-3.0.txt
+Android Media3 is Apache-2.0. See source repository docs/ONLINE_MEDIA.md. Existing original notices remain applicable.

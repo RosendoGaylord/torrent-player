@@ -5,6 +5,8 @@ plugins {
 }
 
 val repoRoot = rootProject.projectDir.parentFile
+val extractorVersion = providers.gradleProperty("cinetor.extractorVersion").get()
+require(extractorVersion.matches(Regex("v[0-9]+\\\\.[0-9]+\\\\.[0-9]+"))) { "Use a pinned stable NewPipeExtractor tag" }
 
 // Rust engine inputs: sources + manifests + build script (not target/ or tests/).
 val rustEngineSources = fileTree(repoRoot.resolve("engine-rs")) {
@@ -149,7 +151,8 @@ android {
         applicationId = providers.gradleProperty("webtor.applicationId").getOrElse("webtor.app")
         minSdk = 26
         targetSdk = 36
-        versionCode = 144
+        versionCode = 145
+        buildConfigField("String", "EXTRACTOR_VERSION", "\"$extractorVersion\"")
         versionName = "2.7.2-search"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
@@ -196,6 +199,7 @@ android {
     }
 
     compileOptions {
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -246,6 +250,15 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("dev.chrisbanes.haze:haze:1.1.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("com.github.teamnewpipe:NewPipeExtractor:$extractorVersion")
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.5")
+    // Separate player for online media; the torrent MPV player is untouched.
+    val media3Version = "1.6.1"
+    implementation("androidx.media3:media3-exoplayer:$media3Version")
+    implementation("androidx.media3:media3-exoplayer-hls:$media3Version")
+    implementation("androidx.media3:media3-exoplayer-dash:$media3Version")
+    implementation("androidx.media3:media3-datasource-okhttp:$media3Version")
+    implementation("androidx.media3:media3-ui:$media3Version")
     implementation("androidx.compose.material:material-icons-core")
     implementation("androidx.compose.material:material-icons-extended")
 
