@@ -1,0 +1,46 @@
+# CineTor — Development roadmap
+
+Last reconciled: 2026-12-14. This is the durable project roadmap, not a promise that every implemented feature has passed device testing.
+
+## Project direction
+
+CineTor is an Android-first fork of Torrent Player with a native Rust torrent engine, Kotlin/Compose UI and mpv/FFmpeg playback. Preserve the stable torrent experience while developing a separate online media path.
+
+- **Classic:** build 144, torrent only (no NewPipe online extraction). Preserve tag `v144` and its signed APK.
+- **Full:** build 145 onward, torrent plus optional online streaming. Do not advertise as stable until verified.
+
+## Recovered milestones
+
+| Build / milestone | Status | Scope |
+| --- | --- | --- |
+| 127–141: Liquid Glass UI | Owner accepted; closed | Adaptive light/dark glass, search/library/settings, responsive controls and final polish |
+| 132: Secure update manager | Implemented | Verified CI APK updates |
+| 133: Performance profiling | Implemented | Playback diagnostics and device measurements |
+| 134: Performance Modes & Thermal Management | Implemented | Performance profiles and thermal-aware discovery |
+| 135–137: Swarm and network controls | Implemented | Adaptive ranking, Classic/Smart selection, optional tracker DNS and TCP compatibility |
+| 140: App DNS scope | Implemented | TMDB/artwork and supported HTTPS clients |
+| 142: Predictive Auto RAM | CI successful | Profile-aware cache with pressure hysteresis |
+| 143: Predictive seeking | CI successful | Bounded latest-target prefetch |
+| 144: Instant Play & Intelligent Adaptive Buffering | CI successful; Classic release reported by owner | Timed buffering and delivery-pressure recovery |
+| Additional CPU & thermal optimization | Skipped by owner | Retain existing performance/thermal implementation |
+| Advanced video decoding | Skipped by owner | Retain existing decoder |
+| Intelligent download manager upgrade | Skipped by owner | Keep existing manager unchanged |
+| 145: NewPipe integration | Code pushed; CI failed | Pinned extractor, isolated online adapter and HTTPS playback |
+| 146: Verified extractor updates | Planned, not implemented | Safe APK-based update pipeline; no remote executable JAR/DEX loading |
+| F-Droid publishing | Planned; no version assigned | Audit metadata, license/dependencies, reproducibility and disclosures before submitting |
+
+The earlier roadmap was described as 13 milestones. Its full original wording/order is not recoverable from the available chat excerpts; the table reconstructs known work and decisions using Git history and owner instructions, rather than inventing missing milestones.
+
+## Execution order
+
+1. Fix the v145 Gradle version validation problem without bumping the build prematurely or changing the torrent engine.
+2. Verify signed CI APK, then device-test the existing torrent paths and the separate online search/playback paths.
+3. Only after v145 is stable, implement v146's verified extractor update pipeline. Design pinned dependency updates, review, tests, signing and rollback; do not dynamically load code from the network.
+4. Prepare Full release when the owner approves and verification is complete.
+5. F-Droid readiness review and publishing when requested.
+
+UI is closed unless the owner requests a change or a regression requires a narrowly scoped fix. Do not revive skipped milestones without explicit approval.
+
+## Related documents
+
+[Current status](DEVELOPMENT_STATUS.md) · [Changelog](CHANGELOG.md) · [Agent instructions](AGENTS.md) · [Known issues](KNOWN_ISSUES.md)
