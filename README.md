@@ -1,281 +1,139 @@
-<p align="center">
-  <img src="docs/images/icon.png" width="96" height="96" alt="Torrent Player icon" />
-</p>
-
-<h1 align="center">Torrent Player</h1>
+<h1 align="center">CineTor</h1>
 
 <p align="center">
-  <strong>Stream and download torrents on Android, with a native Rust engine built for fast seeking.</strong>
+  <strong>Open-source torrent streaming and downloading for Android.</strong><br>
+  Native Rust engine · Direct Play · Liquid Glass UI
 </p>
 
 <p align="center">
-  <a href="https://f-droid.org/packages/webtor.app/"><img src="https://img.shields.io/f-droid/v/webtor.app?style=flat-square&logo=f-droid" alt="F-Droid"></a>
-  <a href="https://github.com/karmugilen/torrent-player/releases"><img src="https://img.shields.io/github/v/release/karmugilen/torrent-player?style=flat-square&color=orange" alt="Latest release"></a>
-  <a href="https://github.com/karmugilen/torrent-player/releases"><img src="https://img.shields.io/github/downloads/karmugilen/torrent-player/total?style=flat-square&color=success" alt="Downloads"></a>
-  <a href="https://github.com/karmugilen/torrent-player/stargazers"><img src="https://img.shields.io/github/stars/karmugilen/torrent-player?style=flat-square&color=yellow" alt="GitHub stars"></a>
-  <a href="https://developer.android.com"><img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 8.0+"></a>
-  <a href="engine-rs"><img src="https://img.shields.io/badge/Engine-Rust-B7410E?style=flat-square&logo=rust&logoColor=white" alt="Rust engine"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT%20%2B%20MPL--2.0-blue.svg?style=flat-square" alt="License: MIT, engine MPL-2.0"></a>
+  <a href="https://github.com/RosendoGaylord/torrent-player/releases"><img src="https://img.shields.io/github/v/release/RosendoGaylord/torrent-player?style=flat-square&amp;color=8B5CF6" alt="Release"></a>
+  <a href="https://github.com/RosendoGaylord/torrent-player/releases"><img src="https://img.shields.io/github/downloads/RosendoGaylord/torrent-player/total?style=flat-square" alt="Downloads"></a>
+  <a href="https://github.com/RosendoGaylord/torrent-player/stargazers"><img src="https://img.shields.io/github/stars/RosendoGaylord/torrent-player?style=flat-square" alt="Stars"></a>
+  <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&amp;logo=android" alt="Android 8.0+">
+  <a href="engine-rs"><img src="https://img.shields.io/badge/Engine-Rust-B7410E?style=flat-square&amp;logo=rust" alt="Rust engine"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT%20%2B%20MPL--2.0-blue?style=flat-square" alt="MIT and MPL-2.0"></a>
 </p>
 
 <p align="center">
-  <a href="https://f-droid.org/packages/webtor.app/"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" height="64" alt="Get it on F-Droid"></a>
-  <a href="https://github.com/karmugilen/torrent-player/releases/latest"><img src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" height="64" alt="Get it on GitHub"></a>
-  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/karmugilen/torrent-player"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" height="64" alt="Get it on Obtainium"></a>
-</p>
-
-<p align="center">
+  <a href="#editions">Editions</a> ·
   <a href="#features">Features</a> ·
-  <a href="#how-it-compares">How it compares</a> ·
-  <a href="#faq">FAQ</a> ·
-  <a href="#building-from-source">Build</a>
+  <a href="#installation">Installation</a> ·
+  <a href="#building-from-source">Build</a> ·
+  <a href="#credits-and-license">Credits</a>
 </p>
 
-<p align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="16%" alt="Home: video cards with 3 pictures each" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="16%" alt="Add a magnet: preview and choose files" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="16%" alt="Built-in player: Direct Play from RAM" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="16%" alt="Live swarm world map" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="16%" alt="Connected peers by protocol" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="16%" alt="Settings" />
-</p>
-<p align="center">
-  <sub>Library · Add a torrent · Swarm map and pieces · Peers · Settings<br>
-  Shown with <i>Big Buck Bunny</i> and <i>Sintel</i> (&copy; Blender Foundation, CC BY 3.0). Peer IP addresses are hidden.</sub>
-</p>
+CineTor is an independent Android-focused fork of [Torrent Player](https://github.com/karmugilen/torrent-player), with a redesigned interface and playback, seeking and memory-management improvements. It streams directly from the BitTorrent swarm without requiring the entire file to be downloaded first.
 
----
+## Editions
 
-## Why Torrent Player
+| | CineTor Classic | CineTor Full |
+| --- | --- | --- |
+| Version code | **144** | **145 onward** |
+| Status | Released edition | In development |
+| Torrent streaming and downloads | Yes | Yes |
+| Liquid Glass UI | Yes | Yes |
+| Adaptive RAM and buffering | Yes | Yes |
+| NewPipe-powered online media search and playback | No | In development |
 
-- **Watch right away.** Open a magnet and start playing in the built-in player, or in VLC, mpv, Just Player or any other video player, while the torrent is still downloading.
-- **Seeking that keeps up.** Jump anywhere in a video and Torrent Player fetches that spot first, sends late blocks to faster peers and pulls MP4/MKV keyframes ahead.
-- **Direct Play.** Stream from a bounded RAM cache without filling your storage. Only a small verified startup cache is kept on disk.
-- **Modern swarm.** BitTorrent 2.0, BEP 55 hole punching over IPv4 and IPv6, WebTorrent peers, DHT, PEX and LSD, all in one native Rust engine.
-- **Private by design.** No ads, no accounts, no telemetry. The GitHub APK and the F-Droid build carry the same signature.
+### CineTor Classic — Torrent Only
 
----
+Build 144 is the preserved torrent-only edition, for users who prefer a dedicated BitTorrent client without online media extraction.
+
+**[Download CineTor Classic v144 from GitHub Releases](https://github.com/RosendoGaylord/torrent-player/releases/tag/v144)** · [Classic source snapshot](https://github.com/RosendoGaylord/torrent-player/tree/37825da7153a7c32342479deff64f0cb6e3f59b6) · [Successful build](https://github.com/RosendoGaylord/torrent-player/actions/runs/49133530049)
+
+The APK is intended to remain available as a release asset rather than relying on temporary Actions artifacts.
+
+### CineTor Full — Torrent + Online Streaming
+
+Development begins with build 145. The online-media foundation uses NewPipeExtractor for search and a separate HTTPS playback path. This is not a published stable Full edition yet: its initial CI build failed and compatibility testing is pending. Classic remains the recommended downloadable edition until Full is ready.
 
 ## Features
 
-### Adding torrents
-- Paste a magnet, open a `.torrent` file, share one from another app, or open an `http(s)` link ending in `.torrent`.
-- Links are fetched in the background (up to 8 MiB). Plain `http://` links are retried over HTTPS on the same host.
-- Choose exactly which files, episodes or extras to download from multi-file torrents.
-- Adding a torrent that is already in your library opens that entry instead of creating a duplicate.
+### Torrent streaming and downloads
 
-### Playing
-- **Built-in video player** (since 2.4.4), included in the app:
-  - **Seek bar** shows what is buffered; dragging fetches the new spot from the torrent first, and the pop-up says if it still has to buffer.
-  - **Gestures:** swipe left for brightness and right for volume, swipe sideways to seek, double tap to skip, hold for 2x and slide to pick 0.25x–4x.
-  - **Top bar:** audio and subtitle tracks, aspect ratio (Fit, Crop, Stretch, 16:9, 4:3), rotation lock, next episode, and downloaded % · peers · speed under the title.
-  - **Picture-in-picture**, and library previews from frames you watched.
-  - A new video waits until its length is known before it starts, so the end time always shows.
-  - Built from source on mpv and FFmpeg as LGPL libraries; versions and licenses in [NOTICE.md](NOTICE.md).
-- **Or your own player:** choose on the first play, change any time in Settings → Playback → *Video player*.
-- **Stream while downloading** to any Android video player, or play finished files at any time.
-- **Continue watching:** every episode keeps its position.
-- **Play next:** when one video ends the next selected one starts, and its opening is fetched in advance.
-- **Playlists and subtitles:** episode lists and matching subtitle files are passed to players that support them.
-- **Focus on what you watch:** while a player is open, requests go to that file first.
-- **Two delivery modes:** *Stream* (default, fastest seeking) or *File proxy* for players that cannot open a stream.
+- Add magnet links, local `.torrent` files or remote torrent-file links; choose individual files in a multi-file torrent.
+- **Direct Play:** stream through a bounded RAM cache with a small verified disk cache, instead of downloading the entire video first.
+- Download files to a chosen folder, including supported SD card locations; pause, resume and manage completed downloads.
+- Native Rust BitTorrent engine with BitTorrent v1/v2, DHT, PEX, LSD, TCP, uTP, WebTorrent and BEP 55 hole punching.
+- Adjustable connection limits, network preferences and seeding limits; live swarm statistics, peer map and piece visualization.
 
-### Downloading and storage
-- Save to `Downloads/Webtor` or any folder you choose, including an SD card. Free space is shown for that volume.
-- Pick Download or Direct Play as the default, and choose either one when adding a torrent.
-- RAM cache is set automatically (64–512 MiB, based on available memory) or by hand from 16 MiB to 1 GiB.
-- Peer connection limit from 8 to 500 (default 55).
-- No “All files access” permission is needed.
+### Playback
 
-### Sharing back
-- Completed downloads seed by default until a share ratio of **2×** or **3 hours** (new installs). **∞** ratio and **Forever** time are available. Upload while downloading is unlimited; Wi‑Fi-only seeding defaults off. Change any of this in Settings → Seeding.
-- While you watch, Direct Play uploads to other peers in the swarm, so clients that reward uploaders send to you sooner.
+- Built-in mpv/FFmpeg-based video player, with external player support (for example VLC or mpv).
+- Audio and subtitle track selection, playback gestures, playback speed, aspect-ratio controls, picture-in-picture and resume positions.
+- Buffered seek bar, seek-first scheduling, predictive seek prefetch and next-file prefetch.
+- **Predictive Auto RAM:** profile-aware cache decisions with pressure hysteresis.
+- **Intelligent Adaptive Buffering:** timed buffering and recovery under delivery pressure.
 
-### Battery and background
-- A quiet foreground notification keeps transfers alive and offers **Stop**. During Direct Play it is shown at minimum importance, with no status bar icon.
-- Direct Play stops on its own after the player has been closed for a time you set.
-- Optional pause on low battery, and a choice of any network, Wi-Fi or unmetered only.
-- Background work is sized to your CPU, and the UI updates from engine events instead of polling.
+Playback start time and seeking responsiveness depend on the torrent swarm, network, device and media format.
 
-### Swarm insight
-- A live world map of approximate peer countries, using a bundled offline DB-IP database (no lookups leave the phone).
-- A piece heat grid and a device → protocol → peer diagram.
-- Per-torrent counts of BitTorrent v1 and v2 peers, hole-punched peers and BEP 55 activity.
+### Liquid Glass UI
 
-### Look and feel
-- Material You colors from your wallpaper on Android 12+, light or dark mode, and four themes: Aero, Antiquity, Retro and Wada.
-- Settings uses a **hub → subpages** layout with grouped cards for Playback, Appearance, Storage, Seeding, and Maintenance.
+- Redesigned Jetpack Compose interface with translucent glass surfaces, purple accents, responsive controls and light/dark appearance.
+- Streamlined library, search, player and settings layouts.
+- Catalog, artwork and torrent search integrations, where configured.
 
----
+### Privacy
+
+No CineTor account, advertising or developer-operated analytics service is required. BitTorrent peers and external search, artwork and media services can see network and request information. Read the [privacy policy](PRIVACY.md) for the details. Classic does not include the Full edition's online-media extraction path.
 
 ## Installation
 
-| Source | Link |
-| --- | --- |
-| F-Droid | [f-droid.org/packages/webtor.app](https://f-droid.org/packages/webtor.app/) |
-| GitHub | [Latest release APK](https://github.com/karmugilen/torrent-player/releases/latest) |
-| Obtainium | [Add to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/karmugilen/torrent-player) for automatic updates from GitHub |
+1. Open [CineTor Releases](https://github.com/RosendoGaylord/torrent-player/releases).
+2. Choose [CineTor Classic v144](https://github.com/RosendoGaylord/torrent-player/releases/tag/v144) and download its signed APK under Assets.
+3. Open the APK on Android and allow installation from the selected source if Android prompts you.
 
-Both are signed with the same key (`CN=Torrent Player`), so either one updates the other in place.
+| Requirement | Details |
+| --- | --- |
+| Platform | Android 8.0+ (API 26) |
+| Architecture | arm64-v8a |
+| Application ID | `webtor.app` |
+| Root | Not required |
+
+Install from ADB if preferred:
 
 ```bash
-adb install -r torrent-player-2.7.0.apk
+adb install -r <path-to-cinetor-apk>
 ```
 
-- Package: `webtor.app` (arm64-v8a)
-- Requires Android 8.0 (API 26) or newer; targets Android 16 (API 36) with 16 KB page support.
+Classic and the current Full development source use the same application ID by default; they are editions, not separate side-by-side apps. Updates require a compatible signing key and version code. Android normally blocks downgrading a newer installed build to v144. Back up important data before uninstalling an existing installation; uninstalling can remove its private app data.
 
-### Install on your computer
-
-Desktop builds (Linux, Windows, macOS) ship as assets on the same GitHub release as the Android APK ([releases](https://github.com/karmugilen/torrent-player/releases)). One-line installers:
-
-**Linux / macOS**
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/karmugilen/torrent-player/karmugilen/rust-engine/scripts/install/install.sh | sh
-```
-
-On Arch Linux the script installs the `.pkg.tar.zst` with `pacman -U` (or you can use `yay -S torrentplayer-bin` once the AUR package is published). Elsewhere it installs the AppImage under `~/.local/bin/torrentplayer` and a desktop entry. Uninstall with the same script and `--uninstall`.
-
-**Windows** (PowerShell)
-
-```powershell
-irm https://raw.githubusercontent.com/karmugilen/torrent-player/karmugilen/rust-engine/scripts/install/install.ps1 | iex
-```
-
-That downloads the per-user Inno Setup installer (`TorrentPlayer-*-windows-x64-setup.exe`) and runs it silently (`/VERYSILENT /SUPPRESSMSGBOXES`). A portable zip is also attached to the release.
-
-Manual downloads and checksums: `SHA256SUMS-desktop.txt` on the release. See [`desktop/README.md`](desktop/README.md) and [`desktop/aur/README.md`](desktop/aur/README.md) for building from source and the AUR package.
-
----
+Use the releases in this repository, not the upstream Torrent Player download links. CineTor's own F-Droid listing and signing compatibility with upstream are not claimed.
 
 ## Quick start
 
-1. **Add a torrent.** Paste a magnet or link, tap **Open file**, or share a `.torrent` into the app.
-2. **Pick files.** Torrent Player loads the file list; tick the files you want. Magnets can be saved before the list arrives.
-3. **Choose how to get it.** **Download** saves the files; **Direct Play** streams from RAM.
-4. **Press Play.** The first time, pick the built-in player or your own app. Selected subtitle files go along with the video.
-5. **Manage it later.** Downloads stay in the library across restarts. **Pause** keeps the files and drops connections; **Delete** asks whether to remove the files too.
+1. Add a magnet link or a torrent file.
+2. Choose the files you want.
+3. Select **Direct Play** for streaming or **Download** for offline storage.
+4. Play in CineTor or a compatible external player.
+5. Manage playback, transfers, storage and seeding from the library and settings.
 
----
+## Development milestones
 
-## How it compares
+| Build | Changes |
+| --- | --- |
+| 141 | Liquid Glass UI refinements, live backdrop lens and responsive controls |
+| 142 | Predictive, profile-aware Auto RAM with pressure hysteresis |
+| 143 | Bounded latest-target predictive seek prefetch |
+| 144 | Timed adaptive buffering and delivery-pressure recovery; Classic edition |
+| 145 | Isolated NewPipe online search and HTTPS playback foundation (development) |
 
-Torrent Player next to [LibreTorrent](https://github.com/proninyaroslav/libretorrent), [Transmission for Android](https://github.com/AndreyPavlenko/transmissionbtc) and [Transdroid](https://github.com/erickok/transdroid). Each app was checked against its own code or documentation (November 2026).
-
-<details open>
-<summary><strong>Features</strong></summary>
-
-✅ supported &nbsp;·&nbsp; ❌ not supported
-
-| Feature | Torrent Player | LibreTorrent | Transmission | Transdroid |
-| --- | :---: | :---: | :---: | :---: |
-| Runs the swarm on the phone | ✅ | ✅ | ✅ | ❌ |
-| Magnets and `.torrent` files | ✅ | ✅ | ✅ | ✅ |
-| Selective file download | ✅ | ✅ | ✅ | ✅ |
-| Stream to a player while downloading | ✅ | ✅ | ✅ | ❌ |
-| Built-in player with downloaded-parts seek bar | ✅ | ❌ | ❌ | ❌ |
-| Seek-first for external players | ✅ | ❌ | ❌ | ❌ |
-| Direct Play (RAM + small disk cache) | ✅ | ❌ | ❌ | ❌ |
-| Continue watching | ✅ | ❌ | ❌ | ❌ |
-| Play next with prefetch | ✅ | ❌ | ❌ | ❌ |
-| Episode playlist + subtitles | ✅ | ❌ | ❌ | ❌ |
-| Offline peer world map | ✅ | ❌ | ❌ | ❌ |
-| Piece heat / swarm details | ✅ | ❌ | ❌ | ❌ |
-| Seeding limits (ratio / time) | ✅ | ✅ | ✅ | ✅ |
-| BitTorrent 2.0 | ✅ | ✅ | ❌ | ❌ |
-| Native Rust engine | ✅ | ❌ | ❌ | ❌ |
-| Create torrents | ❌ | ✅ | ❌ | ❌ |
-| RSS / auto-download | ❌ | ✅ | ❌ | ✅ |
-| Download scheduling | ❌ | ✅ | ❌ | ❌ |
-| IP filtering | ❌ | ✅ | ❌ | ❌ |
-| Tracker / peer proxy | ❌ | ✅ | ✅ | ❌ |
-| Android TV | ❌ | ✅ | ✅ | ✅ |
-| Cast / DLNA / UPnP media server | ❌ | ❌ | ✅ | ❌ |
-| 35+ UI languages | ❌ | ✅ | ❌ | ❌ |
-| Remote control of a PC/NAS client | ❌ | ❌ | ❌ | ✅ |
-| On f-droid.org | ✅ | ✅ | ❌ | ✅ |
-| No ads, no telemetry | ✅ | ✅ | ✅ | ✅ |
-| GitHub and F-Droid share a signing key | ✅ | ❌ | ❌ | ❌ |
-
-</details>
-
-<details>
-<summary><strong>Protocols</strong></summary>
-
-| Protocol | Torrent Player | LibreTorrent | Transmission | Transdroid |
-| --- | :---: | :---: | :---: | :---: |
-| HTTP(S) and UDP trackers | ✅ | ✅ | ✅ | ❌ |
-| WebSocket trackers (WebTorrent) | ✅ | ✅ | ❌ | ❌ |
-| DHT | ✅ | ✅ | ✅ | ❌ |
-| PEX (peer exchange) | ✅ | ✅ | ✅ | ❌ |
-| LSD (same Wi-Fi) | ✅ | ✅ | ✅ | ❌ |
-| Cached public tracker list | ✅ | ❌ | ❌ | ❌ |
-| TCP and uTP | ✅ | ✅ | ✅ | ❌ |
-| WebRTC | ✅ | ✅ | ❌ | ❌ |
-| Web seeds (`url-list`) | ✅ | ✅ | ✅ | ❌ |
-| Encryption (MSE/PE) | ✅ | ✅ | ✅ | ❌ |
-| Extension protocol and Fast extension | ✅ | ✅ | ✅ | ❌ |
-| UPnP / NAT-PMP port mapping | ✅ | ✅ | ✅ | ❌ |
-| Hole punching (BEP 55) | ✅ | ✅ | ❌ | ❌ |
-
-</details>
-
-**Notes**
-- Transdroid is a remote control for a client on a PC or NAS and has no torrent engine of its own, so it has no protocol support of its own.
-- Transmission for Android is distributed through IzzyOnDroid and GitHub, not f-droid.org or Google Play.
-- *Seek-first* means the swarm fetches the new playhead before anything else and moves late blocks to faster peers. Plain sequential download is not the same.
-- *Seeding limits*: Torrent Player stops seeding by ratio, time or speed. For LibreTorrent and Transdroid the row means speed and related controls.
-
----
+See [commit history](https://github.com/RosendoGaylord/torrent-player/commits/karmugilen/rust-engine/) and [releases](https://github.com/RosendoGaylord/torrent-player/releases) for updates.
 
 ## Under the hood
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                     Android app (Kotlin)                    │
-│    Jetpack Compose · Material 3 · foreground service        │
-│    library · storage · external-player intents              │
-└──────────────────────────────┬──────────────────────────────┘
-                               │ in-process JNI: commands and events
-┌──────────────────────────────▼──────────────────────────────┐
-│                 Torrent engine (Rust, engine-rs)            │
-│   wt-types → wt-meta → wt-wire / wt-discovery → wt-core     │
-│                       → wt-engine (libengine.so)            │
-│   TCP · uTP · WebRTC · DHT · PEX · LSD · BEP 55 · BEP 52    │
-└─────────────────────────────────────────────────────────────┘
-```
+- **Android:** Kotlin, Jetpack Compose, JNI, foreground transfer service and storage management in `android/app` and `android/core`.
+- **Torrent engine:** native Rust shared library in `engine-rs/`, with verified piece delivery, playhead-first scheduling and peer discovery.
+- **Player:** mpv and FFmpeg native libraries, with a loopback stream or file-proxy delivery for supported players.
+- **Online media (Full development):** NewPipeExtractor and an isolated Media3 HTTPS playback path, separate from the torrent engine.
 
-**Android app** (`android/app`, `android/core`)
-- Owns the foreground service, notifications, player intents, library and folder storage.
-- Talks to the engine in-process over JNI. `.torrent` files are passed as raw bytes; there is no local control server.
-
-**Engine** (`engine-rs`)
-- A pure Rust shared library, and the only engine the app ships since 2.4.0.
-- Playback scheduling serves the playhead first (about 2 MiB), then readahead (about 24 MiB), lookbehind, and rarest-first in the background.
-- Seeks cancel stale requests, hedge stuck playhead blocks to other peers and yield slow peers.
-- On BitTorrent 2.0 torrents, 16 KiB leaf hashes let seek data be verified before its whole piece arrives.
-- Hole punching runs over uTP on IPv4 and IPv6. Symmetric NATs and carrier-grade NAT (common on mobile data) can still block it.
-- Videos reach players through a loopback HTTP stream or, in File proxy mode, a read-only content URI over verified data.
-
-**Reproducible releases**
-- Every published APK is built inside F-Droid’s own build image by `scripts/fdroid-release.sh`, signed, and checked with F-Droid’s `verify_apks`.
-- F-Droid rebuilds the same tag and publishes only when its build matches the GitHub APK byte for byte (see [`webtor.app.yml`](webtor.app.yml)).
-
-More detail: [Direct Play](docs/DIRECT_PLAY.md) · [Signing](docs/SIGNING.md) · [F-Droid submission](docs/FDROID_SUBMISSION.md) · [Privacy](PRIVACY.md)
-
----
+Technical documentation: [Direct Play](docs/DIRECT_PLAY.md) · [Signing](docs/SIGNING.md) · [Privacy](PRIVACY.md) · [Android engine build](engine-rs/docs/ANDROID_BUILD.md).
 
 ## Building from source
 
-**You need**
-- Linux and Git
-- Rust **1.99.1** via rustup, with target `aarch64-linux-android` and `~/.cargo/bin` on `PATH`
-- Android SDK (platforms 34 and 36, build-tools 34+) and NDK **28.2.13676358**
-- Java 21
-- For the built-in player: meson, ninja, pkg-config, autoconf, automake and libtool
+Use the Classic commit linked above to reproduce the torrent-only source; the default branch contains ongoing Full development and may not build successfully yet.
 
-**Debug build**
+The inherited Android build setup requires Linux, Git, Rust (with the Android ARM64 target), Java 21, Android SDK platforms 34 and 36, NDK 28.2.13676358, and native build tools (meson, ninja, pkg-config, autoconf, automake and libtool). Follow the repository's pinned versions and build scripts.
 
 ```bash
 cd android
@@ -283,114 +141,37 @@ JAVA_HOME=/usr/lib/jvm/java-21-openjdk \
   ANDROID_HOME=$HOME/Android/Sdk \
   ANDROID_NDK_HOME=$HOME/Android/Sdk/ndk/28.2.13676358 \
   ./gradlew :app:assembleDebug --no-daemon
-adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Gradle builds the Rust engine (`engine-rs/build-android.sh`) and the player libraries (`android/mpv/build.sh`, about 3 minutes the first time; it clones mpv, FFmpeg and their dependencies at pinned tags) and packages them for you. No Go, Node.js or JavaScript toolchain is needed.
+The Gradle build compiles the Rust engine and native player libraries. The release build uses `scripts/fdroid-release.sh`; distribution and signing instructions are in [docs/SIGNING.md](docs/SIGNING.md).
 
-**Tests**
+Tests (some inherited tests may currently fail; see [AGENTS.md](AGENTS.md)):
 
 ```bash
 cd android && ./gradlew :app:testDebugUnitTest :core:test --no-daemon -x buildRustEngine
+# From the repository root:
 cd engine-rs && cargo test --workspace
 ```
 
-**Release builds:** a local `assembleRelease` is fine for testing on your own phone. Published GitHub and F-Droid builds must come from `scripts/fdroid-release.sh` so they match F-Droid’s rebuild.
-
----
-
-## FAQ
-
-<details>
-<summary><strong>Which video players work?</strong></summary>
-
-The built-in player works out of the box. Any player that opens Android video links works too: VLC, mpv, Just Player and Nova Player all do, and players that accept playlists, subtitles and resume positions get those too. If a player cannot open the stream, switch Settings → Playback → *How players get the video* to **File proxy**.
-</details>
-
-<details>
-<summary><strong>Does it use mobile data?</strong></summary>
-
-Downloads run on any network by default; you can limit them to Wi-Fi or unmetered networks in Settings → Network. Seeding finished downloads is Wi-Fi only by default.
-</details>
-
-<details>
-<summary><strong>Will Direct Play fill up my storage?</strong></summary>
-
-No. Direct Play keeps video in a bounded RAM cache and saves only a small verified startup cache on disk, so you can watch large files on a nearly full phone.
-</details>
-
-<details>
-<summary><strong>Why do transfers stop in the background after a while?</strong></summary>
-
-Recent Android versions allow apps about 6 hours a day of background data transfer. Torrent Player shows a notification when that happens; opening the app continues the transfers.
-</details>
-
-<details>
-<summary><strong>Does it collect any data?</strong></summary>
-
-No. There are no ads, accounts, analytics or crash reporters. Peer country lookup uses an offline database inside the app. See the [privacy policy](PRIVACY.md).
-</details>
-
-<details>
-<summary><strong>Which devices are supported?</strong></summary>
-
-Phones and tablets on Android 8.0 or newer with a 64-bit ARM processor (arm64-v8a), which covers almost every phone sold since 2017. No root needed.
-</details>
-
-<details>
-<summary><strong>Is it legal?</strong></summary>
-
-BitTorrent is a legal technology used to share Linux distributions, open films, games and datasets. What you download is your responsibility; use Torrent Player only with content you have the right to share.
-</details>
-
----
-
 ## Contributing and support
 
-- **Found a bug or want a feature?** [Open an issue](https://github.com/karmugilen/torrent-player/issues/new). Include your Android version, phone model and, if possible, the magnet of a legal test torrent.
-- **Pull requests are welcome.** Run the tests in [Building from source](#building-from-source) first.
-- **Like the app?** Star the repo and tell a friend. It helps more people find a private, open source way to stream torrents.
+- Report issues or request features in [CineTor Issues](https://github.com/RosendoGaylord/torrent-player/issues).
+- Include the build code, Android version, device model, and steps to reproduce. Use lawful test torrents and remove private information from logs.
+- Contributions are welcome. Check the repository's build and testing instructions before submitting changes.
 
----
+## Credits and license
 
-## What’s new
+CineTor is based on [Torrent Player by karmugilen](https://github.com/karmugilen/torrent-player). Thanks to the upstream contributors and the open-source projects that make it possible.
 
-Full notes are on [GitHub Releases](https://github.com/karmugilen/torrent-player/releases).
+- App: [MIT License](LICENSE).
+- Native torrent engine: [Mozilla Public License 2.0](engine-rs/LICENSE), derived from [anacrolix/torrent](https://github.com/anacrolix/torrent); see [engine-rs/NOTICE.md](engine-rs/NOTICE.md).
+- mpv, FFmpeg and other bundled dependencies: see [NOTICE.md](NOTICE.md) for versions and license information.
+- Full development additionally uses [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor), subject to its own license; see the dependency notices.
 
-- **2.7.0**: Settings hub → subpages with grouped Playback / Appearance / Storage / Seeding. New installs seed **2× for 3 hours** (∞ and Forever available); Wi‑Fi-only seeding defaults off; unlimited upload while downloading. Details: Delete near the player, tap a video row to play; Big/Small home. **Desktop:** smooth touchpad scrolling, swarm map, library filters, PiP, engine restart and download notifications (Linux / Windows / macOS).
-- **2.6.0**: Home cards show **3 real keyframe pictures** (swipe to browse, tap to play) fetched before download. Direct Play **pauses when you close the player**. Player: subtitles you pick show, seek bar keeps seeking off the thin bar, small player shows buffer, Fit renamed Best fit. Engine keeps video index and picture pieces across restarts; force-stop subtitle crash fixed.
-- **2.5.1**: AMOLED black theme (default); quieter hold-for-speed pill; Left off follows PiP.
-- **2.5.0**: YouTube-like page player with swipe to fullscreen/PiP; series episode names, Previous/Next and Up next; brightness swipe; engine picks a free port when busy.
-- **2.4.5**: Player aspect ratio button (Fit, Crop, Stretch, 16:9, 4:3) and rotation lock; video waits until its length is known before playing.
-- **2.4.4**: Built-in video player with a seek bar that shows downloaded parts, seek prefetch, gestures, hold-and-slide speed, audio and subtitle tracks, and picture-in-picture. Pick it or your own player on first play.
-- **2.4.3**: Hole punching starts right away for peers behind routers and now works over IPv6. Direct Play gives back to the swarm while you watch and serves only verified video headers. Quieter Direct Play notification, and notification permission is asked when the app opens.
-- **2.4.2**: BitTorrent 2.0 (hybrid and pure v2), BEP 55 hole punching, BT1/BT2 and hole-punch counts in Connections, and a lighter app ↔ engine link.
-- **2.4.1**: `.torrent` files and download links, free space shown per volume (including SD cards), tidier settings.
-- **2.4.0**: The Rust engine replaces Go, with faster seek scheduling.
-
----
-
-## Star history
+CineTor does not host media or torrent catalogs. Only download, stream or share content that you have the right to access and distribute.
 
 <p align="center">
-  <a href="https://star-history.com/#karmugilen/torrent-player&Date">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=karmugilen/torrent-player&type=Date&theme=dark" />
-      <img src="https://api.star-history.com/svg?repos=karmugilen/torrent-player&type=Date" width="600" alt="Star history of Torrent Player" />
-    </picture>
-  </a>
+  <a href="https://github.com/RosendoGaylord/torrent-player">CineTor on GitHub</a> ·
+  <a href="https://github.com/RosendoGaylord/torrent-player/releases">Downloads</a> ·
+  <a href="https://github.com/RosendoGaylord/torrent-player/issues">Support</a>
 </p>
-
-If Torrent Player is useful to you, a star helps others find it.
-
----
-
-## Legal
-
-Use Torrent Player only with content you have the right to download or share. Screenshots and test fixtures use open Creative Commons films (*Big Buck Bunny* and *Sintel* &copy; Blender Foundation, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)).
-
-## License
-
-The app is released under the [MIT License](LICENSE). The torrent engine in `engine-rs/` is under the [Mozilla Public License 2.0](engine-rs/LICENSE), because it derives from [anacrolix/torrent](https://github.com/anacrolix/torrent); see [engine-rs/NOTICE.md](engine-rs/NOTICE.md).
-
-The built-in player uses mpv and FFmpeg, built from source as LGPL-2.1 shared libraries by [android/mpv/build.sh](android/mpv/build.sh). Versions and licenses are in [NOTICE.md](NOTICE.md).
