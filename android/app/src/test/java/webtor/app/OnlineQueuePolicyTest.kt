@@ -47,6 +47,16 @@ class OnlineQueuePolicyTest {
         assertEquals(bg, OnlineQueuePolicy.next(bg))
         assertEquals(bg, OnlineQueuePolicy.related(bg, bg.generation, listOf(e("x", origin = QueueOrigin.RELATED))))
     }
+    @Test fun selectedMiddleAndMultiplePrevious() {
+        val chosen = OnlineQueuePolicy.start(listOf(e("a"), e("b"), e("c")), "b")
+        assertEquals("c", OnlineQueuePolicy.next(chosen).current.id)
+        val c = OnlineQueuePolicy.next(OnlineQueuePolicy.next(initial()))
+        val a = OnlineQueuePolicy.previous(OnlineQueuePolicy.previous(c, 0), 0)
+        assertEquals("a", a.current.id)
+        val b = OnlineQueuePolicy.next(a)
+        assertEquals("b", b.current.id)
+        assertEquals("c", OnlineQueuePolicy.next(b).current.id)
+    }
     @Test fun relatedAndShuffleAndRemove() {
         val s = initial()
         val candidates = listOf(e("x", "a", QueueOrigin.RELATED), e("y", "z", QueueOrigin.RELATED),

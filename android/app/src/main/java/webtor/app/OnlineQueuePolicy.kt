@@ -16,7 +16,7 @@ internal data class OnlineQueueState(
     val history: List<QueueEntry> = emptyList(),
     val related: List<QueueEntry> = emptyList(),
     val visited: List<String> = emptyList(),
-    val returnNext: QueueEntry? = null,
+    val forward: List<QueueEntry> = emptyList(),
     val repeat: QueueRepeat = QueueRepeat.OFF,
     val shuffleSeed: Long? = null,
     val autoplay: Boolean = false,
@@ -35,7 +35,8 @@ internal object OnlineQueuePolicy {
         require(entries.map { it.id }.distinct().size == entries.size)
         require(entries.none { it.origin == QueueOrigin.RELATED })
         val selected = entries.first { it.id == selectedId }
-        return OnlineQueueState(selected, entries.toList(), setOf(selected.id), visited = listOf(selected.mediaKey))
+        val throughSelected = entries.take(entries.indexOf(selected) + 1).map { it.id }.toSet()
+        return OnlineQueueState(selected, entries.toList(), throughSelected, visited = listOf(selected.mediaKey))
     }
 
     fun append(s: OnlineQueueState, entry: QueueEntry, playNext: Boolean = false): OnlineQueueState {
@@ -51,7 +52,7 @@ internal object OnlineQueuePolicy {
         return s.copy(explicit = s.explicit.filterNot { it.id == id },
             played = s.played - id, priority = s.priority.filterNot { it == id },
             history = s.history.filterNot { it.id == id },
-            returnNext = s.returnNext?.takeUnless { it.id == id })
+            forward = s.forward.filterNot { it.id == id })
     }
 
     fun move(s: OnlineQueueState, id: String, toIndex: Int): OnlineQueueState {
@@ -65,7 +66,7 @@ internal object OnlineQueuePolicy {
     fun related(s: OnlineQueueState, generation: Long, candidates: List<QueueEntry>): OnlineQueueState {
         if (generation != s.generation || !s.foreground) return s
         val blocked = s.visited.toSet() + s.explicit.map { it.mediaKey } + s.current.mediaKey
-        val occupiedIds = (s.explicit + s.history + listOf(s.current) + listOfNotNull(s.returnNext)).map { it.id }.toSet()
+        val occupiedIds = (s.explicit + s.history + listOf(s.current) + s.forward).map { it.id }.toSet()
         return s.copy(related = candidates.asSequence()
             .filter { it.origin == QueueOrigin.RELATED && it.mediaKey !in blocked && it.id !in occupiedIds }
             .distinctBy { it.mediaKey }.distinctBy { it.id }.take(MAX_RELATED).toList())
@@ -87,7 +88,7 @@ internal object OnlineQueuePolicy {
     /** Manual Next ignores autoplay and repeat-one; suggestions only follow exhausted explicit entries. */
     fun next(s: OnlineQueueState): OnlineQueueState {
         if (!s.foreground) return s
-        s.returnNext?.let { return advance(s.copy(returnNext = null), it) }
+        s.forward.firstOrNull()?.let { return advance(s.copy(forward = s.forward.drop(1)), it) }
         val remaining = s.explicit.filter { it.id !in s.played && it.id != s.current.id }
         val priority = s.priority.firstNotNullOfOrNull { id -> remaining.firstOrNull { it.id == id } }
         val next = priority ?: ordered(remaining, s.shuffleSeed).firstOrNull()
@@ -107,7 +108,7 @@ internal object OnlineQueuePolicy {
         if (positionMs > 3_000L) return newAttempt(s)
         val prior = s.history.lastOrNull() ?: return newAttempt(s)
         return s.copy(current = prior, history = s.history.dropLast(1),
-            returnNext = s.current, related = emptyList(),
+            forward = (listOf(s.current) + s.forward).take(MAX_ENTRIES), related = emptyList(),
             visited = visit(s.visited, prior.mediaKey), generation = s.generation + 1, ended = false)
     }
 
