@@ -9,6 +9,7 @@ internal enum class OnlineService(val label: String, val serviceId: Int) {
 
     companion object {
         fun fromPage(raw: String): OnlineService? {
+            if (raw.length > 4096) return null
             val uri = try { URI(raw.trim()) } catch (_: Exception) { return null }
             if (!validOnlineUrl(uri)) return null
             val host = uri.host.lowercase(Locale.ROOT)
@@ -41,7 +42,7 @@ internal data class OnlineCandidate(val video: OnlineTrack, val audio: OnlineTra
 internal data class OnlineResolved(
     val title: String, val live: Boolean, val candidates: List<OnlineCandidate>,
     val qualityCandidates: List<OnlineCandidate> = candidates, val audioOnly: Boolean = false,
-    val related: List<OnlineResult> = emptyList(),
+    val related: List<OnlineResult> = emptyList(), val canonicalPage: String? = null,
 )
 
 /** Manual switching is exact for direct files; manifest tracks are selected by Media3. */

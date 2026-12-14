@@ -47,6 +47,11 @@ internal object OnlineQueuePolicy {
             priority = if (playNext) listOf(entry.id) + s.priority else s.priority)
     }
 
+    fun prioritize(s: OnlineQueueState, id: String): OnlineQueueState {
+        if (id == s.current.id || s.explicit.none { it.id == id }) return s
+        return s.copy(played = s.played - id, forward = s.forward.filterNot { it.id == id }, priority = listOf(id) + s.priority.filterNot { it == id })
+    }
+
     fun remove(s: OnlineQueueState, id: String): OnlineQueueState {
         if (id == s.current.id) return s // Playing item remains until explicit transition.
         return s.copy(explicit = s.explicit.filterNot { it.id == id },
@@ -115,7 +120,7 @@ internal object OnlineQueuePolicy {
 
     fun select(s: OnlineQueueState, id: String): OnlineQueueState {
         if (!s.foreground || id == s.current.id) return s
-        val entry = (s.explicit + s.related).firstOrNull { it.id == id } ?: return s
+        val entry = (s.explicit + s.forward + s.related).firstOrNull { it.id == id } ?: return s
         return advance(s.copy(forward = emptyList()), entry)
     }
 
@@ -129,7 +134,7 @@ internal object OnlineQueuePolicy {
     private fun visit(previous: List<String>, key: String): List<String> =
         (previous.filterNot { it == key } + key).takeLast(MAX_ENTRIES)
 
-    private fun ordered(entries: List<QueueEntry>, seed: Long?): List<QueueEntry> =
+    fun ordered(entries: List<QueueEntry>, seed: Long?): List<QueueEntry> =
         if (seed == null) entries else entries.sortedWith(compareBy<QueueEntry> {
             Random(seed xor it.id.hashCode().toLong()).nextLong()
         }.thenBy { it.id })
