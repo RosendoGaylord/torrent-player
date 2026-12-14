@@ -174,3 +174,7 @@ Owner reports diagnostics scrolling issue resolved in v161 and no longer notices
 ## v161 — owner 4K60 screenshot evidence (2026-12-15 IST)
 
 Owner supplied fullscreen screenshots showing 3840×2160 VP9, Qualcomm c2.qti.vp9.decoder, AAC mp4a.40.2, segmented DASH separate A/V, source 60.00 fps and sampled renderer output 59.7 fps. Diagnostics screenshot explicitly says Playing while green device overlay reads 120; other fullscreen playback screenshots show 60, with and without controls. Owner describes 60 during playback and 120 when paused; screenshot also demonstrates 120 while diagnostics is open and playback is Playing. Overlay is consistent with display refresh indication but its exact measurement method is not confirmed. Do not equate overlay Hz with UI rendered FPS, infer actual tunneling (only Requested, device-dependent), zero dropped frames, or sustained performance from this sample. Supports owner-reported smooth 4K60 playback; no code change or version bump.
+
+## v161 Full Stable — publication on hold
+
+The signed APK links to upstream v2.4.4 notices. GPL interactive notice coverage and complete dependency source access remain unresolved. [Distribution review](docs/V161_SOURCE.md).

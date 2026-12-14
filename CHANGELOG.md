@@ -152,3 +152,7 @@ Owner explicitly requested a cohesive NewPipe-inspired implementation, not repea
 ## v161 — owner follow-up: diagnostics and background responsiveness (2026-12-15 IST)
 
 Owner reports diagnostics scrolling issue resolved in v161 and no longer notices phone slowdown during background music (tentative improvement, not a measured or long-duration result). Owner observed that previously diagnostics scrolling ran at an indicated 60 FPS during video playback and 120 FPS when video was paused/stopped, with smoother scrolling while paused. This is owner-reported observation; display refresh, UI frame rate, renderer output and root cause have not been independently distinguished or measured. All three originally reported symptoms now have positive owner feedback: playback smoothness and diagnostics scrolling confirmed resolved in tested scenarios; background responsiveness appears resolved. Preserve v161 as the accepted playback baseline. Broader regression, Android 14 compatibility and quantitative/long-duration resource tests remain unverified. No public release approval; v162 verified extractor updates remain a separate provisional milestone, not started. Docs only; no app version change.
+
+## v161 Full Stable — publication on hold
+
+Verified the signed build #64 APK against the original Classic certificate and prepared [draft release notes](docs/V161_RELEASE_NOTES.md). No new build or publication. [Distribution review](docs/V161_SOURCE.md).
