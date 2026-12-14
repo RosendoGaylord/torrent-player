@@ -29,15 +29,23 @@ internal object NewPipeMediaProvider : OnlineMediaProvider {
     private val mutex = Mutex()
     private val initializedExtractor by lazy { NewPipe.init(ExtractorDownloader()) }
 
+    private fun resultItem(service: OnlineService, item: StreamInfoItem): OnlineResult? {
+        if (OnlineService.fromPage(item.url) != service) return null
+        val canonical = try {
+            NewPipe.getService(service.serviceId).streamLHFactory.fromUrl(item.url).url
+        } catch (_: Exception) { return null }
+        if (OnlineService.fromPage(canonical) != service) return null
+        return try { OnlineResult(canonical, item.name.orEmpty().take(500), item.uploaderName.orEmpty().take(250),
+            item.duration, item.thumbnails.orEmpty().firstOrNull { isOnlineMediaUrl(it.url) }?.url) } catch (_: Exception) { null }
+    }
+
     override suspend fun search(service: OnlineService, query: String): List<OnlineResult> = withContext(Dispatchers.IO) {
         mutex.withLock {
             initializedExtractor
             val source = NewPipe.getService(service.serviceId)
             val result = SearchInfo.getInfo(source, source.searchQHFactory.fromQuery(query.trim().take(300)))
-            result.relatedItems.filterIsInstance<StreamInfoItem>().mapNotNull {
-                if (OnlineService.fromPage(it.url) != service) null
-                else OnlineResult(it.url, it.name, it.uploaderName.orEmpty(), it.duration)
-            }.distinctBy { it.page }.take(80)
+            result.relatedItems.filterIsInstance<StreamInfoItem>().mapNotNull { resultItem(service, it) }
+                .distinctBy { it.page }.take(80)
         }
     }
 
@@ -78,7 +86,10 @@ internal object NewPipeMediaProvider : OnlineMediaProvider {
             val candidates = onlineCandidates(muxed, videoOnly, audio, manifests, audioOnly, live, maxHeight)
             val catalog = onlineCandidates(muxed, videoOnly, audio, manifests, audioOnly, live, Int.MAX_VALUE, limit = 64)
             if (candidates.isEmpty()) throw IOException("No supported HTTPS stream is available")
-            OnlineResolved(info.name, live, candidates, catalog, audioOnly)
+            val related = info.relatedItems.orEmpty().filterIsInstance<StreamInfoItem>().asSequence()
+                .filter { item -> (item.streamType in setOf(StreamType.AUDIO_STREAM, StreamType.AUDIO_LIVE_STREAM, StreamType.POST_LIVE_AUDIO_STREAM)) == audioOnly }
+                .mapNotNull { resultItem(service, it) }.distinctBy { it.page }.take(20).toList()
+            OnlineResolved(info.name, live, candidates, catalog, audioOnly, related, info.url)
         }
     }
 }

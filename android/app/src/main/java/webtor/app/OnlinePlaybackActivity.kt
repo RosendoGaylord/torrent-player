@@ -44,6 +44,20 @@ class OnlinePlaybackActivity : ComponentActivity() {
     private var audioOnly by mutableStateOf(false)
     private var adaptive by mutableStateOf(false)
     private var page = ""
+    private lateinit var mediaQueue: OnlineQueueController
+    private var queueRevision by mutableIntStateOf(0)
+    private val queuePrefs by lazy { getSharedPreferences("online_queue_preferences", MODE_PRIVATE) }
+    private var sessionId = ""
+    private var persistError by mutableStateOf(false)
+    private fun persistQueue() {
+        if (!::mediaQueue.isInitialized || sessionId.isBlank()) return
+        val position = player?.currentPosition ?: resumeAt
+        persistError = !OnlineQueueSessions.save(this, sessionId, mediaQueue, position, maxHeight)
+    }
+    private fun updateQueue(save: Boolean = true) {
+        queueRevision++
+        if (save) persistQueue()
+    }
     private var maxHeight = 1080
     private var job: Job? = null
     private var generation = 0
@@ -57,14 +71,22 @@ class OnlinePlaybackActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        page = intent.getStringExtra("page").orEmpty()
+        val requestedId = savedInstanceState?.getString("queueSession") ?: intent.getStringExtra("queueSession")
+        val restoring = savedInstanceState != null || intent.getBooleanExtra("resumeQueue", false)
+        val stored = if (restoring && requestedId != null) OnlineQueueSessions.load(this, requestedId) else null
+        page = stored?.queue?.item()?.page ?: savedInstanceState?.getString("currentPage") ?: intent.getStringExtra("page").orEmpty()
         if (OnlineService.fromPage(page) == null) { finish(); return }
-        maxHeight = intent.getIntExtra("maxHeight", 1080).coerceIn(360, 2160)
-        resumeAt = savedInstanceState?.getLong("position") ?: 0L
+        sessionId = requestedId ?: java.util.UUID.randomUUID().toString()
+        mediaQueue = stored?.queue ?: OnlineQueueSessions.consume(requestedId)
+            ?: OnlineQueueController(OnlineResult(page, intent.getStringExtra("title") ?: "Online media", "", 0))
+        if (stored == null) mediaQueue.autoplay(queuePrefs.getBoolean("autoplay", false))
+        title = mediaQueue.item()?.title ?: "Online media"
+        maxHeight = stored?.maxHeight ?: intent.getIntExtra("maxHeight", 1080).coerceIn(360, 2160)
+        resumeAt = stored?.position ?: savedInstanceState?.getLong("position") ?: 0L
         quality = savedInstanceState?.getInt("quality") ?: 0
         speed = savedInstanceState?.getFloat("speed", 1f) ?: 1f
         fitMode = savedInstanceState?.getInt("fitMode") ?: 0
-        desiredPlay = savedInstanceState?.getBoolean("play", true) ?: true
+        desiredPlay = if (restoring) false else true
         fullscreen = savedInstanceState?.getBoolean("fullscreen") ?: false
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -84,6 +106,9 @@ class OnlinePlaybackActivity : ComponentActivity() {
                         if (fullscreen) hide(WindowInsetsCompat.Type.systemBars()) else show(WindowInsetsCompat.Type.systemBars())
                     }
                 }
+                val queueVersion = queueRevision
+                val upcoming = remember(queueVersion) { mediaQueue.upcoming() }
+                val queueState = remember(queueVersion) { mediaQueue.state }
                 OnlinePlayerScreen(
                     player = player, title = title, loading = loading, error = error,
                     fullscreen = fullscreen, requestedQuality = quality, autoCap = maxHeight,
@@ -96,16 +121,47 @@ class OnlinePlaybackActivity : ComponentActivity() {
                     onFitMode = { fitMode = it },
                     onTogglePlay = { player?.let { p ->
                         if (p.playbackState == Player.STATE_ENDED) {
-                            p.seekToDefaultPosition()
-                            desiredPlay = true
-                        } else desiredPlay = !p.playWhenReady
-                        p.playWhenReady = desiredPlay
+                            mediaQueue.newAttempt()
+                            transition(mediaQueue.item())
+                        } else {
+                            desiredPlay = !p.playWhenReady
+                            p.playWhenReady = desiredPlay
+                        }
                     } },
                     onAudio = ::selectAudio,
                     onRetry = { rememberPlayback(); refreshed = false; resolve(resumeAt) },
+                    upcoming = upcoming, queueState = queueState, queueSaveFailed = persistError,
+                    onQueueSelect = { id -> transition(mediaQueue.select(id)) },
+                    onQueueNext = { transition(mediaQueue.next()) },
+                    onQueuePrevious = { transition(mediaQueue.previous(player?.currentPosition ?: resumeAt)) },
+                    onQueueAutoplay = { value ->
+                        mediaQueue.autoplay(value)
+                        queuePrefs.edit().putBoolean("autoplay", value).apply()
+                        updateQueue()
+                    },
+                    onQueueRepeat = { mediaQueue.repeat(); updateQueue() },
+                    onQueueShuffle = { mediaQueue.shuffle(); updateQueue() },
+                    onQueueRemove = { id -> mediaQueue.remove(id); updateQueue() },
+                    onQueueMove = { id, delta -> mediaQueue.move(id, delta); updateQueue() },
+                    onQueueEnqueue = { id, priority -> mediaQueue.enqueueSuggestion(id, priority); updateQueue() },
                 )
             }
         }
+    }
+
+    private fun transition(item: OnlineResult?) {
+        if (item == null || !foreground || isFinishing) { updateQueue(); return }
+        releasePlayer()
+        page = item.page
+        title = item.title
+        quality = 0
+        qualities = emptyList()
+        audioOnly = false
+        resumeAt = 0L
+        refreshed = false
+        desiredPlay = true
+        updateQueue()
+        resolve(0L)
     }
 
     private fun setFullscreenMode(enabled: Boolean) {
@@ -117,6 +173,7 @@ class OnlinePlaybackActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         foreground = true
+        if (::mediaQueue.isInitialized) { mediaQueue.foreground(true); updateQueue() }
         if (OnlineService.fromPage(page) != null && player == null && job?.isActive != true) resolve(resumeAt)
     }
 
@@ -142,6 +199,10 @@ class OnlinePlaybackActivity : ComponentActivity() {
                 if (token != generation || isFinishing || !foreground) return@launch
                 resolved = result
                 title = result.title
+                val previous = mediaQueue.item()
+                mediaQueue.resolved(OnlineResult(page, result.title, previous?.uploader.orEmpty(), previous?.duration ?: 0),
+                    result.related.filterNot { it.page == result.canonicalPage })
+                updateQueue()
                 audioOnly = result.audioOnly
                 queue = onlineQualityQueue(result, quality)
                 // A changed service may no longer offer the previous manual quality.
@@ -252,6 +313,8 @@ class OnlinePlaybackActivity : ComponentActivity() {
             }
             val primary = source(candidate.video)
             val media = candidate.audio?.let { MergingMediaSource(primary, source(it)) } ?: primary
+            mediaQueue.newAttempt()
+            val queueGeneration = mediaQueue.state.generation
             val p = ExoPlayer.Builder(this).build()
             player = p
             applyVideoPreference(p)
@@ -265,6 +328,19 @@ class OnlinePlaybackActivity : ComponentActivity() {
                 override fun onPlaybackStateChanged(state: Int) {
                     if (player !== p) return
                     loading = state == Player.STATE_BUFFERING || state == Player.STATE_IDLE
+                    if (state == Player.STATE_ENDED && p.playWhenReady && foreground) {
+                        lifecycleScope.launch {
+                            kotlinx.coroutines.yield()
+                            if (player === p && foreground && !isFinishing && p.playWhenReady && p.playbackState == Player.STATE_ENDED) {
+                                val next = mediaQueue.ended(queueGeneration)
+                                if (next == null) {
+                                    desiredPlay = false
+                                    p.playWhenReady = false
+                                }
+                                transition(next)
+                            }
+                        }
+                    }
                 }
                 override fun onPlayerError(failure: PlaybackException) {
                     if (player !== p || isFinishing) return
@@ -301,6 +377,7 @@ class OnlinePlaybackActivity : ComponentActivity() {
     override fun onStop() {
         foreground = false
         rememberPlayback()
+        if (::mediaQueue.isInitialized) { mediaQueue.foreground(false); updateQueue() }
         generation++
         job?.cancel()
         job = null
@@ -313,6 +390,9 @@ class OnlinePlaybackActivity : ComponentActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         rememberPlayback()
+        persistQueue()
+        outState.putString("queueSession", sessionId)
+        outState.putString("currentPage", page)
         outState.putLong("position", resumeAt)
         outState.putInt("quality", quality)
         outState.putFloat("speed", speed)

@@ -82,9 +82,22 @@ internal fun OnlineMediaContent(modifier: Modifier = Modifier, bottomContentPadd
     var busy by remember { mutableStateOf(false) }
     var job by remember { mutableStateOf<Job?>(null) }
     var generation by remember { mutableIntStateOf(0) }
-    fun play(page: String) {
+    fun play(page: String, selected: OnlineResult? = null) {
+        val initial = selected ?: OnlineResult(page, "Online media", "", 0)
+        val tail = if (selected != null) results.dropWhile { it.page != selected.page }.drop(1) else emptyList()
+        val session = OnlineQueueSessions.prepare(initial, tail)
         context.startActivity(Intent(context, OnlinePlaybackActivity::class.java)
-            .putExtra("page", page).putExtra("maxHeight", maxHeight))
+            .putExtra("page", page).putExtra("title", initial.title).putExtra("queueSession", session)
+            .putExtra("maxHeight", maxHeight))
+    }
+    var savedQueue by remember { mutableStateOf(OnlineQueueSessions.load(context)) }
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) savedQueue = OnlineQueueSessions.load(context)
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     fun submit() {
         val term = query.trim()
@@ -249,6 +262,18 @@ internal fun OnlineMediaContent(modifier: Modifier = Modifier, bottomContentPadd
         SettingsButton(onClick = { submit() }, enabled = query.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
             Text("Search / Open")
         }
+        savedQueue?.let { saved ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                SettingsOutlinedButton(onClick = {
+                    val current = saved.queue.item() ?: return@SettingsOutlinedButton
+                    context.startActivity(Intent(context, OnlinePlaybackActivity::class.java)
+                        .putExtra("page", current.page).putExtra("title", current.title)
+                        .putExtra("queueSession", saved.id).putExtra("resumeQueue", true)
+                        .putExtra("maxHeight", saved.maxHeight))
+                }, modifier = Modifier.weight(1f)) { Text("Resume queue") }
+                SettingsOutlinedButton(onClick = { OnlineQueueSessions.clear(context); savedQueue = null }) { Text("Clear") }
+            }
+        }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Text("NewPipeExtractor ${NewPipeMediaProvider.version} · Online media only",
@@ -257,7 +282,7 @@ internal fun OnlineMediaContent(modifier: Modifier = Modifier, bottomContentPadd
             contentPadding = PaddingValues(bottom = bottomContentPadding)) {
             items(results, key = { it.page }) { item ->
                 val shape = RoundedCornerShape(22.dp)
-                ThemedCard(modifier = Modifier.fillMaxWidth().clip(shape).clickable { play(item.page) },
+                ThemedCard(modifier = Modifier.fillMaxWidth().clip(shape).clickable { play(item.page, item) },
                     shape = shape) {
                     Column(Modifier.fillMaxWidth().advancedGlassSurface(radiusDp = 22f, style = 1f).padding(14.dp)) {
                         Text(item.title, style = MaterialTheme.typography.titleMedium)
