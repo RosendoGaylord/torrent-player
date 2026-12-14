@@ -41,6 +41,17 @@ Before introducing or upgrading an external library, or pushing a fix that trigg
 - Do not blindly retry a failed build or suppress errors globally; establish the concrete diagnostic and check related failure modes. Keep existing features and UI unchanged unless the owner expressly approves UI changes.
 - Record the compatibility findings, tests, unresolved risks and build outcome in the handoff documents. A successful CI build alone is not proof of runtime compatibility or release readiness.
 
+## Mandatory continuous licensing and dependency compliance (owner decision, 2026-12-15 IST)
+
+Perform compliance as part of every feature milestone, not as a last-minute release exercise. This applies to all future agents and both existing and newly added dependencies, native libraries, assets and data.
+
+- Before adding/upgrading a dependency, review the exact version, license/SPDX expression, compatibility of the combined distribution, transitive dependencies, source availability, required notices and modifications, security advisories, integrity, and toolchain/API compatibility. Prefer pinned, verifiable, maintainable dependencies. Do not bypass license or integrity checks.
+- Keep in-app legal notices, copyright attribution, source/notice links, component licenses, distribution documentation and rebuild/relink instructions accurate when introducing changes. Preserve existing component license grants, application identity, signing and Classic v144. Obtain owner approval for visible UI/UX changes under the standing rule.
+- Reuse the v162 actual-build evidence pipeline and [distribution audit](docs/v162/README.md) as the baseline; capture the resolved Gradle runtime and relevant build configurations, selected artifacts and checksums, Cargo target graph/lockfile checksums, exact native revisions/submodules, required assets and license notices. Review deltas each milestone; for release candidates verify the full relevant graph against the actual build, not only declarations or a later dependency resolution.
+- Automate deterministic checks where practical; ensure missing source, mismatched hashes or unresolved distribution obligations are reported as blockers, not silently waived. Keep evidence and source-kit generation reproducible; do not add signing credentials, private information or large generated archives to Git.
+- Before public release, provide the exact version's corresponding source kit, notices, build/modification/relink instructions and checksums with equivalent free public access alongside the signed APK. Do not rely solely on expiring CI artifacts or a GitHub auto-generated source snapshot. Verify published downloads, keep source available for the applicable distribution period, and preserve owner release approval and device smoke-test gates.
+- Record the audit, actual commit/build, remaining gaps and next actions in the project logs. Do not claim formal legal clearance, universal compatibility or device-test success from an automated audit or CI alone. If an obligation remains unclear, document it and resolve it before publication.
+
 ## Workflow and verification
 
 - Inspect the relevant files and existing tests first, respect current branch state, preserve unrelated changes, and avoid concurrent writes or force pushes.
