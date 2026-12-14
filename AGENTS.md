@@ -19,7 +19,7 @@ Reconcile those files with the actual default branch, versionCode, commit histor
 - Skip further CPU/thermal optimization, advanced decoding changes and download manager upgrades unless the owner explicitly reopens them. Existing implementations must keep working.
 - Classic v144 is the torrent-only baseline. Preserve its tag and signed release asset; never retag or overwrite it for Full.
 - Full v145+ is separate online-media development. Keep failures in the online path isolated from the torrent engine/player.
-- Fix and verify v145 before proceeding to v146. Use pinned extractor dependencies and a reviewed, tested, signed APK update pipeline. No remote executable JAR/DEX loading.
+- v145 and v146 CI succeeded and owner has reported playback. v147 is the explicitly approved Online Player redesign only. Verify new player and regressions before starting the deferred extractor update milestone (provisionally v148). Use pinned extractor dependencies and a reviewed, tested, signed APK update pipeline. No remote executable JAR/DEX loading.
 - Never silently change application ID, signing keys, dependency security checks or release compatibility. Never commit tokens, secrets, private logs or credentials.
 - Make the smallest justified changes. Do not add unrelated features. Publish releases only with owner approval and verified assets.
 

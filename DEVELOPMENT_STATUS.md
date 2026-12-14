@@ -21,7 +21,9 @@ Snapshot: 2026-12-14 (IST). Recheck the live branch and Actions before starting 
 | 145 (fix) | [`6214d3a`](https://github.com/RosendoGaylord/torrent-player/commit/6214d3a5691f2a1cd936c38f497e9962c8bdb975) | [#46](https://github.com/RosendoGaylord/torrent-player/actions/runs/49170068960) | Failed at release minification (R8); signing skipped |
 | 145 (R8 fix) | [`27a0585`](https://github.com/RosendoGaylord/torrent-player/commit/27a058570434839472c9cdbdcc2e379c77286331) | [CI #47](https://github.com/RosendoGaylord/torrent-player/actions/runs/49171378619) | Success; signed APK and original certificate verified |
 
-| 146 (UI follow-up) | [`7b3da70`](https://github.com/RosendoGaylord/torrent-player/commit/7b3da702a7b76b39d7d3026cb17be98db59fdb14) | [CI #48](https://github.com/RosendoGaylord/torrent-player/actions/runs/49174162017) — in_progress | Owner-approved dock + Liquid Glass; build/device verification pending |
+| 146 (UI follow-up) | [`7b3da70`](https://github.com/RosendoGaylord/torrent-player/commit/7b3da702a7b76b39d7d3026cb17be98db59fdb14) | [CI #48](https://github.com/RosendoGaylord/torrent-player/actions/runs/49174162017) | Success; signed APK; owner screenshots confirm new dock, search and playing video |
+
+| 147 (Advanced Online Player) | [`8b5d283`](https://github.com/RosendoGaylord/torrent-player/commit/8b5d2834becd03125710632d187d68287b9b8d4b) | [CI #49](https://github.com/RosendoGaylord/torrent-player/actions/runs/49238519049) | In progress; Android compilation/signing pending |
 
 Documentation changes do not constitute a new app build.
 
@@ -38,7 +40,7 @@ Documentation changes do not constitute a new app build.
 2. Test an in-place v144 to v145 update on a device, preserving settings/library data; verify live extraction and playback. CI success does not establish device compatibility.
 3. Regression-test Classic behaviors: torrent add/search/download, Direct Play, seeking, cache pressure, playback/resume, external player, settings and upgrade compatibility.
 4. Test online search, direct URL resolution, quality/track selection, supported HLS/DASH/HTTPS paths, expiry refresh, error handling, cancellation, DNS, and isolation from torrent playback. These are planned acceptance checks, not claims that all features already work.
-5. Update these handoff documents with exact commit, workflow, outcome, owner decisions and next action. The owner prioritized the v146 online UI follow-up; defer the extractor update milestone to a later build (provisionally v147), after baseline and UI regression checks.
+5. Update these handoff documents with exact commit, workflow, outcome, owner decisions and next action. The owner prioritized v147 Advanced Online Player; defer verified extractor updates to a later build (provisionally v148), after baseline and player regression checks.
 
 ## Signing and updater audit (2026-12-14)
 
@@ -50,7 +52,7 @@ Documentation changes do not constitute a new app build.
 
 ## Owner constraints
 
-Existing UI accepted and locked except the explicitly authorized online tab + online search styling in v146. Skip additional CPU/thermal changes, advanced decoder changes and download-manager upgrades. Prefer stability, backwards compatibility, narrowly scoped changes and no unnecessary features. Preserve v144. Do not change signing keys or application ID without approval.
+Existing UI accepted and locked except the explicitly authorized online tab/search styling in v146 and Online Video Player redesign in v147. No blanket permission to redesign other screens. Skip additional CPU/thermal changes, advanced decoder changes and download-manager upgrades. Prefer stability, backwards compatibility, narrowly scoped changes and no unnecessary features. Preserve v144. Do not change signing keys or application ID without approval.
 
 ## Access and limits
 
@@ -63,3 +65,10 @@ This handoff is reconstructed from the available earlier conversation and Git hi
 - Dock order: Search, Library, Online, Settings. Online uses the same home glass dock; remove the redundant Online videos pill from torrent search.
 - Reuse existing glass shader, search-field styling, SettingsButton/SettingsOutlinedButton and ThemedCard; no new dependency or changes to extractor, playback, signing or update mechanism. Preserve online query/service/quality across dock switches; result list can be reloaded.
 - Bump versionCode to 146 so the existing updater detects the new build. Static source/diff review performed; Android compilation and device UI checks pending. Check dock spacing, back navigation, keyboard, light/dark modes and online/torrent playback.
+
+## v147 owner-approved scope and handoff
+
+- Owner approved complete Online Video Player redesign after v146 screenshots. v147 adds dark translucent glass controls, safe-inset title, portrait/landscape fullscreen, auto-hide, actual available resolution selection, Media3 adaptive tracks where present, position/play state/speed preservation on source rebuild, volume/brightness/seek gestures, double tap, audio tracks, fit/fill/zoom, buffered seek bar. No dependency bump, signing change or Torrent Player changes.
+- v146 CI #48 successful, signed [artifact 16701089009](https://github.com/RosendoGaylord/torrent-player/actions/runs/49174162017/artifacts/16701089009), expires 2026-12-27 22:51:17 UTC. Owner screenshots show dock, search screen and online video playing; full regression coverage not established.
+- Pinned Media3 1.6.1 APIs checked against upstream source; existing PlayerGestures and glass feedback reused. Exact staged OnlineMediaPolicy.kt compiled on local Kotlin/JVM and 14 smoke assertions passed (matching blob e8ca5f1). Added JUnit policy case; Android SDK/build/device tests unavailable locally. CI #49 started; signing and visual/runtime verification pending.
+- [v147 commit](https://github.com/RosendoGaylord/torrent-player/commit/8b5d2834becd03125710632d187d68287b9b8d4b) / [CI #49](https://github.com/RosendoGaylord/torrent-player/actions/runs/49238519049). Next: inspect CI and signed artifact; test portrait/fullscreen/back, safe areas, actual quality menu and switching (including pause and seek position), speed, audio selection, fit/fill/zoom, gestures, buffering and retry. Adaptive behavior requires an adaptive manifest; progressive files may reopen and buffer, and audio overrides are scoped to the current stream. The glass controls are translucent overlays, not actual decoded-video backdrop blur. Live stream source switches may return to live edge. Do not claim seamless/no-buffer switching or full device verification.
