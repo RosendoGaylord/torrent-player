@@ -608,9 +608,9 @@ internal fun OnlinePlayerScreen(
                 item(key = "options") {
                     BoxWithConstraints(Modifier.fillMaxWidth()) {
                         val count = if (audioOnly) 3 else 5
-                        val tileWidth = ((maxWidth - 4.dp * (count - 1).toFloat()) / count.toFloat()).coerceAtLeast(60.dp)
+                        val tileWidth = ((maxWidth - 4.dp * (count - 1).toFloat()) / count.toFloat()).coerceIn(64.dp, 72.dp)
                         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
                             if (!audioOnly) OnlineOptionTile(Icons.Default.HighQuality, "Quality", qualityLabel, tileWidth, qualityEnabled) {
                                 menu = OnlineMenu.Quality; showControls()
                             }
@@ -854,20 +854,26 @@ private fun OnlineTimeline(played: Float, buffered: Float, enabled: Boolean,
 private fun OnlineOptionTile(icon: ImageVector, label: String, value: String, width: Dp,
     enabled: Boolean = true, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(16.dp)
     val palette = onlinePlayerPalette()
-    Column(Modifier.width(width).heightIn(min = 56.dp).settingsPress(source).clip(shape)
-        .background(Brush.verticalGradient(palette.icon))
-        .advancedGlassSurface(radiusDp = 18f, style = 1f, interaction = source)
-        .border(1.dp, Brush.linearGradient(listOf(palette.highlight.copy(alpha = if (palette.dark) 0.42f else 0.98f), palette.edge)), shape)
-        .clickable(enabled = enabled, interactionSource = source, indication = null, onClick = onClick)
-        .padding(horizontal = 3.dp, vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        val tint = palette.foreground.copy(alpha = if (enabled) 1f else 0.42f)
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
-        Text(label, color = tint, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(value, color = palette.secondary.copy(alpha = if (enabled) 1f else 0.42f),
-            style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Box(Modifier.width(width).height(48.dp).settingsPress(source)
+        .clickable(enabled = enabled, interactionSource = source, indication = null, onClick = onClick),
+        contentAlignment = Alignment.Center) {
+        Row(Modifier.fillMaxWidth().height(38.dp).clip(shape)
+            .background(Brush.verticalGradient(palette.icon))
+            .advancedGlassSurface(radiusDp = 16f, style = 1f, interaction = source)
+            .border(1.dp, Brush.linearGradient(listOf(palette.highlight.copy(alpha = if (palette.dark) 0.42f else 0.98f), palette.edge)), shape)
+            .padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically) {
+            val tint = palette.foreground.copy(alpha = if (enabled) 1f else 0.42f)
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
+            Column(Modifier.weight(1f, fill = false)) {
+                Text(label, color = tint, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(value, color = palette.secondary.copy(alpha = if (enabled) 1f else 0.42f),
+                    style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
     }
 }
 
@@ -908,23 +914,26 @@ private fun OnlineBackgroundToggle(checked: Boolean, width: Dp, onCheckedChange:
     val palette = onlinePlayerPalette()
     val source = remember { MutableInteractionSource() }
     val tint = if (checked) VideoWhite else palette.foreground
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(16.dp)
     IconToggleButton(checked = checked, onCheckedChange = onCheckedChange,
-        interactionSource = source,
-        modifier = Modifier.width(width).height(56.dp)
-            .settingsPress(source).clip(shape)
+        interactionSource = source, modifier = Modifier.width(width).height(48.dp).settingsPress(source)) {
+        Row(Modifier.fillMaxWidth().height(38.dp).clip(shape)
             .background(Brush.verticalGradient(if (checked)
                 listOf(Color(0xFF8B5CF6), Color(0xFF6330B5)) else palette.icon))
-            .advancedGlassSurface(radiusDp = 18f, style = if (checked) 2f else 1f, interaction = source)
+            .advancedGlassSurface(radiusDp = 16f, style = if (checked) 2f else 1f, interaction = source)
             .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = if (palette.dark) 0.48f else 0.98f),
-                if (checked) Color(0xFFA855F7) else palette.edge.copy(alpha = 0.7f))), shape)) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (checked) Color(0xFFA855F7) else palette.edge.copy(alpha = 0.7f))), shape)
+            .padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.MusicNote,
                 if (checked) "Background playback on" else "Background playback off",
-                tint = tint, modifier = Modifier.size(18.dp))
-            Text(if (checked) "BG ON" else "BG OFF", color = tint,
-                style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                tint = tint, modifier = Modifier.size(14.dp))
+            Column {
+                Text("BG", color = tint, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                Text(if (checked) "ON" else "OFF", color = tint,
+                    style = MaterialTheme.typography.labelSmall, maxLines = 1)
+            }
         }
     }
 }
