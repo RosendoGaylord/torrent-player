@@ -156,3 +156,7 @@ Owner reports diagnostics scrolling issue resolved in v161 and no longer notices
 ## v161 Full Stable — publication on hold
 
 Verified the signed build #64 APK against the original Classic certificate and prepared [draft release notes](docs/V161_RELEASE_NOTES.md). No new build or publication. [Distribution review](docs/V161_SOURCE.md).
+
+## v162 — Full licensing corrections, 2026-12-15 IST
+
+Settings → About now shows Full’s GPLv3-or-later rights and warranty notice and links to CineTor source and notices. Code 162 allows updates over v161 with the original signing key. CI #65 built and signed the compliance candidate and exported its resolved sources and dependencies. [Verification and distribution record](docs/v162/README.md). No playback or dependency changes. Unpublished.

@@ -222,7 +222,7 @@ CineTor is based on [Torrent Player by karmugilen](https://github.com/karmugilen
 - Original app code: [MIT License](LICENSE).
 - Native torrent engine: [Mozilla Public License 2.0](engine-rs/LICENSE), derived from [anacrolix/torrent](https://github.com/anacrolix/torrent); see [engine-rs/NOTICE.md](engine-rs/NOTICE.md).
 - mpv, FFmpeg and other bundled dependencies: see [NOTICE.md](NOTICE.md) for versions and license information.
-- Full v161 integrates [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor) under GPL-3.0-or-later. See the [combined distribution and corresponding source review](docs/V161_SOURCE.md). Publication is on hold.
+- Full v162 integrates [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor) under GPL-3.0-or-later. See the [combined distribution and corresponding source review](docs/v162/README.md). Publication is on hold.
 
 CineTor does not host media or torrent catalogs. Only download, stream or share content that you have the right to access and distribute.
 

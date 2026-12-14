@@ -1,0 +1,1154 @@
+toolchain	8.11.1	21.0.13.1
+component	:app:releaseRuntimeClasspath	project :app
+edge	:app:releaseRuntimeClasspath	project :app	org.jetbrains.kotlin:kotlin-stdlib:2.0.21	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	project :app	project :core	project :core
+edge	:app:releaseRuntimeClasspath	project :app	androidx.compose:compose-bom:2024.10.01	androidx.compose:compose-bom:2024.10.01
+edge	:app:releaseRuntimeClasspath	project :app	androidx.compose.ui:ui	androidx.compose.ui:ui:1.7.5
+edge	:app:releaseRuntimeClasspath	project :app	androidx.compose.ui:ui-graphics	androidx.compose.ui:ui-graphics:1.7.5
+edge	:app:releaseRuntimeClasspath	project :app	androidx.compose.ui:ui-tooling-preview	androidx.compose.ui:ui-tooling-preview:1.7.5
+edge	:app:releaseRuntimeClasspath	project :app	androidx.compose.material3:material3	androidx.compose.material3:material3:1.3.1
+edge	:app:releaseRuntimeClasspath	project :app	dev.chrisbanes.haze:haze:1.1.0	dev.chrisbanes.haze:haze:1.1.0
+edge	:app:releaseRuntimeClasspath	project :app	com.squareup.okhttp3:okhttp:4.12.0	com.squareup.okhttp3:okhttp:4.12.0
+edge	:app:releaseRuntimeClasspath	project :app	com.github.teamnewpipe:NewPipeExtractor:v0.27.1	com.github.teamnewpipe:NewPipeExtractor:v0.27.1
+edge	:app:releaseRuntimeClasspath	project :app	androidx.media3:media3-exoplayer:1.6.1	androidx.media3:media3-exoplayer:1.6.1
+edge	:app:releaseRuntimeClasspath	project :app	androidx.media3:media3-exoplayer-hls:1.6.1	androidx.media3:media3-exoplayer-hls:1.6.1
+edge	:app:releaseRuntimeClasspath	project :app	androidx.media3:media3-exoplayer-dash:1.6.1	androidx.media3:media3-exoplayer-dash:1.6.1
+edge	:app:releaseRuntimeClasspath	project :app	androidx.media3:media3-datasource-okhttp:1.6.1	androidx.media3:media3-datasource-okhttp:1.6.1
+edge	:app:releaseRuntimeClasspath	project :app	androidx.media3:media3-ui:1.6.1	androidx.media3:media3-ui:1.6.1
+edge	:app:releaseRuntimeClasspath	project :app	androidx.compose.material:material-icons-core	androidx.compose.material:material-icons-core:1.7.5
+edge	:app:releaseRuntimeClasspath	project :app	androidx.compose.material:material-icons-extended	androidx.compose.material:material-icons-extended:1.7.5
+edge	:app:releaseRuntimeClasspath	project :app	androidx.core:core-ktx:1.13.1	androidx.core:core-ktx:1.13.1
+edge	:app:releaseRuntimeClasspath	project :app	androidx.lifecycle:lifecycle-runtime-ktx:2.8.7	androidx.lifecycle:lifecycle-runtime-ktx:2.8.7
+edge	:app:releaseRuntimeClasspath	project :app	androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7	androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7
+edge	:app:releaseRuntimeClasspath	project :app	androidx.activity:activity-compose:1.9.3	androidx.activity:activity-compose:1.9.3
+component	:app:releaseRuntimeClasspath	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	org.jetbrains.kotlin:kotlin-stdlib:2.0.21	org.jetbrains:annotations:13.0	org.jetbrains:annotations:23.0.0
+edge	:app:releaseRuntimeClasspath	org.jetbrains.kotlin:kotlin-stdlib:2.0.21	org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.0	org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.10
+edge	:app:releaseRuntimeClasspath	org.jetbrains.kotlin:kotlin-stdlib:2.0.21	org.jetbrains.kotlin:kotlin-stdlib-common:2.0.21	org.jetbrains.kotlin:kotlin-stdlib-common:2.0.21
+edge	:app:releaseRuntimeClasspath	org.jetbrains.kotlin:kotlin-stdlib:2.0.21	org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.0	org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.9.10
+component	:app:releaseRuntimeClasspath	org.jetbrains:annotations:23.0.0
+component	:app:releaseRuntimeClasspath	org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.10
+edge	:app:releaseRuntimeClasspath	org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.10	org.jetbrains.kotlin:kotlin-stdlib:1.9.10	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.10	org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.9.10	org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.9.10
+component	:app:releaseRuntimeClasspath	org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.9.10
+edge	:app:releaseRuntimeClasspath	org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.9.10	org.jetbrains.kotlin:kotlin-stdlib:1.9.10	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+component	:app:releaseRuntimeClasspath	org.jetbrains.kotlin:kotlin-stdlib-common:2.0.21
+edge	:app:releaseRuntimeClasspath	org.jetbrains.kotlin:kotlin-stdlib-common:2.0.21	org.jetbrains.kotlin:kotlin-stdlib:2.0.21	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+component	:app:releaseRuntimeClasspath	project :core
+edge	:app:releaseRuntimeClasspath	project :core	org.jetbrains.kotlin:kotlin-stdlib:2.0.21	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	project :core	org.json:json:20240303	org.json:json:20240303
+component	:app:releaseRuntimeClasspath	org.json:json:20240303
+component	:app:releaseRuntimeClasspath	androidx.compose:compose-bom:2024.10.01
+edge	:app:releaseRuntimeClasspath	androidx.compose:compose-bom:2024.10.01	androidx.compose.material:material-icons-core:1.7.5	androidx.compose.material:material-icons-core:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose:compose-bom:2024.10.01	androidx.compose.material:material-icons-extended:1.7.5	androidx.compose.material:material-icons-extended:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose:compose-bom:2024.10.01	androidx.compose.material3:material3:1.3.1	androidx.compose.material3:material3:1.3.1
+edge	:app:releaseRuntimeClasspath	androidx.compose:compose-bom:2024.10.01	androidx.compose.ui:ui:1.7.5	androidx.compose.ui:ui:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose:compose-bom:2024.10.01	androidx.compose.ui:ui-graphics:1.7.5	androidx.compose.ui:ui-graphics:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose:compose-bom:2024.10.01	androidx.compose.ui:ui-tooling-preview:1.7.5	androidx.compose.ui:ui-tooling-preview:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose:compose-bom:2024.10.01	androidx.compose.runtime:runtime:1.7.5	androidx.compose.runtime:runtime:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose:compose-bom:2024.10.01	androidx.compose.runtime:runtime-saveable:1.7.5	androidx.compose.runtime:runtime-saveable:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose:compose-bom:2024.10.01	androidx.compose.material:material-icons-core-android:1.7.5	androidx.compose.material:material-icons-core-android:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose:compose-bom:2024.10.01	androidx.compose.material:material-icons-extended-android:1.7.5	androidx.compose.material:material-icons-extended-android:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose:compose-bom:2024.10.01	androidx.compose.material3:material3-android:1.3.1	androidx.compose.material3:material3-android:1.3.1
+edge	:app:releaseRuntimeClasspath	androidx.compose:compose-bom:2024.10.01	androidx.compose.ui:ui-android:1.7.5	androidx.compose.ui:ui-android:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose:compose-bom:2024.10.01	androidx.compose.ui:ui-graphics-android:1.7.5	androidx.compose.ui:ui-graphics-android:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose:compose-bom:2024.10.01	androidx.compose.ui:ui-tooling-preview-android:1.7.5	androidx.compose.ui:ui-tooling-preview-android:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose:compose-bom:2024.10.01	androidx.compose.foundation:foundation:1.7.5	androidx.compose.foundation:foundation:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose:compose-bom:2024.10.01	androidx.compose.runtime:runtime-android:1.7.5	androidx.compose.runtime:runtime-android:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose:compose-bom:2024.10.01	androidx.compose.runtime:runtime-saveable-android:1.7.5	androidx.compose.runtime:runtime-saveable-android:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose:compose-bom:2024.10.01	androidx.compose.animation:animation-core:1.7.5	androidx.compose.animation:animation-core:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose:compose-bom:2024.10.01	androidx.compose.foundation:foundation-layout:1.7.5	androidx.compose.foundation:foundation-layout:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose:compose-bom:2024.10.01	androidx.compose.material:material-ripple:1.7.5	androidx.compose.material:material-ripple:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose:compose-bom:2024.10.01	androidx.compose.ui:ui-text:1.7.5	androidx.compose.ui:ui-text:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose:compose-bom:2024.10.01	androidx.compose.ui:ui-util:1.7.5	androidx.compose.ui:ui-util:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose:compose-bom:2024.10.01	androidx.compose.ui:ui-geometry:1.7.5	androidx.compose.ui:ui-geometry:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose:compose-bom:2024.10.01	androidx.compose.ui:ui-unit:1.7.5	androidx.compose.ui:ui-unit:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose:compose-bom:2024.10.01	androidx.compose.foundation:foundation-android:1.7.5	androidx.compose.foundation:foundation-android:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose:compose-bom:2024.10.01	androidx.compose.animation:animation-core-android:1.7.5	androidx.compose.animation:animation-core-android:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose:compose-bom:2024.10.01	androidx.compose.foundation:foundation-layout-android:1.7.5	androidx.compose.foundation:foundation-layout-android:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose:compose-bom:2024.10.01	androidx.compose.material:material-ripple-android:1.7.5	androidx.compose.material:material-ripple-android:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose:compose-bom:2024.10.01	androidx.compose.ui:ui-text-android:1.7.5	androidx.compose.ui:ui-text-android:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose:compose-bom:2024.10.01	androidx.compose.ui:ui-util-android:1.7.5	androidx.compose.ui:ui-util-android:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose:compose-bom:2024.10.01	androidx.compose.ui:ui-geometry-android:1.7.5	androidx.compose.ui:ui-geometry-android:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose:compose-bom:2024.10.01	androidx.compose.ui:ui-unit-android:1.7.5	androidx.compose.ui:ui-unit-android:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose:compose-bom:2024.10.01	androidx.compose.animation:animation:1.7.5	androidx.compose.animation:animation:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose:compose-bom:2024.10.01	androidx.compose.animation:animation-android:1.7.5	androidx.compose.animation:animation-android:1.7.5
+component	:app:releaseRuntimeClasspath	androidx.compose.material:material-icons-core:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.material:material-icons-core:1.7.5	androidx.compose.material:material-icons-core-android:1.7.5	androidx.compose.material:material-icons-core-android:1.7.5
+component	:app:releaseRuntimeClasspath	androidx.compose.material:material-icons-core-android:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.material:material-icons-core-android:1.7.5	androidx.compose.ui:ui:1.6.0	androidx.compose.ui:ui:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.material:material-icons-core-android:1.7.5	org.jetbrains.kotlin:kotlin-stdlib:1.8.22	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	androidx.compose.material:material-icons-core-android:1.7.5	org.jetbrains.kotlin:kotlin-stdlib-common:1.8.22	org.jetbrains.kotlin:kotlin-stdlib-common:2.0.21
+component	:app:releaseRuntimeClasspath	androidx.compose.ui:ui:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui:1.7.5	androidx.compose.ui:ui-android:1.7.5	androidx.compose.ui:ui-android:1.7.5
+component	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-android:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-android:1.7.5	androidx.activity:activity-ktx:1.7.0	androidx.activity:activity-ktx:1.9.3
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-android:1.7.5	androidx.annotation:annotation:1.8.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-android:1.7.5	androidx.annotation:annotation-experimental:1.4.0	androidx.annotation:annotation-experimental:1.4.1
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-android:1.7.5	androidx.autofill:autofill:1.0.0	androidx.autofill:autofill:1.0.0
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-android:1.7.5	androidx.collection:collection:1.0.0	androidx.collection:collection:1.4.4
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-android:1.7.5	androidx.collection:collection:1.4.0	androidx.collection:collection:1.4.4
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-android:1.7.5	androidx.compose.runtime:runtime:1.7.5	androidx.compose.runtime:runtime:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-android:1.7.5	androidx.compose.runtime:runtime-saveable:1.7.5	androidx.compose.runtime:runtime-saveable:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-android:1.7.5	androidx.compose.ui:ui-geometry:1.7.5	androidx.compose.ui:ui-geometry:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-android:1.7.5	androidx.compose.ui:ui-graphics:1.7.5	androidx.compose.ui:ui-graphics:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-android:1.7.5	androidx.compose.ui:ui-text:1.7.5	androidx.compose.ui:ui-text:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-android:1.7.5	androidx.compose.ui:ui-unit:1.7.5	androidx.compose.ui:ui-unit:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-android:1.7.5	androidx.compose.ui:ui-util:1.7.5	androidx.compose.ui:ui-util:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-android:1.7.5	androidx.core:core:1.12.0	androidx.core:core:1.13.1
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-android:1.7.5	androidx.customview:customview-poolingcontainer:1.0.0	androidx.customview:customview-poolingcontainer:1.0.0
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-android:1.7.5	androidx.emoji2:emoji2:1.2.0	androidx.emoji2:emoji2:1.3.0
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-android:1.7.5	androidx.lifecycle:lifecycle-runtime-compose:2.8.3	androidx.lifecycle:lifecycle-runtime-compose:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-android:1.7.5	androidx.lifecycle:lifecycle-viewmodel:2.6.1	androidx.lifecycle:lifecycle-viewmodel:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-android:1.7.5	androidx.profileinstaller:profileinstaller:1.3.1	androidx.profileinstaller:profileinstaller:1.3.1
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-android:1.7.5	androidx.savedstate:savedstate-ktx:1.2.1	androidx.savedstate:savedstate-ktx:1.2.1
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-android:1.7.5	org.jetbrains.kotlin:kotlin-stdlib:1.8.22	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-android:1.7.5	org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3	org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.0
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-android:1.7.5	org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3	org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-android:1.7.5	androidx.compose.ui:ui-geometry:1.7.5	androidx.compose.ui:ui-geometry:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-android:1.7.5	androidx.compose.ui:ui-graphics:1.7.5	androidx.compose.ui:ui-graphics:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-android:1.7.5	androidx.compose.ui:ui-text:1.7.5	androidx.compose.ui:ui-text:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-android:1.7.5	androidx.compose.ui:ui-tooling-preview:1.7.5	androidx.compose.ui:ui-tooling-preview:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-android:1.7.5	androidx.compose.ui:ui-unit:1.7.5	androidx.compose.ui:ui-unit:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-android:1.7.5	androidx.compose.ui:ui-util:1.7.5	androidx.compose.ui:ui-util:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-android:1.7.5	androidx.compose.foundation:foundation:1.7.5	androidx.compose.foundation:foundation:1.7.5
+component	:app:releaseRuntimeClasspath	androidx.activity:activity-ktx:1.9.3
+edge	:app:releaseRuntimeClasspath	androidx.activity:activity-ktx:1.9.3	androidx.activity:activity:1.9.3	androidx.activity:activity:1.9.3
+edge	:app:releaseRuntimeClasspath	androidx.activity:activity-ktx:1.9.3	androidx.core:core-ktx:1.13.0	androidx.core:core-ktx:1.13.1
+edge	:app:releaseRuntimeClasspath	androidx.activity:activity-ktx:1.9.3	androidx.lifecycle:lifecycle-runtime-ktx:2.6.1	androidx.lifecycle:lifecycle-runtime-ktx:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.activity:activity-ktx:1.9.3	androidx.lifecycle:lifecycle-viewmodel-ktx:2.6.1	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.activity:activity-ktx:1.9.3	androidx.savedstate:savedstate-ktx:1.2.1	androidx.savedstate:savedstate-ktx:1.2.1
+edge	:app:releaseRuntimeClasspath	androidx.activity:activity-ktx:1.9.3	org.jetbrains.kotlin:kotlin-stdlib:1.8.22	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	androidx.activity:activity-ktx:1.9.3	androidx.activity:activity:1.9.3	androidx.activity:activity:1.9.3
+edge	:app:releaseRuntimeClasspath	androidx.activity:activity-ktx:1.9.3	androidx.activity:activity-compose:1.9.3	androidx.activity:activity-compose:1.9.3
+component	:app:releaseRuntimeClasspath	androidx.activity:activity:1.9.3
+edge	:app:releaseRuntimeClasspath	androidx.activity:activity:1.9.3	androidx.annotation:annotation:1.1.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.activity:activity:1.9.3	androidx.collection:collection:1.0.0	androidx.collection:collection:1.4.4
+edge	:app:releaseRuntimeClasspath	androidx.activity:activity:1.9.3	androidx.core:core:1.13.0	androidx.core:core:1.13.1
+edge	:app:releaseRuntimeClasspath	androidx.activity:activity:1.9.3	androidx.lifecycle:lifecycle-runtime:2.6.1	androidx.lifecycle:lifecycle-runtime:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.activity:activity:1.9.3	androidx.lifecycle:lifecycle-viewmodel:2.6.1	androidx.lifecycle:lifecycle-viewmodel:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.activity:activity:1.9.3	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.6.1	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.activity:activity:1.9.3	androidx.profileinstaller:profileinstaller:1.3.1	androidx.profileinstaller:profileinstaller:1.3.1
+edge	:app:releaseRuntimeClasspath	androidx.activity:activity:1.9.3	androidx.savedstate:savedstate:1.2.1	androidx.savedstate:savedstate:1.2.1
+edge	:app:releaseRuntimeClasspath	androidx.activity:activity:1.9.3	androidx.tracing:tracing:1.0.0	androidx.tracing:tracing:1.0.0
+edge	:app:releaseRuntimeClasspath	androidx.activity:activity:1.9.3	org.jetbrains.kotlin:kotlin-stdlib:1.8.22	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	androidx.activity:activity:1.9.3	androidx.activity:activity-compose:1.9.3	androidx.activity:activity-compose:1.9.3
+edge	:app:releaseRuntimeClasspath	androidx.activity:activity:1.9.3	androidx.activity:activity-ktx:1.9.3	androidx.activity:activity-ktx:1.9.3
+component	:app:releaseRuntimeClasspath	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.annotation:annotation:1.8.1	androidx.annotation:annotation-jvm:1.8.1	androidx.annotation:annotation-jvm:1.8.1
+component	:app:releaseRuntimeClasspath	androidx.annotation:annotation-jvm:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.annotation:annotation-jvm:1.8.1	org.jetbrains.kotlin:kotlin-stdlib:1.7.10	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+component	:app:releaseRuntimeClasspath	androidx.collection:collection:1.4.4
+edge	:app:releaseRuntimeClasspath	androidx.collection:collection:1.4.4	androidx.collection:collection-jvm:1.4.4	androidx.collection:collection-jvm:1.4.4
+component	:app:releaseRuntimeClasspath	androidx.collection:collection-jvm:1.4.4
+edge	:app:releaseRuntimeClasspath	androidx.collection:collection-jvm:1.4.4	androidx.annotation:annotation:1.8.1	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.collection:collection-jvm:1.4.4	org.jetbrains.kotlin:kotlin-stdlib:1.8.22	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	androidx.collection:collection-jvm:1.4.4	androidx.collection:collection-ktx:1.4.4	androidx.collection:collection-ktx:1.4.4
+edge	:app:releaseRuntimeClasspath	androidx.collection:collection-jvm:1.4.4	androidx.collection:collection-ktx:1.3.0	androidx.collection:collection-ktx:1.4.4
+component	:app:releaseRuntimeClasspath	androidx.collection:collection-ktx:1.4.4
+edge	:app:releaseRuntimeClasspath	androidx.collection:collection-ktx:1.4.4	androidx.collection:collection:1.4.4	androidx.collection:collection:1.4.4
+edge	:app:releaseRuntimeClasspath	androidx.collection:collection-ktx:1.4.4	androidx.collection:collection:1.4.4	androidx.collection:collection:1.4.4
+component	:app:releaseRuntimeClasspath	androidx.core:core:1.13.1
+edge	:app:releaseRuntimeClasspath	androidx.core:core:1.13.1	androidx.annotation:annotation:1.6.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.core:core:1.13.1	androidx.annotation:annotation-experimental:1.4.0	androidx.annotation:annotation-experimental:1.4.1
+edge	:app:releaseRuntimeClasspath	androidx.core:core:1.13.1	androidx.collection:collection:1.0.0	androidx.collection:collection:1.4.4
+edge	:app:releaseRuntimeClasspath	androidx.core:core:1.13.1	androidx.concurrent:concurrent-futures:1.0.0	androidx.concurrent:concurrent-futures:1.1.0
+edge	:app:releaseRuntimeClasspath	androidx.core:core:1.13.1	androidx.interpolator:interpolator:1.0.0	androidx.interpolator:interpolator:1.0.0
+edge	:app:releaseRuntimeClasspath	androidx.core:core:1.13.1	androidx.lifecycle:lifecycle-runtime:2.6.2	androidx.lifecycle:lifecycle-runtime:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.core:core:1.13.1	androidx.versionedparcelable:versionedparcelable:1.1.1	androidx.versionedparcelable:versionedparcelable:1.1.1
+edge	:app:releaseRuntimeClasspath	androidx.core:core:1.13.1	org.jetbrains.kotlin:kotlin-stdlib:1.8.22	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	androidx.core:core:1.13.1	androidx.core:core-ktx:1.13.1	androidx.core:core-ktx:1.13.1
+component	:app:releaseRuntimeClasspath	androidx.annotation:annotation-experimental:1.4.1
+edge	:app:releaseRuntimeClasspath	androidx.annotation:annotation-experimental:1.4.1	org.jetbrains.kotlin:kotlin-stdlib:1.7.10	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+component	:app:releaseRuntimeClasspath	androidx.concurrent:concurrent-futures:1.1.0
+edge	:app:releaseRuntimeClasspath	androidx.concurrent:concurrent-futures:1.1.0	androidx.annotation:annotation:1.1.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.concurrent:concurrent-futures:1.1.0	com.google.guava:listenablefuture:1.0	com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava
+component	:app:releaseRuntimeClasspath	com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava
+component	:app:releaseRuntimeClasspath	androidx.interpolator:interpolator:1.0.0
+edge	:app:releaseRuntimeClasspath	androidx.interpolator:interpolator:1.0.0	androidx.annotation:annotation:1.0.0	androidx.annotation:annotation:1.8.1
+component	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime:2.8.7	androidx.lifecycle:lifecycle-runtime-android:2.8.7	androidx.lifecycle:lifecycle-runtime-android:2.8.7
+component	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-android:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-android:2.8.7	androidx.annotation:annotation:1.8.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-android:2.8.7	androidx.arch.core:core-common:2.2.0	androidx.arch.core:core-common:2.2.0
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-android:2.8.7	androidx.arch.core:core-runtime:2.2.0	androidx.arch.core:core-runtime:2.2.0
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-android:2.8.7	androidx.lifecycle:lifecycle-common:2.8.7	androidx.lifecycle:lifecycle-common:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-android:2.8.7	androidx.profileinstaller:profileinstaller:1.3.1	androidx.profileinstaller:profileinstaller:1.3.1
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-android:2.8.7	org.jetbrains.kotlin:kotlin-stdlib:1.8.22	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-android:2.8.7	org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3	org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.0
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-android:2.8.7	androidx.lifecycle:lifecycle-common:2.8.7	androidx.lifecycle:lifecycle-common:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-android:2.8.7	androidx.lifecycle:lifecycle-common-java8:2.8.7	androidx.lifecycle:lifecycle-common-java8:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-android:2.8.7	androidx.lifecycle:lifecycle-livedata-core:2.8.7	androidx.lifecycle:lifecycle-livedata-core:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-android:2.8.7	androidx.lifecycle:lifecycle-runtime-compose:2.8.7	androidx.lifecycle:lifecycle-runtime-compose:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-android:2.8.7	androidx.lifecycle:lifecycle-runtime-ktx:2.8.7	androidx.lifecycle:lifecycle-runtime-ktx:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-android:2.8.7	androidx.lifecycle:lifecycle-viewmodel:2.8.7	androidx.lifecycle:lifecycle-viewmodel:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-android:2.8.7	androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7	androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-android:2.8.7	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-android:2.8.7	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-android:2.8.7	androidx.lifecycle:lifecycle-process:2.8.7	androidx.lifecycle:lifecycle-process:2.8.7
+component	:app:releaseRuntimeClasspath	androidx.arch.core:core-common:2.2.0
+edge	:app:releaseRuntimeClasspath	androidx.arch.core:core-common:2.2.0	androidx.annotation:annotation:1.1.0	androidx.annotation:annotation:1.8.1
+component	:app:releaseRuntimeClasspath	androidx.arch.core:core-runtime:2.2.0
+edge	:app:releaseRuntimeClasspath	androidx.arch.core:core-runtime:2.2.0	androidx.annotation:annotation:1.1.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.arch.core:core-runtime:2.2.0	androidx.arch.core:core-common:2.2.0	androidx.arch.core:core-common:2.2.0
+component	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-common:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-common:2.8.7	androidx.lifecycle:lifecycle-common-jvm:2.8.7	androidx.lifecycle:lifecycle-common-jvm:2.8.7
+component	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-common-jvm:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-common-jvm:2.8.7	androidx.annotation:annotation:1.8.1	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-common-jvm:2.8.7	org.jetbrains.kotlin:kotlin-stdlib:1.8.22	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-common-jvm:2.8.7	org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3	org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-common-jvm:2.8.7	androidx.lifecycle:lifecycle-common-java8:2.8.7	androidx.lifecycle:lifecycle-common-java8:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-common-jvm:2.8.7	androidx.lifecycle:lifecycle-livedata-core:2.8.7	androidx.lifecycle:lifecycle-livedata-core:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-common-jvm:2.8.7	androidx.lifecycle:lifecycle-runtime:2.8.7	androidx.lifecycle:lifecycle-runtime:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-common-jvm:2.8.7	androidx.lifecycle:lifecycle-runtime-compose:2.8.7	androidx.lifecycle:lifecycle-runtime-compose:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-common-jvm:2.8.7	androidx.lifecycle:lifecycle-runtime-ktx:2.8.7	androidx.lifecycle:lifecycle-runtime-ktx:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-common-jvm:2.8.7	androidx.lifecycle:lifecycle-viewmodel:2.8.7	androidx.lifecycle:lifecycle-viewmodel:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-common-jvm:2.8.7	androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7	androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-common-jvm:2.8.7	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-common-jvm:2.8.7	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-common-jvm:2.8.7	androidx.lifecycle:lifecycle-process:2.8.7	androidx.lifecycle:lifecycle-process:2.8.7
+component	:app:releaseRuntimeClasspath	org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0
+edge	:app:releaseRuntimeClasspath	org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0	org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.8.0	org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.8.0
+component	:app:releaseRuntimeClasspath	org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.8.0
+edge	:app:releaseRuntimeClasspath	org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.8.0	org.jetbrains:annotations:23.0.0	org.jetbrains:annotations:23.0.0
+edge	:app:releaseRuntimeClasspath	org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.8.0	org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.8.0	org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.8.0
+edge	:app:releaseRuntimeClasspath	org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.8.0	org.jetbrains.kotlin:kotlin-stdlib:1.9.21	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+component	:app:releaseRuntimeClasspath	org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.8.0
+edge	:app:releaseRuntimeClasspath	org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.8.0	org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.0	org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.0
+edge	:app:releaseRuntimeClasspath	org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.8.0	org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.8.0	org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.8.0
+edge	:app:releaseRuntimeClasspath	org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.8.0	org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0	org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0
+component	:app:releaseRuntimeClasspath	org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.0
+edge	:app:releaseRuntimeClasspath	org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.0	org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0	org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0
+edge	:app:releaseRuntimeClasspath	org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.0	org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.8.0	org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.8.0
+edge	:app:releaseRuntimeClasspath	org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.0	org.jetbrains.kotlin:kotlin-stdlib:1.9.21	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+component	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-common-java8:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-common-java8:2.8.7	androidx.annotation:annotation:1.1.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-common-java8:2.8.7	androidx.lifecycle:lifecycle-common:2.8.7	androidx.lifecycle:lifecycle-common:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-common-java8:2.8.7	androidx.lifecycle:lifecycle-common:2.8.7	androidx.lifecycle:lifecycle-common:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-common-java8:2.8.7	androidx.lifecycle:lifecycle-livedata-core:2.8.7	androidx.lifecycle:lifecycle-livedata-core:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-common-java8:2.8.7	androidx.lifecycle:lifecycle-runtime:2.8.7	androidx.lifecycle:lifecycle-runtime:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-common-java8:2.8.7	androidx.lifecycle:lifecycle-runtime-compose:2.8.7	androidx.lifecycle:lifecycle-runtime-compose:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-common-java8:2.8.7	androidx.lifecycle:lifecycle-runtime-ktx:2.8.7	androidx.lifecycle:lifecycle-runtime-ktx:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-common-java8:2.8.7	androidx.lifecycle:lifecycle-viewmodel:2.8.7	androidx.lifecycle:lifecycle-viewmodel:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-common-java8:2.8.7	androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7	androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-common-java8:2.8.7	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-common-java8:2.8.7	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-common-java8:2.8.7	androidx.lifecycle:lifecycle-process:2.8.7	androidx.lifecycle:lifecycle-process:2.8.7
+component	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-livedata-core:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-livedata-core:2.8.7	androidx.arch.core:core-common:2.2.0	androidx.arch.core:core-common:2.2.0
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-livedata-core:2.8.7	androidx.arch.core:core-runtime:2.2.0	androidx.arch.core:core-runtime:2.2.0
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-livedata-core:2.8.7	androidx.lifecycle:lifecycle-common:2.8.7	androidx.lifecycle:lifecycle-common:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-livedata-core:2.8.7	org.jetbrains.kotlin:kotlin-stdlib:1.8.22	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-livedata-core:2.8.7	androidx.lifecycle:lifecycle-common:2.8.7	androidx.lifecycle:lifecycle-common:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-livedata-core:2.8.7	androidx.lifecycle:lifecycle-common-java8:2.8.7	androidx.lifecycle:lifecycle-common-java8:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-livedata-core:2.8.7	androidx.lifecycle:lifecycle-runtime:2.8.7	androidx.lifecycle:lifecycle-runtime:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-livedata-core:2.8.7	androidx.lifecycle:lifecycle-runtime-compose:2.8.7	androidx.lifecycle:lifecycle-runtime-compose:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-livedata-core:2.8.7	androidx.lifecycle:lifecycle-runtime-ktx:2.8.7	androidx.lifecycle:lifecycle-runtime-ktx:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-livedata-core:2.8.7	androidx.lifecycle:lifecycle-viewmodel:2.8.7	androidx.lifecycle:lifecycle-viewmodel:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-livedata-core:2.8.7	androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7	androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-livedata-core:2.8.7	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-livedata-core:2.8.7	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-livedata-core:2.8.7	androidx.lifecycle:lifecycle-process:2.8.7	androidx.lifecycle:lifecycle-process:2.8.7
+component	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-compose:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-compose:2.8.7	androidx.lifecycle:lifecycle-runtime-compose-android:2.8.7	androidx.lifecycle:lifecycle-runtime-compose-android:2.8.7
+component	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-compose-android:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-compose-android:2.8.7	androidx.annotation:annotation:1.8.1	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-compose-android:2.8.7	androidx.compose.runtime:runtime:1.7.1	androidx.compose.runtime:runtime:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-compose-android:2.8.7	androidx.lifecycle:lifecycle-runtime:2.8.7	androidx.lifecycle:lifecycle-runtime:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-compose-android:2.8.7	androidx.lifecycle:lifecycle-runtime-ktx:2.8.7	androidx.lifecycle:lifecycle-runtime-ktx:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-compose-android:2.8.7	androidx.lifecycle:lifecycle-common:2.8.7	androidx.lifecycle:lifecycle-common:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-compose-android:2.8.7	androidx.lifecycle:lifecycle-common-java8:2.8.7	androidx.lifecycle:lifecycle-common-java8:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-compose-android:2.8.7	androidx.lifecycle:lifecycle-livedata-core:2.8.7	androidx.lifecycle:lifecycle-livedata-core:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-compose-android:2.8.7	androidx.lifecycle:lifecycle-runtime:2.8.7	androidx.lifecycle:lifecycle-runtime:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-compose-android:2.8.7	androidx.lifecycle:lifecycle-runtime-ktx:2.8.7	androidx.lifecycle:lifecycle-runtime-ktx:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-compose-android:2.8.7	androidx.lifecycle:lifecycle-viewmodel:2.8.7	androidx.lifecycle:lifecycle-viewmodel:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-compose-android:2.8.7	androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7	androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-compose-android:2.8.7	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-compose-android:2.8.7	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-compose-android:2.8.7	androidx.lifecycle:lifecycle-process:2.8.7	androidx.lifecycle:lifecycle-process:2.8.7
+component	:app:releaseRuntimeClasspath	androidx.compose.runtime:runtime:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.runtime:runtime:1.7.5	androidx.compose.runtime:runtime-android:1.7.5	androidx.compose.runtime:runtime-android:1.7.5
+component	:app:releaseRuntimeClasspath	androidx.compose.runtime:runtime-android:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.runtime:runtime-android:1.7.5	androidx.annotation:annotation-experimental:1.4.1	androidx.annotation:annotation-experimental:1.4.1
+edge	:app:releaseRuntimeClasspath	androidx.compose.runtime:runtime-android:1.7.5	androidx.collection:collection:1.4.4	androidx.collection:collection:1.4.4
+edge	:app:releaseRuntimeClasspath	androidx.compose.runtime:runtime-android:1.7.5	org.jetbrains.kotlin:kotlin-stdlib:1.8.22	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	androidx.compose.runtime:runtime-android:1.7.5	org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3	org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.0
+edge	:app:releaseRuntimeClasspath	androidx.compose.runtime:runtime-android:1.7.5	org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3	org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0
+edge	:app:releaseRuntimeClasspath	androidx.compose.runtime:runtime-android:1.7.5	androidx.compose.runtime:runtime-saveable:1.7.5	androidx.compose.runtime:runtime-saveable:1.7.5
+component	:app:releaseRuntimeClasspath	androidx.compose.runtime:runtime-saveable:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.runtime:runtime-saveable:1.7.5	androidx.compose.runtime:runtime-saveable-android:1.7.5	androidx.compose.runtime:runtime-saveable-android:1.7.5
+component	:app:releaseRuntimeClasspath	androidx.compose.runtime:runtime-saveable-android:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.runtime:runtime-saveable-android:1.7.5	androidx.annotation:annotation:1.1.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.compose.runtime:runtime-saveable-android:1.7.5	androidx.collection:collection:1.4.0	androidx.collection:collection:1.4.4
+edge	:app:releaseRuntimeClasspath	androidx.compose.runtime:runtime-saveable-android:1.7.5	androidx.compose.runtime:runtime:1.7.5	androidx.compose.runtime:runtime:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.runtime:runtime-saveable-android:1.7.5	org.jetbrains.kotlin:kotlin-stdlib:1.8.22	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	androidx.compose.runtime:runtime-saveable-android:1.7.5	androidx.compose.runtime:runtime:1.7.5	androidx.compose.runtime:runtime:1.7.5
+component	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-ktx:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-ktx:2.8.7	androidx.lifecycle:lifecycle-runtime-ktx-android:2.8.7	androidx.lifecycle:lifecycle-runtime-ktx-android:2.8.7
+component	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-ktx-android:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-ktx-android:2.8.7	androidx.annotation:annotation:1.8.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-ktx-android:2.8.7	androidx.lifecycle:lifecycle-runtime:2.8.7	androidx.lifecycle:lifecycle-runtime:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-ktx-android:2.8.7	org.jetbrains.kotlin:kotlin-stdlib:1.8.22	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-ktx-android:2.8.7	org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3	org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.0
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-ktx-android:2.8.7	androidx.lifecycle:lifecycle-runtime:2.8.7	androidx.lifecycle:lifecycle-runtime:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-ktx-android:2.8.7	androidx.lifecycle:lifecycle-viewmodel:2.8.7	androidx.lifecycle:lifecycle-viewmodel:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-ktx-android:2.8.7	androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7	androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-ktx-android:2.8.7	androidx.lifecycle:lifecycle-common:2.8.7	androidx.lifecycle:lifecycle-common:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-ktx-android:2.8.7	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-ktx-android:2.8.7	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-ktx-android:2.8.7	androidx.lifecycle:lifecycle-common-java8:2.8.7	androidx.lifecycle:lifecycle-common-java8:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-ktx-android:2.8.7	androidx.lifecycle:lifecycle-runtime-compose:2.8.7	androidx.lifecycle:lifecycle-runtime-compose:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-ktx-android:2.8.7	androidx.lifecycle:lifecycle-livedata-core:2.8.7	androidx.lifecycle:lifecycle-livedata-core:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-ktx-android:2.8.7	androidx.lifecycle:lifecycle-process:2.8.7	androidx.lifecycle:lifecycle-process:2.8.7
+component	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel:2.8.7	androidx.lifecycle:lifecycle-viewmodel-android:2.8.7	androidx.lifecycle:lifecycle-viewmodel-android:2.8.7
+component	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-android:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-android:2.8.7	androidx.annotation:annotation:1.8.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-android:2.8.7	org.jetbrains.kotlin:kotlin-stdlib:1.8.22	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-android:2.8.7	org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3	org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.0
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-android:2.8.7	org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3	org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-android:2.8.7	androidx.lifecycle:lifecycle-common:2.8.7	androidx.lifecycle:lifecycle-common:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-android:2.8.7	androidx.lifecycle:lifecycle-common-java8:2.8.7	androidx.lifecycle:lifecycle-common-java8:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-android:2.8.7	androidx.lifecycle:lifecycle-livedata-core:2.8.7	androidx.lifecycle:lifecycle-livedata-core:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-android:2.8.7	androidx.lifecycle:lifecycle-runtime:2.8.7	androidx.lifecycle:lifecycle-runtime:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-android:2.8.7	androidx.lifecycle:lifecycle-runtime-compose:2.8.7	androidx.lifecycle:lifecycle-runtime-compose:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-android:2.8.7	androidx.lifecycle:lifecycle-runtime-ktx:2.8.7	androidx.lifecycle:lifecycle-runtime-ktx:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-android:2.8.7	androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7	androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-android:2.8.7	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-android:2.8.7	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-android:2.8.7	androidx.lifecycle:lifecycle-process:2.8.7	androidx.lifecycle:lifecycle-process:2.8.7
+component	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7	androidx.lifecycle:lifecycle-viewmodel-compose-android:2.8.7	androidx.lifecycle:lifecycle-viewmodel-compose-android:2.8.7
+component	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-compose-android:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-compose-android:2.8.7	androidx.annotation:annotation:1.8.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-compose-android:2.8.7	androidx.compose.runtime:runtime:1.6.0	androidx.compose.runtime:runtime:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-compose-android:2.8.7	androidx.compose.ui:ui:1.6.0	androidx.compose.ui:ui:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-compose-android:2.8.7	androidx.lifecycle:lifecycle-common:2.8.7	androidx.lifecycle:lifecycle-common:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-compose-android:2.8.7	androidx.lifecycle:lifecycle-viewmodel:2.8.7	androidx.lifecycle:lifecycle-viewmodel:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-compose-android:2.8.7	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-compose-android:2.8.7	org.jetbrains.kotlin:kotlin-stdlib:1.8.22	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-compose-android:2.8.7	androidx.lifecycle:lifecycle-common:2.8.7	androidx.lifecycle:lifecycle-common:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-compose-android:2.8.7	androidx.lifecycle:lifecycle-runtime:2.8.7	androidx.lifecycle:lifecycle-runtime:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-compose-android:2.8.7	androidx.lifecycle:lifecycle-runtime-ktx:2.8.7	androidx.lifecycle:lifecycle-runtime-ktx:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-compose-android:2.8.7	androidx.lifecycle:lifecycle-viewmodel:2.8.7	androidx.lifecycle:lifecycle-viewmodel:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-compose-android:2.8.7	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-compose-android:2.8.7	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-compose-android:2.8.7	androidx.lifecycle:lifecycle-common-java8:2.8.7	androidx.lifecycle:lifecycle-common-java8:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-compose-android:2.8.7	androidx.lifecycle:lifecycle-runtime-compose:2.8.7	androidx.lifecycle:lifecycle-runtime-compose:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-compose-android:2.8.7	androidx.lifecycle:lifecycle-livedata-core:2.8.7	androidx.lifecycle:lifecycle-livedata-core:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-compose-android:2.8.7	androidx.lifecycle:lifecycle-process:2.8.7	androidx.lifecycle:lifecycle-process:2.8.7
+component	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7	androidx.annotation:annotation:1.0.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7	androidx.core:core-ktx:1.2.0	androidx.core:core-ktx:1.13.1
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7	androidx.lifecycle:lifecycle-livedata-core:2.8.7	androidx.lifecycle:lifecycle-livedata-core:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7	androidx.lifecycle:lifecycle-viewmodel:2.8.7	androidx.lifecycle:lifecycle-viewmodel:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7	androidx.savedstate:savedstate:1.2.1	androidx.savedstate:savedstate:1.2.1
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7	org.jetbrains.kotlin:kotlin-stdlib:1.8.22	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7	org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3	org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.0
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7	androidx.lifecycle:lifecycle-common:2.8.7	androidx.lifecycle:lifecycle-common:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7	androidx.lifecycle:lifecycle-common-java8:2.8.7	androidx.lifecycle:lifecycle-common-java8:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7	androidx.lifecycle:lifecycle-livedata-core:2.8.7	androidx.lifecycle:lifecycle-livedata-core:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7	androidx.lifecycle:lifecycle-runtime:2.8.7	androidx.lifecycle:lifecycle-runtime:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7	androidx.lifecycle:lifecycle-runtime-compose:2.8.7	androidx.lifecycle:lifecycle-runtime-compose:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7	androidx.lifecycle:lifecycle-runtime-ktx:2.8.7	androidx.lifecycle:lifecycle-runtime-ktx:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7	androidx.lifecycle:lifecycle-viewmodel:2.8.7	androidx.lifecycle:lifecycle-viewmodel:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7	androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7	androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7	androidx.lifecycle:lifecycle-process:2.8.7	androidx.lifecycle:lifecycle-process:2.8.7
+component	:app:releaseRuntimeClasspath	androidx.core:core-ktx:1.13.1
+edge	:app:releaseRuntimeClasspath	androidx.core:core-ktx:1.13.1	androidx.annotation:annotation:1.1.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.core:core-ktx:1.13.1	androidx.core:core:1.13.1	androidx.core:core:1.13.1
+edge	:app:releaseRuntimeClasspath	androidx.core:core-ktx:1.13.1	org.jetbrains.kotlin:kotlin-stdlib:1.8.22	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	androidx.core:core-ktx:1.13.1	androidx.core:core:1.13.1	androidx.core:core:1.13.1
+component	:app:releaseRuntimeClasspath	androidx.savedstate:savedstate:1.2.1
+edge	:app:releaseRuntimeClasspath	androidx.savedstate:savedstate:1.2.1	androidx.annotation:annotation:1.1.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.savedstate:savedstate:1.2.1	androidx.arch.core:core-common:2.1.0	androidx.arch.core:core-common:2.2.0
+edge	:app:releaseRuntimeClasspath	androidx.savedstate:savedstate:1.2.1	androidx.lifecycle:lifecycle-common:2.6.1	androidx.lifecycle:lifecycle-common:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.savedstate:savedstate:1.2.1	org.jetbrains.kotlin:kotlin-stdlib:1.8.10	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	androidx.savedstate:savedstate:1.2.1	androidx.savedstate:savedstate-ktx:1.2.1	androidx.savedstate:savedstate-ktx:1.2.1
+component	:app:releaseRuntimeClasspath	androidx.savedstate:savedstate-ktx:1.2.1
+edge	:app:releaseRuntimeClasspath	androidx.savedstate:savedstate-ktx:1.2.1	androidx.savedstate:savedstate:1.2.1	androidx.savedstate:savedstate:1.2.1
+edge	:app:releaseRuntimeClasspath	androidx.savedstate:savedstate-ktx:1.2.1	org.jetbrains.kotlin:kotlin-stdlib:1.8.10	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	androidx.savedstate:savedstate-ktx:1.2.1	androidx.savedstate:savedstate:1.2.1	androidx.savedstate:savedstate:1.2.1
+component	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7	androidx.lifecycle:lifecycle-viewmodel:2.8.7	androidx.lifecycle:lifecycle-viewmodel:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7	org.jetbrains.kotlin:kotlin-stdlib:1.8.22	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7	org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3	org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.0
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7	androidx.lifecycle:lifecycle-common:2.8.7	androidx.lifecycle:lifecycle-common:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7	androidx.lifecycle:lifecycle-common-java8:2.8.7	androidx.lifecycle:lifecycle-common-java8:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7	androidx.lifecycle:lifecycle-livedata-core:2.8.7	androidx.lifecycle:lifecycle-livedata-core:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7	androidx.lifecycle:lifecycle-runtime:2.8.7	androidx.lifecycle:lifecycle-runtime:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7	androidx.lifecycle:lifecycle-runtime-compose:2.8.7	androidx.lifecycle:lifecycle-runtime-compose:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7	androidx.lifecycle:lifecycle-runtime-ktx:2.8.7	androidx.lifecycle:lifecycle-runtime-ktx:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7	androidx.lifecycle:lifecycle-viewmodel:2.8.7	androidx.lifecycle:lifecycle-viewmodel:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7	androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7	androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7	androidx.lifecycle:lifecycle-process:2.8.7	androidx.lifecycle:lifecycle-process:2.8.7
+component	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-process:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-process:2.8.7	androidx.annotation:annotation:1.2.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-process:2.8.7	androidx.lifecycle:lifecycle-runtime:2.8.7	androidx.lifecycle:lifecycle-runtime:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-process:2.8.7	androidx.startup:startup-runtime:1.1.1	androidx.startup:startup-runtime:1.1.1
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-process:2.8.7	org.jetbrains.kotlin:kotlin-stdlib:1.8.22	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-process:2.8.7	androidx.lifecycle:lifecycle-common:2.8.7	androidx.lifecycle:lifecycle-common:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-process:2.8.7	androidx.lifecycle:lifecycle-common-java8:2.8.7	androidx.lifecycle:lifecycle-common-java8:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-process:2.8.7	androidx.lifecycle:lifecycle-livedata-core:2.8.7	androidx.lifecycle:lifecycle-livedata-core:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-process:2.8.7	androidx.lifecycle:lifecycle-runtime:2.8.7	androidx.lifecycle:lifecycle-runtime:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-process:2.8.7	androidx.lifecycle:lifecycle-runtime-compose:2.8.7	androidx.lifecycle:lifecycle-runtime-compose:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-process:2.8.7	androidx.lifecycle:lifecycle-runtime-ktx:2.8.7	androidx.lifecycle:lifecycle-runtime-ktx:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-process:2.8.7	androidx.lifecycle:lifecycle-viewmodel:2.8.7	androidx.lifecycle:lifecycle-viewmodel:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-process:2.8.7	androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7	androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-process:2.8.7	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-process:2.8.7	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7
+component	:app:releaseRuntimeClasspath	androidx.startup:startup-runtime:1.1.1
+edge	:app:releaseRuntimeClasspath	androidx.startup:startup-runtime:1.1.1	androidx.annotation:annotation:1.1.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.startup:startup-runtime:1.1.1	androidx.tracing:tracing:1.0.0	androidx.tracing:tracing:1.0.0
+component	:app:releaseRuntimeClasspath	androidx.tracing:tracing:1.0.0
+edge	:app:releaseRuntimeClasspath	androidx.tracing:tracing:1.0.0	androidx.annotation:annotation:1.1.0	androidx.annotation:annotation:1.8.1
+component	:app:releaseRuntimeClasspath	androidx.profileinstaller:profileinstaller:1.3.1
+edge	:app:releaseRuntimeClasspath	androidx.profileinstaller:profileinstaller:1.3.1	androidx.annotation:annotation:1.2.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.profileinstaller:profileinstaller:1.3.1	androidx.concurrent:concurrent-futures:1.1.0	androidx.concurrent:concurrent-futures:1.1.0
+edge	:app:releaseRuntimeClasspath	androidx.profileinstaller:profileinstaller:1.3.1	androidx.startup:startup-runtime:1.1.1	androidx.startup:startup-runtime:1.1.1
+edge	:app:releaseRuntimeClasspath	androidx.profileinstaller:profileinstaller:1.3.1	com.google.guava:listenablefuture:1.0	com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava
+component	:app:releaseRuntimeClasspath	androidx.versionedparcelable:versionedparcelable:1.1.1
+edge	:app:releaseRuntimeClasspath	androidx.versionedparcelable:versionedparcelable:1.1.1	androidx.annotation:annotation:1.1.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.versionedparcelable:versionedparcelable:1.1.1	androidx.collection:collection:1.0.0	androidx.collection:collection:1.4.4
+component	:app:releaseRuntimeClasspath	androidx.activity:activity-compose:1.9.3
+edge	:app:releaseRuntimeClasspath	androidx.activity:activity-compose:1.9.3	androidx.activity:activity-ktx:1.9.3	androidx.activity:activity-ktx:1.9.3
+edge	:app:releaseRuntimeClasspath	androidx.activity:activity-compose:1.9.3	androidx.compose.runtime:runtime:1.0.1	androidx.compose.runtime:runtime:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.activity:activity-compose:1.9.3	androidx.compose.runtime:runtime-saveable:1.0.1	androidx.compose.runtime:runtime-saveable:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.activity:activity-compose:1.9.3	androidx.compose.ui:ui:1.0.1	androidx.compose.ui:ui:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.activity:activity-compose:1.9.3	androidx.lifecycle:lifecycle-viewmodel:2.6.1	androidx.lifecycle:lifecycle-viewmodel:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.activity:activity-compose:1.9.3	org.jetbrains.kotlin:kotlin-stdlib:1.8.22	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	androidx.activity:activity-compose:1.9.3	androidx.activity:activity-ktx:1.9.3	androidx.activity:activity-ktx:1.9.3
+edge	:app:releaseRuntimeClasspath	androidx.activity:activity-compose:1.9.3	androidx.activity:activity:1.9.3	androidx.activity:activity:1.9.3
+component	:app:releaseRuntimeClasspath	androidx.autofill:autofill:1.0.0
+edge	:app:releaseRuntimeClasspath	androidx.autofill:autofill:1.0.0	androidx.core:core:1.1.0	androidx.core:core:1.13.1
+component	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-geometry:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-geometry:1.7.5	androidx.compose.ui:ui-geometry-android:1.7.5	androidx.compose.ui:ui-geometry-android:1.7.5
+component	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-geometry-android:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-geometry-android:1.7.5	androidx.annotation:annotation:1.1.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-geometry-android:1.7.5	androidx.compose.runtime:runtime:1.7.5	androidx.compose.runtime:runtime:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-geometry-android:1.7.5	androidx.compose.ui:ui-util:1.7.5	androidx.compose.ui:ui-util:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-geometry-android:1.7.5	org.jetbrains.kotlin:kotlin-stdlib:1.8.22	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-geometry-android:1.7.5	androidx.compose.ui:ui:1.7.5	androidx.compose.ui:ui:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-geometry-android:1.7.5	androidx.compose.ui:ui-graphics:1.7.5	androidx.compose.ui:ui-graphics:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-geometry-android:1.7.5	androidx.compose.ui:ui-text:1.7.5	androidx.compose.ui:ui-text:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-geometry-android:1.7.5	androidx.compose.ui:ui-tooling-preview:1.7.5	androidx.compose.ui:ui-tooling-preview:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-geometry-android:1.7.5	androidx.compose.ui:ui-unit:1.7.5	androidx.compose.ui:ui-unit:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-geometry-android:1.7.5	androidx.compose.ui:ui-util:1.7.5	androidx.compose.ui:ui-util:1.7.5
+component	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-util:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-util:1.7.5	androidx.compose.ui:ui-util-android:1.7.5	androidx.compose.ui:ui-util-android:1.7.5
+component	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-util-android:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-util-android:1.7.5	androidx.annotation:annotation-experimental:1.4.0	androidx.annotation:annotation-experimental:1.4.1
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-util-android:1.7.5	org.jetbrains.kotlin:kotlin-stdlib:1.8.22	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-util-android:1.7.5	androidx.compose.ui:ui:1.7.5	androidx.compose.ui:ui:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-util-android:1.7.5	androidx.compose.ui:ui-geometry:1.7.5	androidx.compose.ui:ui-geometry:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-util-android:1.7.5	androidx.compose.ui:ui-graphics:1.7.5	androidx.compose.ui:ui-graphics:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-util-android:1.7.5	androidx.compose.ui:ui-text:1.7.5	androidx.compose.ui:ui-text:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-util-android:1.7.5	androidx.compose.ui:ui-tooling-preview:1.7.5	androidx.compose.ui:ui-tooling-preview:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-util-android:1.7.5	androidx.compose.ui:ui-unit:1.7.5	androidx.compose.ui:ui-unit:1.7.5
+component	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-graphics:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-graphics:1.7.5	androidx.compose.ui:ui-graphics-android:1.7.5	androidx.compose.ui:ui-graphics-android:1.7.5
+component	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-graphics-android:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-graphics-android:1.7.5	androidx.annotation:annotation:1.7.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-graphics-android:1.7.5	androidx.annotation:annotation-experimental:1.4.0	androidx.annotation:annotation-experimental:1.4.1
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-graphics-android:1.7.5	androidx.collection:collection:1.4.0	androidx.collection:collection:1.4.4
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-graphics-android:1.7.5	androidx.compose.runtime:runtime:1.7.5	androidx.compose.runtime:runtime:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-graphics-android:1.7.5	androidx.compose.ui:ui-unit:1.7.5	androidx.compose.ui:ui-unit:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-graphics-android:1.7.5	androidx.compose.ui:ui-util:1.7.5	androidx.compose.ui:ui-util:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-graphics-android:1.7.5	androidx.core:core:1.12.0	androidx.core:core:1.13.1
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-graphics-android:1.7.5	androidx.graphics:graphics-path:1.0.1	androidx.graphics:graphics-path:1.0.1
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-graphics-android:1.7.5	org.jetbrains.kotlin:kotlin-stdlib:1.8.22	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-graphics-android:1.7.5	androidx.compose.ui:ui:1.7.5	androidx.compose.ui:ui:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-graphics-android:1.7.5	androidx.compose.ui:ui-geometry:1.7.5	androidx.compose.ui:ui-geometry:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-graphics-android:1.7.5	androidx.compose.ui:ui-text:1.7.5	androidx.compose.ui:ui-text:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-graphics-android:1.7.5	androidx.compose.ui:ui-tooling-preview:1.7.5	androidx.compose.ui:ui-tooling-preview:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-graphics-android:1.7.5	androidx.compose.ui:ui-unit:1.7.5	androidx.compose.ui:ui-unit:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-graphics-android:1.7.5	androidx.compose.ui:ui-util:1.7.5	androidx.compose.ui:ui-util:1.7.5
+component	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-unit:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-unit:1.7.5	androidx.compose.ui:ui-unit-android:1.7.5	androidx.compose.ui:ui-unit-android:1.7.5
+component	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-unit-android:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-unit-android:1.7.5	androidx.annotation:annotation:1.1.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-unit-android:1.7.5	androidx.annotation:annotation:1.8.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-unit-android:1.7.5	androidx.annotation:annotation-experimental:1.4.0	androidx.annotation:annotation-experimental:1.4.1
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-unit-android:1.7.5	androidx.collection:collection:1.4.0	androidx.collection:collection:1.4.4
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-unit-android:1.7.5	androidx.collection:collection-ktx:1.2.0	androidx.collection:collection-ktx:1.4.4
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-unit-android:1.7.5	androidx.compose.runtime:runtime:1.7.5	androidx.compose.runtime:runtime:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-unit-android:1.7.5	androidx.compose.ui:ui-geometry:1.7.5	androidx.compose.ui:ui-geometry:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-unit-android:1.7.5	androidx.compose.ui:ui-util:1.7.5	androidx.compose.ui:ui-util:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-unit-android:1.7.5	org.jetbrains.kotlin:kotlin-stdlib:1.8.22	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-unit-android:1.7.5	androidx.compose.ui:ui:1.7.5	androidx.compose.ui:ui:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-unit-android:1.7.5	androidx.compose.ui:ui-geometry:1.7.5	androidx.compose.ui:ui-geometry:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-unit-android:1.7.5	androidx.compose.ui:ui-graphics:1.7.5	androidx.compose.ui:ui-graphics:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-unit-android:1.7.5	androidx.compose.ui:ui-text:1.7.5	androidx.compose.ui:ui-text:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-unit-android:1.7.5	androidx.compose.ui:ui-tooling-preview:1.7.5	androidx.compose.ui:ui-tooling-preview:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-unit-android:1.7.5	androidx.compose.ui:ui-util:1.7.5	androidx.compose.ui:ui-util:1.7.5
+component	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-text:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-text:1.7.5	androidx.compose.ui:ui-text-android:1.7.5	androidx.compose.ui:ui-text-android:1.7.5
+component	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-text-android:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-text-android:1.7.5	androidx.annotation:annotation:1.1.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-text-android:1.7.5	androidx.annotation:annotation-experimental:1.4.0	androidx.annotation:annotation-experimental:1.4.1
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-text-android:1.7.5	androidx.collection:collection:1.4.0	androidx.collection:collection:1.4.4
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-text-android:1.7.5	androidx.compose.runtime:runtime:1.7.5	androidx.compose.runtime:runtime:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-text-android:1.7.5	androidx.compose.runtime:runtime-saveable:1.7.5	androidx.compose.runtime:runtime-saveable:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-text-android:1.7.5	androidx.compose.ui:ui-graphics:1.7.5	androidx.compose.ui:ui-graphics:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-text-android:1.7.5	androidx.compose.ui:ui-unit:1.7.5	androidx.compose.ui:ui-unit:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-text-android:1.7.5	androidx.compose.ui:ui-util:1.7.5	androidx.compose.ui:ui-util:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-text-android:1.7.5	androidx.core:core:1.7.0	androidx.core:core:1.13.1
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-text-android:1.7.5	androidx.emoji2:emoji2:1.2.0	androidx.emoji2:emoji2:1.3.0
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-text-android:1.7.5	org.jetbrains.kotlin:kotlin-stdlib:1.8.22	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-text-android:1.7.5	org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3	org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-text-android:1.7.5	androidx.compose.ui:ui:1.7.5	androidx.compose.ui:ui:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-text-android:1.7.5	androidx.compose.ui:ui-geometry:1.7.5	androidx.compose.ui:ui-geometry:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-text-android:1.7.5	androidx.compose.ui:ui-graphics:1.7.5	androidx.compose.ui:ui-graphics:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-text-android:1.7.5	androidx.compose.ui:ui-tooling-preview:1.7.5	androidx.compose.ui:ui-tooling-preview:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-text-android:1.7.5	androidx.compose.ui:ui-unit:1.7.5	androidx.compose.ui:ui-unit:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-text-android:1.7.5	androidx.compose.ui:ui-util:1.7.5	androidx.compose.ui:ui-util:1.7.5
+component	:app:releaseRuntimeClasspath	androidx.emoji2:emoji2:1.3.0
+edge	:app:releaseRuntimeClasspath	androidx.emoji2:emoji2:1.3.0	androidx.annotation:annotation:1.2.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.emoji2:emoji2:1.3.0	androidx.collection:collection:1.1.0	androidx.collection:collection:1.4.4
+edge	:app:releaseRuntimeClasspath	androidx.emoji2:emoji2:1.3.0	androidx.core:core:1.3.0	androidx.core:core:1.13.1
+edge	:app:releaseRuntimeClasspath	androidx.emoji2:emoji2:1.3.0	androidx.lifecycle:lifecycle-process:2.4.1	androidx.lifecycle:lifecycle-process:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.emoji2:emoji2:1.3.0	androidx.startup:startup-runtime:1.0.0	androidx.startup:startup-runtime:1.1.1
+component	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-tooling-preview:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-tooling-preview:1.7.5	androidx.compose.ui:ui-tooling-preview-android:1.7.5	androidx.compose.ui:ui-tooling-preview-android:1.7.5
+component	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-tooling-preview-android:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-tooling-preview-android:1.7.5	androidx.annotation:annotation:1.2.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-tooling-preview-android:1.7.5	androidx.compose.runtime:runtime:1.7.5	androidx.compose.runtime:runtime:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-tooling-preview-android:1.7.5	org.jetbrains.kotlin:kotlin-stdlib-common:1.8.22	org.jetbrains.kotlin:kotlin-stdlib-common:2.0.21
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-tooling-preview-android:1.7.5	androidx.compose.ui:ui:1.7.5	androidx.compose.ui:ui:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-tooling-preview-android:1.7.5	androidx.compose.ui:ui-geometry:1.7.5	androidx.compose.ui:ui-geometry:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-tooling-preview-android:1.7.5	androidx.compose.ui:ui-graphics:1.7.5	androidx.compose.ui:ui-graphics:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-tooling-preview-android:1.7.5	androidx.compose.ui:ui-text:1.7.5	androidx.compose.ui:ui-text:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-tooling-preview-android:1.7.5	androidx.compose.ui:ui-unit:1.7.5	androidx.compose.ui:ui-unit:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-tooling-preview-android:1.7.5	androidx.compose.ui:ui-util:1.7.5	androidx.compose.ui:ui-util:1.7.5
+component	:app:releaseRuntimeClasspath	androidx.graphics:graphics-path:1.0.1
+edge	:app:releaseRuntimeClasspath	androidx.graphics:graphics-path:1.0.1	androidx.core:core:1.12.0	androidx.core:core:1.13.1
+edge	:app:releaseRuntimeClasspath	androidx.graphics:graphics-path:1.0.1	org.jetbrains.kotlin:kotlin-stdlib:1.8.22	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+component	:app:releaseRuntimeClasspath	androidx.customview:customview-poolingcontainer:1.0.0
+edge	:app:releaseRuntimeClasspath	androidx.customview:customview-poolingcontainer:1.0.0	androidx.core:core-ktx:1.5.0	androidx.core:core-ktx:1.13.1
+edge	:app:releaseRuntimeClasspath	androidx.customview:customview-poolingcontainer:1.0.0	org.jetbrains.kotlin:kotlin-stdlib:1.6.21	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+component	:app:releaseRuntimeClasspath	androidx.compose.foundation:foundation:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.foundation:foundation:1.7.5	androidx.compose.foundation:foundation-android:1.7.5	androidx.compose.foundation:foundation-android:1.7.5
+component	:app:releaseRuntimeClasspath	androidx.compose.foundation:foundation-android:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.foundation:foundation-android:1.7.5	androidx.annotation:annotation:1.1.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.compose.foundation:foundation-android:1.7.5	androidx.annotation:annotation-experimental:1.4.0	androidx.annotation:annotation-experimental:1.4.1
+edge	:app:releaseRuntimeClasspath	androidx.compose.foundation:foundation-android:1.7.5	androidx.collection:collection:1.4.0	androidx.collection:collection:1.4.4
+edge	:app:releaseRuntimeClasspath	androidx.compose.foundation:foundation-android:1.7.5	androidx.compose.animation:animation:1.7.5	androidx.compose.animation:animation:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.foundation:foundation-android:1.7.5	androidx.compose.foundation:foundation-layout:1.7.5	androidx.compose.foundation:foundation-layout:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.foundation:foundation-android:1.7.5	androidx.compose.runtime:runtime:1.7.5	androidx.compose.runtime:runtime:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.foundation:foundation-android:1.7.5	androidx.compose.ui:ui:1.7.5	androidx.compose.ui:ui:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.foundation:foundation-android:1.7.5	androidx.compose.ui:ui-text:1.7.5	androidx.compose.ui:ui-text:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.foundation:foundation-android:1.7.5	androidx.compose.ui:ui-util:1.7.5	androidx.compose.ui:ui-util:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.foundation:foundation-android:1.7.5	androidx.core:core:1.13.1	androidx.core:core:1.13.1
+edge	:app:releaseRuntimeClasspath	androidx.compose.foundation:foundation-android:1.7.5	androidx.emoji2:emoji2:1.3.0	androidx.emoji2:emoji2:1.3.0
+edge	:app:releaseRuntimeClasspath	androidx.compose.foundation:foundation-android:1.7.5	org.jetbrains.kotlin:kotlin-stdlib:1.8.22	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	androidx.compose.foundation:foundation-android:1.7.5	androidx.compose.foundation:foundation-layout:1.7.5	androidx.compose.foundation:foundation-layout:1.7.5
+component	:app:releaseRuntimeClasspath	androidx.compose.animation:animation:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.animation:animation:1.7.5	androidx.compose.animation:animation-android:1.7.5	androidx.compose.animation:animation-android:1.7.5
+component	:app:releaseRuntimeClasspath	androidx.compose.animation:animation-android:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.animation:animation-android:1.7.5	androidx.annotation:annotation:1.1.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.compose.animation:animation-android:1.7.5	androidx.annotation:annotation-experimental:1.4.0	androidx.annotation:annotation-experimental:1.4.1
+edge	:app:releaseRuntimeClasspath	androidx.compose.animation:animation-android:1.7.5	androidx.collection:collection:1.4.0	androidx.collection:collection:1.4.4
+edge	:app:releaseRuntimeClasspath	androidx.compose.animation:animation-android:1.7.5	androidx.compose.animation:animation-core:1.7.5	androidx.compose.animation:animation-core:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.animation:animation-android:1.7.5	androidx.compose.foundation:foundation-layout:1.7.5	androidx.compose.foundation:foundation-layout:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.animation:animation-android:1.7.5	androidx.compose.runtime:runtime:1.7.5	androidx.compose.runtime:runtime:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.animation:animation-android:1.7.5	androidx.compose.ui:ui:1.7.5	androidx.compose.ui:ui:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.animation:animation-android:1.7.5	androidx.compose.ui:ui-geometry:1.7.5	androidx.compose.ui:ui-geometry:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.animation:animation-android:1.7.5	androidx.compose.ui:ui-graphics:1.7.5	androidx.compose.ui:ui-graphics:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.animation:animation-android:1.7.5	androidx.compose.ui:ui-util:1.7.5	androidx.compose.ui:ui-util:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.animation:animation-android:1.7.5	org.jetbrains.kotlin:kotlin-stdlib:1.8.22	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	androidx.compose.animation:animation-android:1.7.5	androidx.compose.animation:animation-core:1.7.5	androidx.compose.animation:animation-core:1.7.5
+component	:app:releaseRuntimeClasspath	androidx.compose.animation:animation-core:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.animation:animation-core:1.7.5	androidx.compose.animation:animation-core-android:1.7.5	androidx.compose.animation:animation-core-android:1.7.5
+component	:app:releaseRuntimeClasspath	androidx.compose.animation:animation-core-android:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.animation:animation-core-android:1.7.5	androidx.annotation:annotation:1.1.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.compose.animation:animation-core-android:1.7.5	androidx.collection:collection:1.4.0	androidx.collection:collection:1.4.4
+edge	:app:releaseRuntimeClasspath	androidx.compose.animation:animation-core-android:1.7.5	androidx.compose.runtime:runtime:1.7.5	androidx.compose.runtime:runtime:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.animation:animation-core-android:1.7.5	androidx.compose.ui:ui:1.7.5	androidx.compose.ui:ui:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.animation:animation-core-android:1.7.5	androidx.compose.ui:ui-graphics:1.7.5	androidx.compose.ui:ui-graphics:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.animation:animation-core-android:1.7.5	androidx.compose.ui:ui-unit:1.7.5	androidx.compose.ui:ui-unit:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.animation:animation-core-android:1.7.5	androidx.compose.ui:ui-util:1.7.5	androidx.compose.ui:ui-util:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.animation:animation-core-android:1.7.5	org.jetbrains.kotlin:kotlin-stdlib:1.8.22	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	androidx.compose.animation:animation-core-android:1.7.5	org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3	org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0
+edge	:app:releaseRuntimeClasspath	androidx.compose.animation:animation-core-android:1.7.5	androidx.compose.animation:animation:1.7.5	androidx.compose.animation:animation:1.7.5
+component	:app:releaseRuntimeClasspath	androidx.compose.foundation:foundation-layout:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.foundation:foundation-layout:1.7.5	androidx.compose.foundation:foundation-layout-android:1.7.5	androidx.compose.foundation:foundation-layout-android:1.7.5
+component	:app:releaseRuntimeClasspath	androidx.compose.foundation:foundation-layout-android:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.foundation:foundation-layout-android:1.7.5	androidx.annotation:annotation:1.1.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.compose.foundation:foundation-layout-android:1.7.5	androidx.annotation:annotation-experimental:1.4.0	androidx.annotation:annotation-experimental:1.4.1
+edge	:app:releaseRuntimeClasspath	androidx.compose.foundation:foundation-layout-android:1.7.5	androidx.collection:collection:1.4.0	androidx.collection:collection:1.4.4
+edge	:app:releaseRuntimeClasspath	androidx.compose.foundation:foundation-layout-android:1.7.5	androidx.compose.animation:animation-core:1.2.1	androidx.compose.animation:animation-core:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.foundation:foundation-layout-android:1.7.5	androidx.compose.runtime:runtime:1.7.5	androidx.compose.runtime:runtime:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.foundation:foundation-layout-android:1.7.5	androidx.compose.ui:ui:1.7.5	androidx.compose.ui:ui:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.foundation:foundation-layout-android:1.7.5	androidx.compose.ui:ui-unit:1.7.5	androidx.compose.ui:ui-unit:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.foundation:foundation-layout-android:1.7.5	androidx.compose.ui:ui-util:1.7.5	androidx.compose.ui:ui-util:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.foundation:foundation-layout-android:1.7.5	androidx.core:core:1.7.0	androidx.core:core:1.13.1
+edge	:app:releaseRuntimeClasspath	androidx.compose.foundation:foundation-layout-android:1.7.5	org.jetbrains.kotlin:kotlin-stdlib:1.8.22	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	androidx.compose.foundation:foundation-layout-android:1.7.5	androidx.compose.foundation:foundation:1.7.5	androidx.compose.foundation:foundation:1.7.5
+component	:app:releaseRuntimeClasspath	androidx.compose.material:material-icons-extended:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.material:material-icons-extended:1.7.5	androidx.compose.material:material-icons-extended-android:1.7.5	androidx.compose.material:material-icons-extended-android:1.7.5
+component	:app:releaseRuntimeClasspath	androidx.compose.material:material-icons-extended-android:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.material:material-icons-extended-android:1.7.5	androidx.compose.material:material-icons-core:1.7.5	androidx.compose.material:material-icons-core:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.material:material-icons-extended-android:1.7.5	org.jetbrains.kotlin:kotlin-stdlib-common:1.8.22	org.jetbrains.kotlin:kotlin-stdlib-common:2.0.21
+component	:app:releaseRuntimeClasspath	androidx.compose.material3:material3:1.3.1
+edge	:app:releaseRuntimeClasspath	androidx.compose.material3:material3:1.3.1	androidx.compose.material3:material3-android:1.3.1	androidx.compose.material3:material3-android:1.3.1
+component	:app:releaseRuntimeClasspath	androidx.compose.material3:material3-android:1.3.1
+edge	:app:releaseRuntimeClasspath	androidx.compose.material3:material3-android:1.3.1	androidx.activity:activity-compose:1.8.2	androidx.activity:activity-compose:1.9.3
+edge	:app:releaseRuntimeClasspath	androidx.compose.material3:material3-android:1.3.1	androidx.annotation:annotation:1.1.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.compose.material3:material3-android:1.3.1	androidx.annotation:annotation-experimental:1.4.0	androidx.annotation:annotation-experimental:1.4.1
+edge	:app:releaseRuntimeClasspath	androidx.compose.material3:material3-android:1.3.1	androidx.collection:collection:1.4.0	androidx.collection:collection:1.4.4
+edge	:app:releaseRuntimeClasspath	androidx.compose.material3:material3-android:1.3.1	androidx.compose.animation:animation-core:1.6.0	androidx.compose.animation:animation-core:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.material3:material3-android:1.3.1	androidx.compose.foundation:foundation:1.7.0	androidx.compose.foundation:foundation:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.material3:material3-android:1.3.1	androidx.compose.foundation:foundation-layout:1.7.0	androidx.compose.foundation:foundation-layout:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.material3:material3-android:1.3.1	androidx.compose.material:material-icons-core:1.6.0	androidx.compose.material:material-icons-core:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.material3:material3-android:1.3.1	androidx.compose.material:material-ripple:1.7.0	androidx.compose.material:material-ripple:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.material3:material3-android:1.3.1	androidx.compose.runtime:runtime:1.7.0	androidx.compose.runtime:runtime:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.material3:material3-android:1.3.1	androidx.compose.ui:ui:1.6.0	androidx.compose.ui:ui:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.material3:material3-android:1.3.1	androidx.compose.ui:ui-text:1.6.0	androidx.compose.ui:ui-text:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.material3:material3-android:1.3.1	androidx.compose.ui:ui-util:1.6.0	androidx.compose.ui:ui-util:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.material3:material3-android:1.3.1	androidx.lifecycle:lifecycle-common-java8:2.6.1	androidx.lifecycle:lifecycle-common-java8:2.8.7
+edge	:app:releaseRuntimeClasspath	androidx.compose.material3:material3-android:1.3.1	org.jetbrains.kotlin:kotlin-stdlib-common:1.8.22	org.jetbrains.kotlin:kotlin-stdlib-common:2.0.21
+component	:app:releaseRuntimeClasspath	androidx.compose.material:material-ripple:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.material:material-ripple:1.7.5	androidx.compose.material:material-ripple-android:1.7.5	androidx.compose.material:material-ripple-android:1.7.5
+component	:app:releaseRuntimeClasspath	androidx.compose.material:material-ripple-android:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.material:material-ripple-android:1.7.5	androidx.collection:collection:1.4.0	androidx.collection:collection:1.4.4
+edge	:app:releaseRuntimeClasspath	androidx.compose.material:material-ripple-android:1.7.5	androidx.compose.animation:animation:1.7.5	androidx.compose.animation:animation:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.material:material-ripple-android:1.7.5	androidx.compose.foundation:foundation:1.7.5	androidx.compose.foundation:foundation:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.material:material-ripple-android:1.7.5	androidx.compose.runtime:runtime:1.7.5	androidx.compose.runtime:runtime:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.material:material-ripple-android:1.7.5	androidx.compose.ui:ui-util:1.7.5	androidx.compose.ui:ui-util:1.7.5
+edge	:app:releaseRuntimeClasspath	androidx.compose.material:material-ripple-android:1.7.5	org.jetbrains.kotlin:kotlin-stdlib:1.8.22	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+component	:app:releaseRuntimeClasspath	dev.chrisbanes.haze:haze:1.1.0
+edge	:app:releaseRuntimeClasspath	dev.chrisbanes.haze:haze:1.1.0	dev.chrisbanes.haze:haze-android:1.1.0	dev.chrisbanes.haze:haze-android:1.1.0
+component	:app:releaseRuntimeClasspath	dev.chrisbanes.haze:haze-android:1.1.0
+edge	:app:releaseRuntimeClasspath	dev.chrisbanes.haze:haze-android:1.1.0	androidx.compose.ui:ui:1.7.5	androidx.compose.ui:ui:1.7.5
+edge	:app:releaseRuntimeClasspath	dev.chrisbanes.haze:haze-android:1.1.0	androidx.compose.foundation:foundation:1.7.5	androidx.compose.foundation:foundation:1.7.5
+edge	:app:releaseRuntimeClasspath	dev.chrisbanes.haze:haze-android:1.1.0	androidx.core:core-ktx:1.13.1	androidx.core:core-ktx:1.13.1
+edge	:app:releaseRuntimeClasspath	dev.chrisbanes.haze:haze-android:1.1.0	org.jetbrains.compose.ui:ui:1.7.1	org.jetbrains.compose.ui:ui:1.7.1
+edge	:app:releaseRuntimeClasspath	dev.chrisbanes.haze:haze-android:1.1.0	org.jetbrains.kotlin:kotlin-stdlib:2.0.21	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	dev.chrisbanes.haze:haze-android:1.1.0	org.jetbrains.compose.foundation:foundation:1.7.1	org.jetbrains.compose.foundation:foundation:1.7.1
+edge	:app:releaseRuntimeClasspath	dev.chrisbanes.haze:haze-android:1.1.0	io.github.reactivecircus.cache4k:cache4k:0.13.0	io.github.reactivecircus.cache4k:cache4k:0.13.0
+edge	:app:releaseRuntimeClasspath	dev.chrisbanes.haze:haze-android:1.1.0	dev.drewhamilton.poko:poko-annotations:0.17.2	dev.drewhamilton.poko:poko-annotations:0.17.2
+component	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui:1.7.1	androidx.compose.ui:ui:1.7.5	androidx.compose.ui:ui:1.7.5
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui:1.7.1	org.jetbrains.androidx.lifecycle:lifecycle-common:2.8.4	org.jetbrains.androidx.lifecycle:lifecycle-common:2.8.4
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui:1.7.1	org.jetbrains.androidx.lifecycle:lifecycle-runtime:2.8.4	org.jetbrains.androidx.lifecycle:lifecycle-runtime:2.8.4
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui:1.7.1	org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.8.4	org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.8.4
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui:1.7.1	org.jetbrains.androidx.lifecycle:lifecycle-viewmodel:2.8.4	org.jetbrains.androidx.lifecycle:lifecycle-viewmodel:2.8.4
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui:1.7.1	org.jetbrains.compose.annotation-internal:annotation:1.7.1	org.jetbrains.compose.annotation-internal:annotation:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui:1.7.1	org.jetbrains.compose.collection-internal:collection:1.7.1	org.jetbrains.compose.collection-internal:collection:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui:1.7.1	org.jetbrains.compose.runtime:runtime:1.7.1	org.jetbrains.compose.runtime:runtime:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui:1.7.1	org.jetbrains.compose.runtime:runtime-saveable:1.7.1	org.jetbrains.compose.runtime:runtime-saveable:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui:1.7.1	org.jetbrains.compose.ui:ui-geometry:1.7.1	org.jetbrains.compose.ui:ui-geometry:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui:1.7.1	org.jetbrains.compose.ui:ui-graphics:1.7.1	org.jetbrains.compose.ui:ui-graphics:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui:1.7.1	org.jetbrains.compose.ui:ui-text:1.7.1	org.jetbrains.compose.ui:ui-text:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui:1.7.1	org.jetbrains.compose.ui:ui-unit:1.7.1	org.jetbrains.compose.ui:ui-unit:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui:1.7.1	org.jetbrains.compose.ui:ui-util:1.7.1	org.jetbrains.compose.ui:ui-util:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui:1.7.1	org.jetbrains.kotlinx:atomicfu:0.23.2	org.jetbrains.kotlinx:atomicfu:0.23.2
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui:1.7.1	org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0	org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0
+component	:app:releaseRuntimeClasspath	org.jetbrains.androidx.lifecycle:lifecycle-common:2.8.4
+edge	:app:releaseRuntimeClasspath	org.jetbrains.androidx.lifecycle:lifecycle-common:2.8.4	androidx.lifecycle:lifecycle-common:2.8.5	androidx.lifecycle:lifecycle-common:2.8.7
+edge	:app:releaseRuntimeClasspath	org.jetbrains.androidx.lifecycle:lifecycle-common:2.8.4	org.jetbrains.compose.annotation-internal:annotation:1.6.11	org.jetbrains.compose.annotation-internal:annotation:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.androidx.lifecycle:lifecycle-common:2.8.4	org.jetbrains.kotlin:kotlin-stdlib:1.9.24	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	org.jetbrains.androidx.lifecycle:lifecycle-common:2.8.4	org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0	org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0
+component	:app:releaseRuntimeClasspath	org.jetbrains.compose.annotation-internal:annotation:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.annotation-internal:annotation:1.7.1	androidx.annotation:annotation:1.8.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.annotation-internal:annotation:1.7.1	org.jetbrains.kotlin:kotlin-stdlib:1.9.24	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+component	:app:releaseRuntimeClasspath	org.jetbrains.androidx.lifecycle:lifecycle-runtime:2.8.4
+edge	:app:releaseRuntimeClasspath	org.jetbrains.androidx.lifecycle:lifecycle-runtime:2.8.4	androidx.arch.core:core-common:2.2.0	androidx.arch.core:core-common:2.2.0
+edge	:app:releaseRuntimeClasspath	org.jetbrains.androidx.lifecycle:lifecycle-runtime:2.8.4	androidx.lifecycle:lifecycle-runtime:2.8.5	androidx.lifecycle:lifecycle-runtime:2.8.7
+edge	:app:releaseRuntimeClasspath	org.jetbrains.androidx.lifecycle:lifecycle-runtime:2.8.4	org.jetbrains.androidx.lifecycle:lifecycle-common:2.8.4	org.jetbrains.androidx.lifecycle:lifecycle-common:2.8.4
+edge	:app:releaseRuntimeClasspath	org.jetbrains.androidx.lifecycle:lifecycle-runtime:2.8.4	org.jetbrains.compose.annotation-internal:annotation:1.6.11	org.jetbrains.compose.annotation-internal:annotation:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.androidx.lifecycle:lifecycle-runtime:2.8.4	org.jetbrains.kotlin:kotlin-stdlib:1.9.24	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	org.jetbrains.androidx.lifecycle:lifecycle-runtime:2.8.4	org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0	org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0
+component	:app:releaseRuntimeClasspath	org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.8.4
+edge	:app:releaseRuntimeClasspath	org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.8.4	androidx.lifecycle:lifecycle-runtime-compose:2.8.5	androidx.lifecycle:lifecycle-runtime-compose:2.8.7
+edge	:app:releaseRuntimeClasspath	org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.8.4	org.jetbrains.androidx.lifecycle:lifecycle-common:2.8.4	org.jetbrains.androidx.lifecycle:lifecycle-common:2.8.4
+edge	:app:releaseRuntimeClasspath	org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.8.4	org.jetbrains.androidx.lifecycle:lifecycle-runtime:2.8.4	org.jetbrains.androidx.lifecycle:lifecycle-runtime:2.8.4
+edge	:app:releaseRuntimeClasspath	org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.8.4	org.jetbrains.compose.annotation-internal:annotation:1.6.11	org.jetbrains.compose.annotation-internal:annotation:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.8.4	org.jetbrains.compose.runtime:runtime:1.6.11	org.jetbrains.compose.runtime:runtime:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.8.4	org.jetbrains.kotlin:kotlin-stdlib:1.9.24	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+component	:app:releaseRuntimeClasspath	org.jetbrains.compose.runtime:runtime:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.runtime:runtime:1.7.1	androidx.compose.runtime:runtime:1.7.5	androidx.compose.runtime:runtime:1.7.5
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.runtime:runtime:1.7.1	org.jetbrains.compose.collection-internal:collection:1.7.1	org.jetbrains.compose.collection-internal:collection:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.runtime:runtime:1.7.1	org.jetbrains.kotlinx:atomicfu:0.23.2	org.jetbrains.kotlinx:atomicfu:0.23.2
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.runtime:runtime:1.7.1	org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0	org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0
+component	:app:releaseRuntimeClasspath	org.jetbrains.compose.collection-internal:collection:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.collection-internal:collection:1.7.1	androidx.collection:collection:1.4.0	androidx.collection:collection:1.4.4
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.collection-internal:collection:1.7.1	org.jetbrains.compose.annotation-internal:annotation:1.7.1	org.jetbrains.compose.annotation-internal:annotation:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.collection-internal:collection:1.7.1	org.jetbrains.kotlin:kotlin-stdlib:1.9.24	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.collection-internal:collection:1.7.1	org.jetbrains.kotlinx:atomicfu:0.23.2	org.jetbrains.kotlinx:atomicfu:0.23.2
+component	:app:releaseRuntimeClasspath	org.jetbrains.kotlinx:atomicfu:0.23.2
+edge	:app:releaseRuntimeClasspath	org.jetbrains.kotlinx:atomicfu:0.23.2	org.jetbrains.kotlinx:atomicfu-jvm:0.23.2	org.jetbrains.kotlinx:atomicfu-jvm:0.23.2
+component	:app:releaseRuntimeClasspath	org.jetbrains.kotlinx:atomicfu-jvm:0.23.2
+edge	:app:releaseRuntimeClasspath	org.jetbrains.kotlinx:atomicfu-jvm:0.23.2	org.jetbrains.kotlin:kotlin-stdlib:{prefer 1.9.21}	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+component	:app:releaseRuntimeClasspath	org.jetbrains.androidx.lifecycle:lifecycle-viewmodel:2.8.4
+edge	:app:releaseRuntimeClasspath	org.jetbrains.androidx.lifecycle:lifecycle-viewmodel:2.8.4	androidx.lifecycle:lifecycle-viewmodel:2.8.5	androidx.lifecycle:lifecycle-viewmodel:2.8.7
+edge	:app:releaseRuntimeClasspath	org.jetbrains.androidx.lifecycle:lifecycle-viewmodel:2.8.4	org.jetbrains.compose.annotation-internal:annotation:1.6.11	org.jetbrains.compose.annotation-internal:annotation:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.androidx.lifecycle:lifecycle-viewmodel:2.8.4	org.jetbrains.kotlin:kotlin-stdlib:1.9.24	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	org.jetbrains.androidx.lifecycle:lifecycle-viewmodel:2.8.4	org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0	org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0
+component	:app:releaseRuntimeClasspath	org.jetbrains.compose.runtime:runtime-saveable:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.runtime:runtime-saveable:1.7.1	androidx.compose.runtime:runtime-saveable:1.7.5	androidx.compose.runtime:runtime-saveable:1.7.5
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.runtime:runtime-saveable:1.7.1	org.jetbrains.compose.runtime:runtime:1.7.1	org.jetbrains.compose.runtime:runtime:1.7.1
+component	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui-geometry:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui-geometry:1.7.1	androidx.compose.ui:ui-geometry:1.7.5	androidx.compose.ui:ui-geometry:1.7.5
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui-geometry:1.7.1	org.jetbrains.compose.runtime:runtime:1.7.1	org.jetbrains.compose.runtime:runtime:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui-geometry:1.7.1	org.jetbrains.compose.ui:ui-util:1.7.1	org.jetbrains.compose.ui:ui-util:1.7.1
+component	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui-util:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui-util:1.7.1	androidx.compose.ui:ui-util:1.7.5	androidx.compose.ui:ui-util:1.7.5
+component	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui-graphics:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui-graphics:1.7.1	androidx.compose.ui:ui-graphics:1.7.5	androidx.compose.ui:ui-graphics:1.7.5
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui-graphics:1.7.1	org.jetbrains.compose.annotation-internal:annotation:1.7.1	org.jetbrains.compose.annotation-internal:annotation:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui-graphics:1.7.1	org.jetbrains.compose.collection-internal:collection:1.7.1	org.jetbrains.compose.collection-internal:collection:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui-graphics:1.7.1	org.jetbrains.compose.runtime:runtime:1.7.1	org.jetbrains.compose.runtime:runtime:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui-graphics:1.7.1	org.jetbrains.compose.ui:ui-geometry:1.7.1	org.jetbrains.compose.ui:ui-geometry:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui-graphics:1.7.1	org.jetbrains.compose.ui:ui-unit:1.7.1	org.jetbrains.compose.ui:ui-unit:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui-graphics:1.7.1	org.jetbrains.compose.ui:ui-util:1.7.1	org.jetbrains.compose.ui:ui-util:1.7.1
+component	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui-unit:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui-unit:1.7.1	androidx.compose.ui:ui-unit:1.7.5	androidx.compose.ui:ui-unit:1.7.5
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui-unit:1.7.1	org.jetbrains.compose.annotation-internal:annotation:1.7.1	org.jetbrains.compose.annotation-internal:annotation:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui-unit:1.7.1	org.jetbrains.compose.runtime:runtime:1.7.1	org.jetbrains.compose.runtime:runtime:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui-unit:1.7.1	org.jetbrains.compose.ui:ui-geometry:1.7.1	org.jetbrains.compose.ui:ui-geometry:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui-unit:1.7.1	org.jetbrains.compose.ui:ui-util:1.7.1	org.jetbrains.compose.ui:ui-util:1.7.1
+component	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui-text:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui-text:1.7.1	androidx.compose.ui:ui-text:1.7.5	androidx.compose.ui:ui-text:1.7.5
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui-text:1.7.1	org.jetbrains.compose.annotation-internal:annotation:1.7.1	org.jetbrains.compose.annotation-internal:annotation:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui-text:1.7.1	org.jetbrains.compose.runtime:runtime:1.7.1	org.jetbrains.compose.runtime:runtime:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui-text:1.7.1	org.jetbrains.compose.runtime:runtime-saveable:1.7.1	org.jetbrains.compose.runtime:runtime-saveable:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui-text:1.7.1	org.jetbrains.compose.ui:ui-geometry:1.7.1	org.jetbrains.compose.ui:ui-geometry:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui-text:1.7.1	org.jetbrains.compose.ui:ui-graphics:1.7.1	org.jetbrains.compose.ui:ui-graphics:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui-text:1.7.1	org.jetbrains.compose.ui:ui-unit:1.7.1	org.jetbrains.compose.ui:ui-unit:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui-text:1.7.1	org.jetbrains.compose.ui:ui-util:1.7.1	org.jetbrains.compose.ui:ui-util:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui-text:1.7.1	org.jetbrains.kotlinx:atomicfu:0.23.2	org.jetbrains.kotlinx:atomicfu:0.23.2
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.ui:ui-text:1.7.1	org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0	org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0
+component	:app:releaseRuntimeClasspath	org.jetbrains.compose.foundation:foundation:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.foundation:foundation:1.7.1	androidx.compose.foundation:foundation:1.7.5	androidx.compose.foundation:foundation:1.7.5
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.foundation:foundation:1.7.1	org.jetbrains.compose.animation:animation:1.7.1	org.jetbrains.compose.animation:animation:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.foundation:foundation:1.7.1	org.jetbrains.compose.annotation-internal:annotation:1.7.1	org.jetbrains.compose.annotation-internal:annotation:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.foundation:foundation:1.7.1	org.jetbrains.compose.collection-internal:collection:1.7.1	org.jetbrains.compose.collection-internal:collection:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.foundation:foundation:1.7.1	org.jetbrains.compose.foundation:foundation-layout:1.7.1	org.jetbrains.compose.foundation:foundation-layout:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.foundation:foundation:1.7.1	org.jetbrains.compose.runtime:runtime:1.7.1	org.jetbrains.compose.runtime:runtime:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.foundation:foundation:1.7.1	org.jetbrains.compose.ui:ui:1.7.1	org.jetbrains.compose.ui:ui:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.foundation:foundation:1.7.1	org.jetbrains.compose.ui:ui-text:1.7.1	org.jetbrains.compose.ui:ui-text:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.foundation:foundation:1.7.1	org.jetbrains.compose.ui:ui-util:1.7.1	org.jetbrains.compose.ui:ui-util:1.7.1
+component	:app:releaseRuntimeClasspath	org.jetbrains.compose.animation:animation:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.animation:animation:1.7.1	androidx.compose.animation:animation:1.7.5	androidx.compose.animation:animation:1.7.5
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.animation:animation:1.7.1	org.jetbrains.compose.animation:animation-core:1.7.1	org.jetbrains.compose.animation:animation-core:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.animation:animation:1.7.1	org.jetbrains.compose.collection-internal:collection:1.7.1	org.jetbrains.compose.collection-internal:collection:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.animation:animation:1.7.1	org.jetbrains.compose.foundation:foundation-layout:1.7.1	org.jetbrains.compose.foundation:foundation-layout:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.animation:animation:1.7.1	org.jetbrains.compose.runtime:runtime:1.7.1	org.jetbrains.compose.runtime:runtime:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.animation:animation:1.7.1	org.jetbrains.compose.ui:ui:1.7.1	org.jetbrains.compose.ui:ui:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.animation:animation:1.7.1	org.jetbrains.compose.ui:ui-geometry:1.7.1	org.jetbrains.compose.ui:ui-geometry:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.animation:animation:1.7.1	org.jetbrains.compose.ui:ui-util:1.7.1	org.jetbrains.compose.ui:ui-util:1.7.1
+component	:app:releaseRuntimeClasspath	org.jetbrains.compose.animation:animation-core:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.animation:animation-core:1.7.1	androidx.compose.animation:animation-core:1.7.5	androidx.compose.animation:animation-core:1.7.5
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.animation:animation-core:1.7.1	org.jetbrains.compose.annotation-internal:annotation:1.7.1	org.jetbrains.compose.annotation-internal:annotation:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.animation:animation-core:1.7.1	org.jetbrains.compose.collection-internal:collection:1.7.1	org.jetbrains.compose.collection-internal:collection:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.animation:animation-core:1.7.1	org.jetbrains.compose.runtime:runtime:1.7.1	org.jetbrains.compose.runtime:runtime:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.animation:animation-core:1.7.1	org.jetbrains.compose.ui:ui:1.7.1	org.jetbrains.compose.ui:ui:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.animation:animation-core:1.7.1	org.jetbrains.compose.ui:ui-unit:1.7.1	org.jetbrains.compose.ui:ui-unit:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.animation:animation-core:1.7.1	org.jetbrains.compose.ui:ui-util:1.7.1	org.jetbrains.compose.ui:ui-util:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.animation:animation-core:1.7.1	org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0	org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0
+component	:app:releaseRuntimeClasspath	org.jetbrains.compose.foundation:foundation-layout:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.foundation:foundation-layout:1.7.1	androidx.compose.foundation:foundation-layout:1.7.5	androidx.compose.foundation:foundation-layout:1.7.5
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.foundation:foundation-layout:1.7.1	org.jetbrains.compose.annotation-internal:annotation:1.7.1	org.jetbrains.compose.annotation-internal:annotation:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.foundation:foundation-layout:1.7.1	org.jetbrains.compose.collection-internal:collection:1.7.1	org.jetbrains.compose.collection-internal:collection:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.foundation:foundation-layout:1.7.1	org.jetbrains.compose.runtime:runtime:1.7.1	org.jetbrains.compose.runtime:runtime:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.foundation:foundation-layout:1.7.1	org.jetbrains.compose.ui:ui:1.7.1	org.jetbrains.compose.ui:ui:1.7.1
+edge	:app:releaseRuntimeClasspath	org.jetbrains.compose.foundation:foundation-layout:1.7.1	org.jetbrains.compose.ui:ui-util:1.7.1	org.jetbrains.compose.ui:ui-util:1.7.1
+component	:app:releaseRuntimeClasspath	io.github.reactivecircus.cache4k:cache4k:0.13.0
+edge	:app:releaseRuntimeClasspath	io.github.reactivecircus.cache4k:cache4k:0.13.0	io.github.reactivecircus.cache4k:cache4k-jvm:0.13.0	io.github.reactivecircus.cache4k:cache4k-jvm:0.13.0
+component	:app:releaseRuntimeClasspath	io.github.reactivecircus.cache4k:cache4k-jvm:0.13.0
+edge	:app:releaseRuntimeClasspath	io.github.reactivecircus.cache4k:cache4k-jvm:0.13.0	org.jetbrains.kotlin:kotlin-stdlib:1.9.22	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	io.github.reactivecircus.cache4k:cache4k-jvm:0.13.0	org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0	org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0
+edge	:app:releaseRuntimeClasspath	io.github.reactivecircus.cache4k:cache4k-jvm:0.13.0	co.touchlab:stately-iso-collections:2.0.6	co.touchlab:stately-iso-collections:2.0.6
+edge	:app:releaseRuntimeClasspath	io.github.reactivecircus.cache4k:cache4k-jvm:0.13.0	org.jetbrains.kotlinx:atomicfu:0.23.2	org.jetbrains.kotlinx:atomicfu:0.23.2
+component	:app:releaseRuntimeClasspath	co.touchlab:stately-iso-collections:2.0.6
+edge	:app:releaseRuntimeClasspath	co.touchlab:stately-iso-collections:2.0.6	co.touchlab:stately-iso-collections-jvm:2.0.6	co.touchlab:stately-iso-collections-jvm:2.0.6
+component	:app:releaseRuntimeClasspath	co.touchlab:stately-iso-collections-jvm:2.0.6
+edge	:app:releaseRuntimeClasspath	co.touchlab:stately-iso-collections-jvm:2.0.6	org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.10	org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.10
+edge	:app:releaseRuntimeClasspath	co.touchlab:stately-iso-collections-jvm:2.0.6	co.touchlab:stately-isolate:2.0.6	co.touchlab:stately-isolate:2.0.6
+component	:app:releaseRuntimeClasspath	co.touchlab:stately-isolate:2.0.6
+edge	:app:releaseRuntimeClasspath	co.touchlab:stately-isolate:2.0.6	co.touchlab:stately-isolate-jvm:2.0.6	co.touchlab:stately-isolate-jvm:2.0.6
+component	:app:releaseRuntimeClasspath	co.touchlab:stately-isolate-jvm:2.0.6
+edge	:app:releaseRuntimeClasspath	co.touchlab:stately-isolate-jvm:2.0.6	org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.10	org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.10
+edge	:app:releaseRuntimeClasspath	co.touchlab:stately-isolate-jvm:2.0.6	co.touchlab:stately-common:2.0.6	co.touchlab:stately-common:2.0.6
+edge	:app:releaseRuntimeClasspath	co.touchlab:stately-isolate-jvm:2.0.6	co.touchlab:stately-concurrency:2.0.6	co.touchlab:stately-concurrency:2.0.6
+component	:app:releaseRuntimeClasspath	co.touchlab:stately-common:2.0.6
+edge	:app:releaseRuntimeClasspath	co.touchlab:stately-common:2.0.6	co.touchlab:stately-common-jvm:2.0.6	co.touchlab:stately-common-jvm:2.0.6
+component	:app:releaseRuntimeClasspath	co.touchlab:stately-common-jvm:2.0.6
+edge	:app:releaseRuntimeClasspath	co.touchlab:stately-common-jvm:2.0.6	org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.10	org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.10
+component	:app:releaseRuntimeClasspath	co.touchlab:stately-concurrency:2.0.6
+edge	:app:releaseRuntimeClasspath	co.touchlab:stately-concurrency:2.0.6	co.touchlab:stately-concurrency-jvm:2.0.6	co.touchlab:stately-concurrency-jvm:2.0.6
+component	:app:releaseRuntimeClasspath	co.touchlab:stately-concurrency-jvm:2.0.6
+edge	:app:releaseRuntimeClasspath	co.touchlab:stately-concurrency-jvm:2.0.6	org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.10	org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.10
+edge	:app:releaseRuntimeClasspath	co.touchlab:stately-concurrency-jvm:2.0.6	co.touchlab:stately-strict:2.0.6	co.touchlab:stately-strict:2.0.6
+component	:app:releaseRuntimeClasspath	co.touchlab:stately-strict:2.0.6
+edge	:app:releaseRuntimeClasspath	co.touchlab:stately-strict:2.0.6	co.touchlab:stately-strict-jvm:2.0.6	co.touchlab:stately-strict-jvm:2.0.6
+component	:app:releaseRuntimeClasspath	co.touchlab:stately-strict-jvm:2.0.6
+edge	:app:releaseRuntimeClasspath	co.touchlab:stately-strict-jvm:2.0.6	org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.10	org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.10
+component	:app:releaseRuntimeClasspath	dev.drewhamilton.poko:poko-annotations:0.17.2
+edge	:app:releaseRuntimeClasspath	dev.drewhamilton.poko:poko-annotations:0.17.2	dev.drewhamilton.poko:poko-annotations-jvm:0.17.2	dev.drewhamilton.poko:poko-annotations-jvm:0.17.2
+component	:app:releaseRuntimeClasspath	dev.drewhamilton.poko:poko-annotations-jvm:0.17.2
+edge	:app:releaseRuntimeClasspath	dev.drewhamilton.poko:poko-annotations-jvm:0.17.2	org.jetbrains.kotlin:kotlin-stdlib:2.0.21	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+component	:app:releaseRuntimeClasspath	com.squareup.okhttp3:okhttp:4.12.0
+edge	:app:releaseRuntimeClasspath	com.squareup.okhttp3:okhttp:4.12.0	com.squareup.okio:okio:3.6.0	com.squareup.okio:okio:3.6.0
+edge	:app:releaseRuntimeClasspath	com.squareup.okhttp3:okhttp:4.12.0	org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.21	org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.10
+component	:app:releaseRuntimeClasspath	com.squareup.okio:okio:3.6.0
+edge	:app:releaseRuntimeClasspath	com.squareup.okio:okio:3.6.0	com.squareup.okio:okio-jvm:3.6.0	com.squareup.okio:okio-jvm:3.6.0
+component	:app:releaseRuntimeClasspath	com.squareup.okio:okio-jvm:3.6.0
+edge	:app:releaseRuntimeClasspath	com.squareup.okio:okio-jvm:3.6.0	org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.10	org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.10
+edge	:app:releaseRuntimeClasspath	com.squareup.okio:okio-jvm:3.6.0	org.jetbrains.kotlin:kotlin-stdlib-common:1.9.10	org.jetbrains.kotlin:kotlin-stdlib-common:2.0.21
+component	:app:releaseRuntimeClasspath	com.github.teamnewpipe:NewPipeExtractor:v0.27.1
+edge	:app:releaseRuntimeClasspath	com.github.teamnewpipe:NewPipeExtractor:v0.27.1	com.github.TeamNewPipe:nanojson:e9d656ddb49a412a5a0a5d5ef20ca7ef09549996	com.github.TeamNewPipe:nanojson:e9d656ddb49a412a5a0a5d5ef20ca7ef09549996
+edge	:app:releaseRuntimeClasspath	com.github.teamnewpipe:NewPipeExtractor:v0.27.1	org.jsoup:jsoup:1.24.1	org.jsoup:jsoup:1.24.1
+edge	:app:releaseRuntimeClasspath	com.github.teamnewpipe:NewPipeExtractor:v0.27.1	com.google.code.findbugs:jsr305:3.0.2	com.google.code.findbugs:jsr305:3.0.2
+edge	:app:releaseRuntimeClasspath	com.github.teamnewpipe:NewPipeExtractor:v0.27.1	com.google.protobuf:protobuf-javalite:4.36.2	com.google.protobuf:protobuf-javalite:4.36.2
+edge	:app:releaseRuntimeClasspath	com.github.teamnewpipe:NewPipeExtractor:v0.27.1	org.mozilla:rhino:1.8.1	org.mozilla:rhino:1.8.1
+edge	:app:releaseRuntimeClasspath	com.github.teamnewpipe:NewPipeExtractor:v0.27.1	org.mozilla:rhino-engine:1.8.1	org.mozilla:rhino-engine:1.8.1
+component	:app:releaseRuntimeClasspath	com.github.TeamNewPipe:nanojson:e9d656ddb49a412a5a0a5d5ef20ca7ef09549996
+component	:app:releaseRuntimeClasspath	org.jsoup:jsoup:1.24.1
+component	:app:releaseRuntimeClasspath	com.google.code.findbugs:jsr305:3.0.2
+component	:app:releaseRuntimeClasspath	com.google.protobuf:protobuf-javalite:4.36.2
+component	:app:releaseRuntimeClasspath	org.mozilla:rhino:1.8.1
+component	:app:releaseRuntimeClasspath	org.mozilla:rhino-engine:1.8.1
+edge	:app:releaseRuntimeClasspath	org.mozilla:rhino-engine:1.8.1	org.mozilla:rhino:1.8.1	org.mozilla:rhino:1.8.1
+component	:app:releaseRuntimeClasspath	androidx.media3:media3-exoplayer:1.6.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-exoplayer:1.6.1	androidx.annotation:annotation:1.6.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-exoplayer:1.6.1	androidx.collection:collection:1.2.0	androidx.collection:collection:1.4.4
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-exoplayer:1.6.1	androidx.core:core:1.8.0	androidx.core:core:1.13.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-exoplayer:1.6.1	androidx.exifinterface:exifinterface:1.3.6	androidx.exifinterface:exifinterface:1.3.6
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-exoplayer:1.6.1	androidx.media3:media3-common:1.6.1	androidx.media3:media3-common:1.6.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-exoplayer:1.6.1	androidx.media3:media3-container:1.6.1	androidx.media3:media3-container:1.6.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-exoplayer:1.6.1	androidx.media3:media3-datasource:1.6.1	androidx.media3:media3-datasource:1.6.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-exoplayer:1.6.1	androidx.media3:media3-decoder:1.6.1	androidx.media3:media3-decoder:1.6.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-exoplayer:1.6.1	androidx.media3:media3-extractor:1.6.1	androidx.media3:media3-extractor:1.6.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-exoplayer:1.6.1	androidx.media3:media3-database:1.6.1	androidx.media3:media3-database:1.6.1
+component	:app:releaseRuntimeClasspath	androidx.exifinterface:exifinterface:1.3.6
+edge	:app:releaseRuntimeClasspath	androidx.exifinterface:exifinterface:1.3.6	androidx.annotation:annotation:1.2.0	androidx.annotation:annotation:1.8.1
+component	:app:releaseRuntimeClasspath	androidx.media3:media3-common:1.6.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-common:1.6.1	androidx.annotation:annotation:1.6.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-common:1.6.1	org.jetbrains.kotlin:kotlin-bom:1.8.0	org.jetbrains.kotlin:kotlin-bom:1.8.0
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-common:1.6.1	com.google.guava:guava:33.3.1-android	com.google.guava:guava:33.3.1-android
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-common:1.6.1	androidx.annotation:annotation-experimental:1.3.1	androidx.annotation:annotation-experimental:1.4.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-common:1.6.1	androidx.media3:media3-container:1.6.1	androidx.media3:media3-container:1.6.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-common:1.6.1	androidx.media3:media3-database:1.6.1	androidx.media3:media3-database:1.6.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-common:1.6.1	androidx.media3:media3-datasource:1.6.1	androidx.media3:media3-datasource:1.6.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-common:1.6.1	androidx.media3:media3-datasource-okhttp:1.6.1	androidx.media3:media3-datasource-okhttp:1.6.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-common:1.6.1	androidx.media3:media3-decoder:1.6.1	androidx.media3:media3-decoder:1.6.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-common:1.6.1	androidx.media3:media3-exoplayer:1.6.1	androidx.media3:media3-exoplayer:1.6.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-common:1.6.1	androidx.media3:media3-exoplayer-dash:1.6.1	androidx.media3:media3-exoplayer-dash:1.6.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-common:1.6.1	androidx.media3:media3-exoplayer-hls:1.6.1	androidx.media3:media3-exoplayer-hls:1.6.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-common:1.6.1	androidx.media3:media3-extractor:1.6.1	androidx.media3:media3-extractor:1.6.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-common:1.6.1	androidx.media3:media3-ui:1.6.1	androidx.media3:media3-ui:1.6.1
+component	:app:releaseRuntimeClasspath	org.jetbrains.kotlin:kotlin-bom:1.8.0
+edge	:app:releaseRuntimeClasspath	org.jetbrains.kotlin:kotlin-bom:1.8.0	org.jetbrains.kotlin:kotlin-stdlib:1.8.0	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:app:releaseRuntimeClasspath	org.jetbrains.kotlin:kotlin-bom:1.8.0	org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.0	org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.10
+edge	:app:releaseRuntimeClasspath	org.jetbrains.kotlin:kotlin-bom:1.8.0	org.jetbrains.kotlin:kotlin-stdlib-common:1.8.0	org.jetbrains.kotlin:kotlin-stdlib-common:2.0.21
+edge	:app:releaseRuntimeClasspath	org.jetbrains.kotlin:kotlin-bom:1.8.0	org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.0	org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.9.10
+component	:app:releaseRuntimeClasspath	com.google.guava:guava:33.3.1-android
+edge	:app:releaseRuntimeClasspath	com.google.guava:guava:33.3.1-android	com.google.guava:failureaccess:1.0.2	com.google.guava:failureaccess:1.0.2
+edge	:app:releaseRuntimeClasspath	com.google.guava:guava:33.3.1-android	com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava	com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava
+component	:app:releaseRuntimeClasspath	com.google.guava:failureaccess:1.0.2
+component	:app:releaseRuntimeClasspath	androidx.media3:media3-container:1.6.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-container:1.6.1	androidx.annotation:annotation:1.6.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-container:1.6.1	androidx.media3:media3-common:1.6.1	androidx.media3:media3-common:1.6.1
+component	:app:releaseRuntimeClasspath	androidx.media3:media3-database:1.6.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-database:1.6.1	androidx.annotation:annotation:1.6.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-database:1.6.1	androidx.media3:media3-common:1.6.1	androidx.media3:media3-common:1.6.1
+component	:app:releaseRuntimeClasspath	androidx.media3:media3-datasource:1.6.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-datasource:1.6.1	androidx.annotation:annotation:1.6.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-datasource:1.6.1	androidx.exifinterface:exifinterface:1.3.6	androidx.exifinterface:exifinterface:1.3.6
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-datasource:1.6.1	androidx.media3:media3-common:1.6.1	androidx.media3:media3-common:1.6.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-datasource:1.6.1	androidx.media3:media3-database:1.6.1	androidx.media3:media3-database:1.6.1
+component	:app:releaseRuntimeClasspath	androidx.media3:media3-datasource-okhttp:1.6.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-datasource-okhttp:1.6.1	androidx.annotation:annotation:1.6.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-datasource-okhttp:1.6.1	androidx.media3:media3-common:1.6.1	androidx.media3:media3-common:1.6.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-datasource-okhttp:1.6.1	androidx.media3:media3-datasource:1.6.1	androidx.media3:media3-datasource:1.6.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-datasource-okhttp:1.6.1	com.squareup.okhttp3:okhttp:4.12.0	com.squareup.okhttp3:okhttp:4.12.0
+component	:app:releaseRuntimeClasspath	androidx.media3:media3-decoder:1.6.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-decoder:1.6.1	androidx.annotation:annotation:1.6.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-decoder:1.6.1	androidx.media3:media3-common:1.6.1	androidx.media3:media3-common:1.6.1
+component	:app:releaseRuntimeClasspath	androidx.media3:media3-exoplayer-dash:1.6.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-exoplayer-dash:1.6.1	androidx.annotation:annotation:1.6.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-exoplayer-dash:1.6.1	androidx.media3:media3-exoplayer:1.6.1	androidx.media3:media3-exoplayer:1.6.1
+component	:app:releaseRuntimeClasspath	androidx.media3:media3-exoplayer-hls:1.6.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-exoplayer-hls:1.6.1	androidx.annotation:annotation:1.6.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-exoplayer-hls:1.6.1	androidx.media3:media3-exoplayer:1.6.1	androidx.media3:media3-exoplayer:1.6.1
+component	:app:releaseRuntimeClasspath	androidx.media3:media3-extractor:1.6.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-extractor:1.6.1	androidx.annotation:annotation:1.6.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-extractor:1.6.1	androidx.media3:media3-decoder:1.6.1	androidx.media3:media3-decoder:1.6.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-extractor:1.6.1	androidx.media3:media3-common:1.6.1	androidx.media3:media3-common:1.6.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-extractor:1.6.1	androidx.media3:media3-container:1.6.1	androidx.media3:media3-container:1.6.1
+component	:app:releaseRuntimeClasspath	androidx.media3:media3-ui:1.6.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-ui:1.6.1	androidx.annotation:annotation:1.6.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-ui:1.6.1	androidx.recyclerview:recyclerview:1.3.0	androidx.recyclerview:recyclerview:1.3.0
+edge	:app:releaseRuntimeClasspath	androidx.media3:media3-ui:1.6.1	androidx.media3:media3-common:1.6.1	androidx.media3:media3-common:1.6.1
+component	:app:releaseRuntimeClasspath	androidx.recyclerview:recyclerview:1.3.0
+edge	:app:releaseRuntimeClasspath	androidx.recyclerview:recyclerview:1.3.0	androidx.annotation:annotation:1.1.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.recyclerview:recyclerview:1.3.0	androidx.collection:collection:1.0.0	androidx.collection:collection:1.4.4
+edge	:app:releaseRuntimeClasspath	androidx.recyclerview:recyclerview:1.3.0	androidx.core:core:1.7.0	androidx.core:core:1.13.1
+edge	:app:releaseRuntimeClasspath	androidx.recyclerview:recyclerview:1.3.0	androidx.customview:customview:1.0.0	androidx.customview:customview:1.0.0
+edge	:app:releaseRuntimeClasspath	androidx.recyclerview:recyclerview:1.3.0	androidx.customview:customview-poolingcontainer:1.0.0	androidx.customview:customview-poolingcontainer:1.0.0
+component	:app:releaseRuntimeClasspath	androidx.customview:customview:1.0.0
+edge	:app:releaseRuntimeClasspath	androidx.customview:customview:1.0.0	androidx.annotation:annotation:1.0.0	androidx.annotation:annotation:1.8.1
+edge	:app:releaseRuntimeClasspath	androidx.customview:customview:1.0.0	androidx.core:core:1.0.0	androidx.core:core:1.13.1
+artifact	:app:releaseRuntimeClasspath	dev.chrisbanes.haze:haze-android:1.1.0	haze-release.aar	76c6bf373af491135f6aae7989d1248c8d615f73ecae133edc2f20c082b98056
+artifact	:app:releaseRuntimeClasspath	androidx.media3:media3-datasource-okhttp:1.6.1	media3-datasource-okhttp-1.6.1.aar	75e3bf2517bcf0fc7a3b35a8b8bbaa6d91620fb3afa263bd0127846268f2b54f
+artifact	:app:releaseRuntimeClasspath	androidx.media3:media3-ui:1.6.1	media3-ui-1.6.1.aar	f8fb9f6b470fc0583a08b8e5b7e7be461bfc4dfef7dac5689a5148153f121885
+artifact	:app:releaseRuntimeClasspath	androidx.media3:media3-extractor:1.6.1	media3-extractor-1.6.1.aar	eb882e90cfb0f3435fbbefafc69faff164dcf11b4c353d776443add90ac258b8
+artifact	:app:releaseRuntimeClasspath	androidx.media3:media3-container:1.6.1	media3-container-1.6.1.aar	6b0b1e38875c2f2ac4efb3dcc02bb03bd031f4fe6763b624a4db66ac34338b36
+artifact	:app:releaseRuntimeClasspath	androidx.media3:media3-datasource:1.6.1	media3-datasource-1.6.1.aar	440195cd5ebca949f5e9a6a67341471a9b376ea8cccb95d990f126d462390603
+artifact	:app:releaseRuntimeClasspath	androidx.media3:media3-decoder:1.6.1	media3-decoder-1.6.1.aar	c4bbb24cd4b73ec2f03b748f57d843fae619fb28be8b689a407532a7477c26bf
+artifact	:app:releaseRuntimeClasspath	androidx.media3:media3-database:1.6.1	media3-database-1.6.1.aar	13bf4ccce6bc9e8ef8e04a62e90fa6c1589b89bee8633f0db9f61ae2c23f6ef6
+artifact	:app:releaseRuntimeClasspath	androidx.media3:media3-common:1.6.1	media3-common-1.6.1.aar	e92ea840d61c60154c28a8ec7003dbd569cd0e570792085bd175125728dccdaf
+artifact	:app:releaseRuntimeClasspath	androidx.media3:media3-exoplayer-hls:1.6.1	media3-exoplayer-hls-1.6.1.aar	cea9f827c5216d6e31d542bf39f6d21493a7b76cb0dcea85823a4f06cfa99881
+artifact	:app:releaseRuntimeClasspath	androidx.media3:media3-exoplayer-dash:1.6.1	media3-exoplayer-dash-1.6.1.aar	962681941c66c8bbae5040e1d0c9922200db883cfea4d19fb91ba75c5cd97a60
+artifact	:app:releaseRuntimeClasspath	androidx.media3:media3-exoplayer:1.6.1	media3-exoplayer-1.6.1.aar	5310778771e37b0c26b418de72e1cd04f676125b82db22fb6054343277cf4263
+artifact	:app:releaseRuntimeClasspath	androidx.recyclerview:recyclerview:1.3.0	recyclerview-1.3.0.aar	d65928a00f63589a49e21925412e0f48852f89254b07b03c030d560f91effc88
+artifact	:app:releaseRuntimeClasspath	androidx.activity:activity:1.9.3	activity-1.9.3.aar	7e45d2023dc17d715ffff3dc5792f798642c4ae11c948006b1752ab9edda5707
+artifact	:app:releaseRuntimeClasspath	androidx.activity:activity-ktx:1.9.3	activity-ktx-1.9.3.aar	e2da34f68cac557986280198e5c1546b8a245269b050b1cc90b56916dbf69201
+artifact	:app:releaseRuntimeClasspath	androidx.compose.material3:material3-android:1.3.1	material3-release.aar	752473d4ea271f822858c313ec0d857ab05249021906f3005b30f2b1fcd0dcc0
+artifact	:app:releaseRuntimeClasspath	androidx.activity:activity-compose:1.9.3	activity-compose-1.9.3.aar	0f5098a9e2b173a6c5a48f08251e7e949be12e6ee8b3a587b13b0830f1639297
+artifact	:app:releaseRuntimeClasspath	androidx.compose.animation:animation-core-android:1.7.5	animation-core-release.aar	546958e466fcffac9998aae53b8a54ab4722bcde9a65cbf7c4a168886f9325fb
+artifact	:app:releaseRuntimeClasspath	androidx.compose.material:material-ripple-android:1.7.5	material-ripple-release.aar	fe999f1da8a5e06bc06daefd24a560781b568d6ed3fa6ad104a18c4dad513cdd
+artifact	:app:releaseRuntimeClasspath	androidx.compose.animation:animation-android:1.7.5	animation-release.aar	80279c212589b5c27a9246c128e386789088a903d1599941e4869a2fa9a42c9e
+artifact	:app:releaseRuntimeClasspath	androidx.compose.foundation:foundation-layout-android:1.7.5	foundation-layout-release.aar	e2eee2141a308e93ba7c40dafa8dfdc300b3ce4730d793d59ef619f8fe9550ea
+artifact	:app:releaseRuntimeClasspath	androidx.compose.foundation:foundation-android:1.7.5	foundation-release.aar	b3543b024b275c46324c4df82c9cb4509bffff4e17df6c41d9ca2805f7a61452
+artifact	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-unit-android:1.7.5	ui-unit-release.aar	ef180632c4aadf0c02cb4ba49e83f9667c4b07066e7179c801b6895b0e6c2edc
+artifact	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-geometry-android:1.7.5	ui-geometry-release.aar	0dacb49839f79abea9616a84c612dff74da349ce45cd8f31496d9d04f04d4496
+artifact	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-util-android:1.7.5	ui-util-release.aar	52dd259269fbd6791e19e7cbaf2c17cd7ec0ba599f0fd44d39091372f3423561
+artifact	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-tooling-preview-android:1.7.5	ui-tooling-preview-release.aar	5d6226931ae38830d3e50d8bd682446f9381ea6721ed081f3e6a1760e4c3e292
+artifact	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-graphics-android:1.7.5	ui-graphics-release.aar	ef6fcbaa04740d57f171364bd75d800a9e9bf490ee7a9d0ff9e0a10477c8a831
+artifact	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-text-android:1.7.5	ui-text-release.aar	01c9c5f92d1871d34c06b0d861011f218ecb9a9179f72bdaf9a0ae33700a068f
+artifact	:app:releaseRuntimeClasspath	androidx.emoji2:emoji2:1.3.0	emoji2-1.3.0.aar	2bf23818b23a996ddaa1b5fd5bb32129daff6bbb2dce15166e2fccdd2010b1a5
+artifact	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-process:2.8.7	lifecycle-process-2.8.7.aar	62e076a2de2d650a23bf79495419f8a4357ad8e9b28d801318d0fcdd6e35fa87
+artifact	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-compose-android:2.8.7	lifecycle-runtime-compose-release.aar	80bf0a8fe9a79b93a318832bc36900f3ab8bd5931ff9ca0ecd3087100e1f07d8
+artifact	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-livedata-core:2.8.7	lifecycle-livedata-core-2.8.7.aar	d786e5e6f79b8fab026f09a2d4ae3de1d72875f7645a6b7be48f1d9ab384734b
+artifact	:app:releaseRuntimeClasspath	androidx.savedstate:savedstate-ktx:1.2.1	savedstate-ktx-1.2.1.aar	8553f87e7136c24ec5243560f48f1c32cba56daa77722f89589a5cafcb8f7894
+artifact	:app:releaseRuntimeClasspath	androidx.savedstate:savedstate:1.2.1	savedstate-1.2.1.aar	21a7d4bcf6bdb94ad7b9283801529300b4fbb8808ca4f191e0cdce6fd8e4705a
+artifact	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-common-jvm:2.8.7	lifecycle-common-jvm-2.8.7.jar	61c873a7327c946ec033c310bb98f3f92eeabcede0e1a5200ab8a1896483c7bf
+artifact	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-android:2.8.7	lifecycle-viewmodel-release.aar	e7e7043f66b077637563ff564a7fc6cee461d284a0f2485c050a2143abbd8920
+artifact	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-android:2.8.7	lifecycle-runtime-release.aar	b8eb997dd434d70eb97cbd6d1395b6337c6771717c7acd59f11c0853f3860284
+artifact	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-common-java8:2.8.7	lifecycle-common-java8-2.8.7.jar	c6deada2fac53b8ea6523dbda77597b128006674616f140f04df23264c6d1aa3
+artifact	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7	lifecycle-viewmodel-ktx-2.8.7.aar	1acebb50df2f0c07f379d5e23a28f7794f70efb2b6c834acebe8c394784ee6d4
+artifact	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7	lifecycle-viewmodel-savedstate-2.8.7.aar	646f2a42d2884b02308fb19837089e2669835fe21ca6a5b60666d5eb94d081dd
+artifact	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-runtime-ktx-android:2.8.7	lifecycle-runtime-ktx-release.aar	b3d39c5dba5e207ef4c79d491a76500194c5ea6874157f05a15f01792c0cc4e7
+artifact	:app:releaseRuntimeClasspath	androidx.lifecycle:lifecycle-viewmodel-compose-android:2.8.7	lifecycle-viewmodel-compose-release.aar	072532de580b03628c212388c9ce2ff066731f28031fb75ebd8505446455e5d1
+artifact	:app:releaseRuntimeClasspath	androidx.compose.material:material-icons-extended-android:1.7.5	material-icons-extended-release.aar	e383df20b487ee0daeb876054ca9c8a217fcf3cd247cd776d902eae05ae8667d
+artifact	:app:releaseRuntimeClasspath	androidx.compose.material:material-icons-core-android:1.7.5	material-icons-core-release.aar	e82eb70310b13e52beae566de3c1bd6c42e0f6cdf384d8573ea73a5d13f7c643
+artifact	:app:releaseRuntimeClasspath	androidx.compose.ui:ui-android:1.7.5	ui-release.aar	e426c90ac12878cce1d1d21591cd07e91c4697955a87cea9d72ba3f13703fd39
+artifact	:app:releaseRuntimeClasspath	androidx.customview:customview:1.0.0	customview-1.0.0.aar	20e5b8f6526a34595a604f56718da81167c0b40a7a94a57daa355663f2594df2
+artifact	:app:releaseRuntimeClasspath	androidx.autofill:autofill:1.0.0	autofill-1.0.0.aar	c9468f56e05006ea151a426c54957cd0799b8b83a579d2846dd22061f33e5ecd
+artifact	:app:releaseRuntimeClasspath	androidx.graphics:graphics-path:1.0.1	graphics-path-1.0.1.aar	8ca4032b6d79b351f0b59ad4b580eddbb9423e1652f7c958830687f1eee2ec03
+artifact	:app:releaseRuntimeClasspath	androidx.core:core:1.13.1	core-1.13.1.aar	2c27de199535675005553066597a4b20fa1eea7c228ab4ef6b32b5fe39ca1f59
+artifact	:app:releaseRuntimeClasspath	androidx.core:core:1.13.1	core-1.13.1.aar	2c27de199535675005553066597a4b20fa1eea7c228ab4ef6b32b5fe39ca1f59
+artifact	:app:releaseRuntimeClasspath	androidx.customview:customview-poolingcontainer:1.0.0	customview-poolingcontainer-1.0.0.aar	3584102fc49bf399c56e3b7be4bfe12000c46112320cd8cf85cc0a8f93f3e752
+artifact	:app:releaseRuntimeClasspath	androidx.core:core-ktx:1.13.1	core-ktx-1.13.1.aar	19ba50d094c7368ede1b4ccf1195ceb83e35970736593f823e5af716f8d05d70
+artifact	:app:releaseRuntimeClasspath	androidx.compose.runtime:runtime-android:1.7.5	runtime-release.aar	7c7ef7a95f150e1f092f49310961fa164d42e09d857ac1c6c7b43d076f820847
+artifact	:app:releaseRuntimeClasspath	androidx.compose.runtime:runtime-saveable-android:1.7.5	runtime-saveable-release.aar	cd29949a615fc4c5febe297335984f75d968729968cdd6d68efb7b946001dd63
+artifact	:app:releaseRuntimeClasspath	com.squareup.okhttp3:okhttp:4.12.0	okhttp-4.12.0.jar	b1050081b14bb7a3a7e55a4d3ef01b5dcfabc453b4573a4fc019767191d5f4e0
+artifact	:app:releaseRuntimeClasspath	com.squareup.okio:okio-jvm:3.6.0	okio-jvm-3.6.0.jar	67543f0736fc422ae927ed0e504b98bc5e269fda0d3500579337cb713da28412
+artifact	:app:releaseRuntimeClasspath	io.github.reactivecircus.cache4k:cache4k-jvm:0.13.0	cache4k-jvm-0.13.0.jar	8e119ac230f2cc515568fca8fe8eeafd382fc8f09397a2474aab18e4966275cb
+artifact	:app:releaseRuntimeClasspath	dev.drewhamilton.poko:poko-annotations-jvm:0.17.2	poko-annotations-jvm-0.17.2.jar	940e6d50445bc6b0ae26ad414ec7b953a3e4e802dc7756cc14d56958bc97cc31
+artifact	:app:releaseRuntimeClasspath	co.touchlab:stately-iso-collections-jvm:2.0.6	stately-iso-collections-jvm-2.0.6.jar	68a919fc9dbfa24b6cac5863b21396ffb7df127875dafab7af2a128e8a62a0cc
+artifact	:app:releaseRuntimeClasspath	co.touchlab:stately-isolate-jvm:2.0.6	stately-isolate-jvm-2.0.6.jar	35df88af4ff2f628d3104f878f35be9d67883adfda0253c0a8faa8020ee8476e
+artifact	:app:releaseRuntimeClasspath	co.touchlab:stately-common-jvm:2.0.6	stately-common-jvm-2.0.6.jar	4371616c1cb07db28792fce7786508c85a03e6254a6d6decf37c067f45fec466
+artifact	:app:releaseRuntimeClasspath	co.touchlab:stately-concurrency-jvm:2.0.6	stately-concurrency-jvm-2.0.6.jar	c57cdb6e15d882461b64c2d35bee474ad5f6bb69f6f76358b0031b8e97627cc5
+artifact	:app:releaseRuntimeClasspath	co.touchlab:stately-strict-jvm:2.0.6	stately-strict-jvm-2.0.6.jar	70cfd46b4500f19e9f17b85a9140ab402f5cf12d5102d2d56c134fa76beda47c
+artifact	:app:releaseRuntimeClasspath	org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.10	kotlin-stdlib-jdk8-1.9.10.jar	a4c74d94d64ce1abe53760fe0389dd941f6fc558d0dab35e47c085a11ec80f28
+artifact	:app:releaseRuntimeClasspath	org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.0	kotlinx-coroutines-android-1.8.0.jar	aad1c54d3e4c2a0558a246e9e11610aa12bd7075756b7c39dea15ef84f9fff48
+artifact	:app:releaseRuntimeClasspath	org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.8.0	kotlinx-coroutines-core-jvm-1.8.0.jar	9860906a1937490bf5f3b06d2f0e10ef451e65b95b269f22daf68a3d1f5065c5
+artifact	:app:releaseRuntimeClasspath	org.jetbrains.kotlinx:atomicfu-jvm:0.23.2	atomicfu-jvm-0.23.2.jar	101ff43ff563fca167af5ade98c3b69bf569010eab745013b84d8955034d3b3c
+artifact	:app:releaseRuntimeClasspath	org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.9.10	kotlin-stdlib-jdk7-1.9.10.jar	ac6361bf9ad1ed382c2103d9712c47cdec166232b4903ed596e8876b0681c9b7
+artifact	:app:releaseRuntimeClasspath	androidx.annotation:annotation-experimental:1.4.1	annotation-experimental-1.4.1.aar	6bd4c7c7476f8260cd3bdbb81183583e93fc9f790c27dea7dc314181cbf87aa0
+artifact	:app:releaseRuntimeClasspath	androidx.exifinterface:exifinterface:1.3.6	exifinterface-1.3.6.aar	1804105e9e05fdd8f760413bad5de498c381aa329f4f9d94c851bc891ac654c6
+artifact	:app:releaseRuntimeClasspath	androidx.interpolator:interpolator:1.0.0	interpolator-1.0.0.aar	33193135a64fe21fa2c35eec6688f1a76e512606c0fc83dc1b689e37add7732a
+artifact	:app:releaseRuntimeClasspath	androidx.versionedparcelable:versionedparcelable:1.1.1	versionedparcelable-1.1.1.aar	57e8d93260d18d5b9007c9eed3c64ad159de90c8609ebfc74a347cbd514535a4
+artifact	:app:releaseRuntimeClasspath	androidx.profileinstaller:profileinstaller:1.3.1	profileinstaller-1.3.1.aar	d0e402ec31f24028a1dc7eb6a0a3f9d9635c1459392cd734396343b73d673948
+artifact	:app:releaseRuntimeClasspath	androidx.startup:startup-runtime:1.1.1	startup-runtime-1.1.1.aar	e0a6329a371262fe4c450372b70fdaf33b769ef6917094723787cfce896b1dd3
+artifact	:app:releaseRuntimeClasspath	androidx.tracing:tracing:1.0.0	tracing-1.0.0.aar	07b8b6139665b884a162eccf97891ca50f7f56831233bf25168ae04f7b568612
+artifact	:app:releaseRuntimeClasspath	androidx.concurrent:concurrent-futures:1.1.0	concurrent-futures-1.1.0.jar	0ce067c514a0d1049d1bebdf709e344ed3266fe9744275682937cdcb13334e9e
+artifact	:app:releaseRuntimeClasspath	androidx.arch.core:core-runtime:2.2.0	core-runtime-2.2.0.aar	a1be5e0caa2b07623862af6ae21b3ab0718123245184d0e30dea81b53f990a47
+artifact	:app:releaseRuntimeClasspath	androidx.arch.core:core-common:2.2.0	core-common-2.2.0.jar	65308a06b1c00ee186cb9e19321383f043b993813f1522c47f4a3e3303bdba41
+artifact	:app:releaseRuntimeClasspath	androidx.collection:collection-ktx:1.4.4	collection-ktx-1.4.4.jar	c6deada2fac53b8ea6523dbda77597b128006674616f140f04df23264c6d1aa3
+artifact	:app:releaseRuntimeClasspath	androidx.collection:collection-jvm:1.4.4	collection-jvm-1.4.4.jar	539a43428df8a337622fb781401f5f0cdcd52d8b3615f0085af51c90002ff333
+artifact	:app:releaseRuntimeClasspath	androidx.annotation:annotation-jvm:1.8.1	annotation-jvm-1.8.1.jar	9aab326d9492800991854360ac248f493ce7f7c3183519309b78ace9e240f6f6
+artifact	:app:releaseRuntimeClasspath	org.jetbrains.kotlin:kotlin-stdlib:2.0.21	kotlin-stdlib-2.0.21.jar	f31cc53f105a7e48c093683bbd5437561d1233920513774b470805641bedbc09
+artifact	:app:releaseRuntimeClasspath	com.github.teamnewpipe:NewPipeExtractor:v0.27.1	NewPipeExtractor-v0.27.1.jar	fef29864734d3938313e5a8025356bf1196ab57fa10f8012cd92a613d541bbc3
+artifact	:app:releaseRuntimeClasspath	org.jetbrains:annotations:23.0.0	annotations-23.0.0.jar	7b0f19724082cbfcbc66e5abea2b9bc92cf08a1ea11e191933ed43801eb3cd05
+artifact	:app:releaseRuntimeClasspath	org.json:json:20240303	json-20240303.jar	3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed
+artifact	:app:releaseRuntimeClasspath	com.github.TeamNewPipe:nanojson:e9d656ddb49a412a5a0a5d5ef20ca7ef09549996	nanojson-e9d656ddb49a412a5a0a5d5ef20ca7ef09549996.jar	d495881a322b3c72e5d43284afd7d7021520028ca8b7c6ba861e3fd8d90614d5
+artifact	:app:releaseRuntimeClasspath	org.jsoup:jsoup:1.24.1	jsoup-1.24.1.jar	fabbb4aaf7fb5340aed0613826ecd110427999d765d8e0367cedde2950d7097c
+artifact	:app:releaseRuntimeClasspath	com.google.code.findbugs:jsr305:3.0.2	jsr305-3.0.2.jar	766ad2a0783f2687962c8ad74ceecc38a28b9f72a2d085ee438b7813e928d0c7
+artifact	:app:releaseRuntimeClasspath	com.google.protobuf:protobuf-javalite:4.36.2	protobuf-javalite-4.36.2.jar	8f4f93d08cb37130ecb0bc69d376d7d27c36ff04ddb1bb27430b06caa9fa062e
+artifact	:app:releaseRuntimeClasspath	org.mozilla:rhino-engine:1.8.1	rhino-engine-1.8.1.jar	ff38ad60aa32a23942f60242a433a2583a5407841745510754a43e0e61dd95cf
+artifact	:app:releaseRuntimeClasspath	org.mozilla:rhino:1.8.1	rhino-1.8.1.jar	98a06d42bdd69da15bf9c2a7812b4cfe648ca9e64fe8baaeb502a32b0ed2c8ac
+artifact	:app:releaseRuntimeClasspath	com.google.guava:guava:33.3.1-android	guava-33.3.1-android.jar	2c3e41d1b380f2044d257947a3aa82dabf3ae4b978622745254aa18b6cf89ab0
+artifact	:app:releaseRuntimeClasspath	com.google.guava:failureaccess:1.0.2	failureaccess-1.0.2.jar	8a8f81cf9b359e3f6dfa691a1e776985c061ef2f223c9b2c80753e1b458e8064
+artifact	:app:releaseRuntimeClasspath	com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava	listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar	b372a037d4230aa57fbeffdef30fd6123f9c0c2db85d0aced00c91b974f33f99
+component	:core:runtimeClasspath	project :core
+edge	:core:runtimeClasspath	project :core	org.jetbrains.kotlin:kotlin-stdlib:2.0.21	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:core:runtimeClasspath	project :core	org.json:json:20240303	org.json:json:20240303
+component	:core:runtimeClasspath	org.jetbrains.kotlin:kotlin-stdlib:2.0.21
+edge	:core:runtimeClasspath	org.jetbrains.kotlin:kotlin-stdlib:2.0.21	org.jetbrains:annotations:13.0	org.jetbrains:annotations:13.0
+component	:core:runtimeClasspath	org.jetbrains:annotations:13.0
+component	:core:runtimeClasspath	org.json:json:20240303
+artifact	:core:runtimeClasspath	org.jetbrains.kotlin:kotlin-stdlib:2.0.21	kotlin-stdlib-2.0.21.jar	f31cc53f105a7e48c093683bbd5437561d1233920513774b470805641bedbc09
+artifact	:core:runtimeClasspath	org.json:json:20240303	json-20240303.jar	3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed
+artifact	:core:runtimeClasspath	org.jetbrains:annotations:13.0	annotations-13.0.jar	ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478
+component	:app:coreLibraryDesugaring	project :app
+edge	:app:coreLibraryDesugaring	project :app	com.android.tools:desugar_jdk_libs_nio:2.1.5	com.android.tools:desugar_jdk_libs_nio:2.1.5
+component	:app:coreLibraryDesugaring	com.android.tools:desugar_jdk_libs_nio:2.1.5
+edge	:app:coreLibraryDesugaring	com.android.tools:desugar_jdk_libs_nio:2.1.5	com.android.tools:desugar_jdk_libs_configuration_nio:2.1.5	com.android.tools:desugar_jdk_libs_configuration_nio:2.1.5
+component	:app:coreLibraryDesugaring	com.android.tools:desugar_jdk_libs_configuration_nio:2.1.5
+artifact	:app:coreLibraryDesugaring	com.android.tools:desugar_jdk_libs_nio:2.1.5	desugar_jdk_libs_nio-2.1.5.jar	d8044befae095781b9a80bf1faa92edc30382d75d437476784c1bf991598a976
+artifact	:app:coreLibraryDesugaring	com.android.tools:desugar_jdk_libs_configuration_nio:2.1.5	desugar_jdk_libs_configuration_nio-2.1.5.jar	7db51661cd07d1fd5cf12769a75ba201910624bb3801c09363dd3cb28e31c51b
+source	androidx.compose.material:material-icons-extended-android:1.7.5	material-icons-extended-android-1.7.5-sources.jar	9b22840d9d5ec83fca54783df66640c0e2d76bb164687d654c23bcc6c02f3a96
+source	androidx.savedstate:savedstate:1.2.1	savedstate-1.2.1-sources.jar	fd201fb9ea2d3e66262cb09bf1e33cbbe41050fcfcb96c9ce197f1780b614a73
+source	androidx.compose.ui:ui-graphics:1.7.5	ui-graphics-1.7.5-sources.jar	0ce1c4a00311dca6d8ef7c0c26b2c88f8151355fe75cd690fe4fa0c8006f1842
+source	com.github.teamnewpipe:NewPipeExtractor:v0.27.1	NewPipeExtractor-v0.27.1-sources.jar	1a9351fc1864e5a7104918a1ecc1b0ad73d771fc104f0ec4f0620a32fd7351ac
+source	androidx.media3:media3-datasource:1.6.1	media3-datasource-1.6.1-sources.jar	d62d1d34ade715f5bd0e9c43b8daa224f2fc54b8a9435e5f3e51401372d27613
+source	androidx.compose.runtime:runtime-android:1.7.5	runtime-android-1.7.5-sources.jar	8a428e4b58828d004e96c7257db9ceb673832dab3e1da1756328fc7d5d5c33ef
+source	org.jetbrains.compose.collection-internal:collection:1.7.1	collection-1.7.1-sources.jar	362f5be9ed3622a7acd6742d7e2d467b636ac923e500b84dcb2359917be4df80
+source	androidx.startup:startup-runtime:1.1.1	startup-runtime-1.1.1-sources.jar	53e03bc065b26b2227b5fdca6776cbfa0d1a69afb8f3c1e96c1743fa54320196
+source	co.touchlab:stately-strict:2.0.6	stately-strict-2.0.6-sources.jar	f5edfa40ae89313d8de39cc257268be2e0d7c7a587dbc13086ea45806c30e249
+source	org.jetbrains.compose.ui:ui-unit:1.7.1	ui-unit-1.7.1-sources.jar	a6a43a7a0a6e6960fb3cb3d95c154ae1752558855b80a9fb60835039ed3cecdb
+source	io.github.reactivecircus.cache4k:cache4k:0.13.0	cache4k-0.13.0-sources.jar	149de5bcdbb5f482573958a77d56c72b25c873d01e4d2cd2f425b7d53118d510
+source	com.squareup.okio:okio:3.6.0	okio-3.6.0-sources.jar	64d5b6667f064511dd93100173f735b2d5052a1c926858f4b6a05b84e825ef94
+source	androidx.compose.material:material-icons-core-android:1.7.5	material-icons-core-android-1.7.5-sources.jar	b3f1be7fda4d13a6d938bb918275ddc143e9d6a2007727f284778480526f5f16
+source	androidx.lifecycle:lifecycle-runtime-ktx:2.8.7	lifecycle-runtime-ktx-2.8.7-sources.jar	c6deada2fac53b8ea6523dbda77597b128006674616f140f04df23264c6d1aa3
+source	androidx.lifecycle:lifecycle-common-java8:2.8.7	lifecycle-common-java8-2.8.7-sources.jar	c6deada2fac53b8ea6523dbda77597b128006674616f140f04df23264c6d1aa3
+source	androidx.media3:media3-database:1.6.1	media3-database-1.6.1-sources.jar	1baca4ff0a32e76d08b92ed5d33e0278aa34a9e9c537edbc2fd39573e8ec46a3
+source	org.jetbrains.kotlin:kotlin-stdlib-common:2.0.21	kotlin-stdlib-common-2.0.21-sources.jar	9854e6b3626c767b901bb72d60ff6c9eb3bd63c1e1d26f7bd6e498186d05433b
+source	androidx.lifecycle:lifecycle-process:2.8.7	lifecycle-process-2.8.7-sources.jar	ddbe8ab100f081cd8b899404183e0a0818436e64f1a9a7e56e2323bf28d31900
+source	androidx.savedstate:savedstate-ktx:1.2.1	savedstate-ktx-1.2.1-sources.jar	45f49fe9075235c62d409f2d11d795b3c7308bccb475ed43ed8312638119cc27
+source	androidx.compose.foundation:foundation-layout-android:1.7.5	foundation-layout-android-1.7.5-sources.jar	b1c9b15552eefc2a41fdd108e5c35dfe4a7d7f8fac7b47a584b28f7cb58342f6
+source	org.jetbrains.compose.foundation:foundation:1.7.1	foundation-1.7.1-sources.jar	e0d8c56b3b1b71dbe0a07b3d925fb8040edde9d66f306f6626f2bcee3f7cbfcb
+source	org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0	kotlinx-coroutines-core-1.8.0-sources.jar	efbc32a6729c7f316c5348da147d42dacdfb1bc40ae3d661323ecf9ce0514c38
+source	org.mozilla:rhino:1.8.1	rhino-1.8.1-sources.jar	2303a0e5aa222faae0b95865c25442da89ec14c0fc81ac1608f2a6095e3d2459
+source	androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7	lifecycle-viewmodel-compose-2.8.7-sources.jar	77fe0df23233ac1c2d53fa22d71acd1172ea73c71e721e96bee3913f94c81668
+source	androidx.lifecycle:lifecycle-common-jvm:2.8.7	lifecycle-common-jvm-2.8.7-sources.jar	99aa4aa1f4432d9dab6a8b07ac01c6c7eb0c0f813f4c727bc29e9e60a0059480
+source	androidx.compose.ui:ui:1.7.5	ui-1.7.5-sources.jar	71f156cd763e99102f9e1cee9202ea748b15bc1dd556eaf92a2a5ac94fd95347
+source	org.jetbrains.compose.animation:animation:1.7.1	animation-1.7.1-sources.jar	40293cbb4132227776b56639f0ee6e3cc1de456dc390167cb81dc838ba56bcbb
+source	androidx.customview:customview-poolingcontainer:1.0.0	customview-poolingcontainer-1.0.0-sources.jar	0715571baa86e8f7683fcc1d59fe2881c5e8603af9ff212c82423ae098d34c62
+source	androidx.compose.animation:animation-core-android:1.7.5	animation-core-android-1.7.5-sources.jar	0215e46a5927a8c1dbaa472c95c724bcd0be2e7bad1870e550bfd79ba624d28a
+source	com.squareup.okio:okio-jvm:3.6.0	okio-jvm-3.6.0-sources.jar	870a42a7b468af8fd24d67b7b62e5861aab398c56f15a80b10642e7001564e2f
+source	org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.8.4	lifecycle-runtime-compose-2.8.4-sources.jar	ffe4b5f1a7bdd9655a0ee64dfcc3474afd24e97d9dc02896e8db106616b50fe8
+source	androidx.compose.ui:ui-unit:1.7.5	ui-unit-1.7.5-sources.jar	a8a60e6927849b53d444153af6d795f37c588175bf6a70929858458041cf1898
+source	co.touchlab:stately-iso-collections:2.0.6	stately-iso-collections-2.0.6-sources.jar	12cbaf9ce6c4ccee5021960d42b014d3e420d29788af69d63b2f7ec6cce7e890
+source	androidx.lifecycle:lifecycle-runtime-android:2.8.7	lifecycle-runtime-android-2.8.7-sources.jar	923c07d8100cb467134319cebf9308a0bea7c4ecb96d95efb2dd821347ce835e
+source	org.jetbrains:annotations:23.0.0	annotations-23.0.0-sources.jar	ff2309b42f7584520497bb48bc609aca04c9886cf48708f14be83f00423ec144
+source	androidx.versionedparcelable:versionedparcelable:1.1.1	versionedparcelable-1.1.1-sources.jar	135016af471acf4cd9583d36ceb779710c6b46812ccaaef7c526d5d60eae6b0b
+source	androidx.compose.ui:ui-util-android:1.7.5	ui-util-android-1.7.5-sources.jar	ee128e663af03a00a6301537c061c2df583fd8eae243af2fac6bfe3a1b555f3e
+source	androidx.collection:collection:1.4.4	collection-1.4.4-sources.jar	ecc3c995716c019248594c8c2d2c24afb1dc0894a2df1be3b530f73526abf881
+source	androidx.recyclerview:recyclerview:1.3.0	recyclerview-1.3.0-sources.jar	f48a2e95d0e2946cb5c61d46e0aafe2be37753b3afc16ae661a611b8e6869dd2
+source	androidx.lifecycle:lifecycle-livedata-core:2.8.7	lifecycle-livedata-core-2.8.7-sources.jar	95e6cad5bc5fd8f99d082639cb4d985375e9cacfb2f6c3e7c634782f14b14e13
+source	org.jetbrains.kotlinx:atomicfu:0.23.2	atomicfu-0.23.2-sources.jar	12786e298586d4ee37a8da85493b36dddd2152baab7bdb813caa97f9bdb29307
+source	androidx.compose.material:material-icons-core:1.7.5	material-icons-core-1.7.5-sources.jar	b3f1be7fda4d13a6d938bb918275ddc143e9d6a2007727f284778480526f5f16
+source	androidx.compose.ui:ui-unit-android:1.7.5	ui-unit-android-1.7.5-sources.jar	5b45772b6f0b463bf21646c7bc4d2f8c29df0e21cda724bbfa84b47711c46647
+source	androidx.media3:media3-container:1.6.1	media3-container-1.6.1-sources.jar	b1a0fd47f7fd6076ae8e4e33bab4a5ffc89a1444ee4a9f136a5940d7948caed4
+source	com.squareup.okhttp3:okhttp:4.12.0	okhttp-4.12.0-sources.jar	d91a769a4140e542cddbac4e67fcf279299614e8bfd53bd23b85e60c2861341c
+source	androidx.arch.core:core-common:2.2.0	core-common-2.2.0-sources.jar	563d430880d847890029234386ef03adb95403c34f3c9dec3a7002e2f4007ae4
+source	org.jetbrains.compose.ui:ui:1.7.1	ui-1.7.1-sources.jar	9da6d125f3af7cbc445e3a6994f83d2775758d62b46fcba6051670c6cfc8f026
+source	androidx.lifecycle:lifecycle-viewmodel-android:2.8.7	lifecycle-viewmodel-android-2.8.7-sources.jar	97e3384e8a9292d1f68a2372e4109264ff42dbf7456b3eac068b4c2699adc1fd
+source	androidx.compose.ui:ui-android:1.7.5	ui-android-1.7.5-sources.jar	5d8de4d3989eb038729a531952192b00dec553ee24d246d50b8a2bf074f3bac2
+source	androidx.profileinstaller:profileinstaller:1.3.1	profileinstaller-1.3.1-sources.jar	0ff5f58d8df11e5f8254013b04386789bdb1367288e9eb74433198261fb14d95
+source	androidx.compose.ui:ui-util:1.7.5	ui-util-1.7.5-sources.jar	8003ebf491abe9cdf13203b2ef9709bbad5517476380a5b2aa39d13eb21222e1
+source	androidx.media3:media3-extractor:1.6.1	media3-extractor-1.6.1-sources.jar	8453813e8c64eaec0374aceacd0810c4cf7c3b2019961f2fee3609c4c4b0e3e1
+source	org.jetbrains.compose.ui:ui-text:1.7.1	ui-text-1.7.1-sources.jar	4e135ba2da57f0f06bb60acaf55349403139f5f66eac617fc5919dc1e51fbd13
+source	io.github.reactivecircus.cache4k:cache4k-jvm:0.13.0	cache4k-jvm-0.13.0-sources.jar	66b75d99f9d871290cf87ac1d7b1190af83c838566289c152c00f687d53a4d63
+source	dev.chrisbanes.haze:haze:1.1.0	haze-1.1.0-sources.jar	4798685fbf54cc7c0fa7faff8bd593d09dfa728da63292c16f648a7d0ca4cfe9
+source	dev.drewhamilton.poko:poko-annotations:0.17.2	poko-annotations-0.17.2-sources.jar	889b62379f4b7eba51b96827828e96dc5efc8f5a4fc587e758969e0f77dd76ad
+source	androidx.arch.core:core-runtime:2.2.0	core-runtime-2.2.0-sources.jar	4adaab3a8ab711634d566d2e239e199af8b5ac92c1de85540dc34c7040754e96
+source	androidx.media3:media3-exoplayer-hls:1.6.1	media3-exoplayer-hls-1.6.1-sources.jar	08ae783155e8a5000d947c679f99c6c04ac0af839f141b3bc62a6227795a3835
+source	co.touchlab:stately-strict-jvm:2.0.6	stately-strict-jvm-2.0.6-sources.jar	19cfdf3e5662c563c602f26e9a09abb39cb4186474143a4fa64d9b5eb30d9187
+source	androidx.lifecycle:lifecycle-viewmodel:2.8.7	lifecycle-viewmodel-2.8.7-sources.jar	f4fd0d6b5980d0b3b76229068222c00ce1946f808413ac62adae5d78cf62cde8
+source	org.jetbrains.androidx.lifecycle:lifecycle-common:2.8.4	lifecycle-common-2.8.4-sources.jar	a3db3f4ce58939093133a875ab176d2f2fc3acc282e591466edc6f03ad739c14
+source	androidx.emoji2:emoji2:1.3.0	emoji2-1.3.0-sources.jar	cd9b28e11cc5b9dacb5187ce2db89f97650a4c71c6ccf0aaa41a68cf8863c409
+source	org.jetbrains.compose.runtime:runtime:1.7.1	runtime-1.7.1-sources.jar	8575de4ab9296a2f32e0e0edf949ce53fae5eb60cc1e0008b8ac1ca743062d10
+source	androidx.activity:activity-compose:1.9.3	activity-compose-1.9.3-sources.jar	eb2a665afefbeec3f8025657c9ac7da4429d3a749d33746ec28b9fc3e69e6855
+source	co.touchlab:stately-common:2.0.6	stately-common-2.0.6-sources.jar	ae5bae1f0bfe04dd5acc4f93a4996e26d4defa4d02bb04e488750a3ec8f3cdec
+source	co.touchlab:stately-common-jvm:2.0.6	stately-common-jvm-2.0.6-sources.jar	65a3c493ff0ffba0e108e76ca1bdde6c6ea663fe3f2b20f127533775f348bbbe
+source	androidx.collection:collection-jvm:1.4.4	collection-jvm-1.4.4-sources.jar	9a7356be2b3c978c2cfd5b7779745c808b28964b1975b4d746f1bf648b021e15
+source	org.mozilla:rhino-engine:1.8.1	rhino-engine-1.8.1-sources.jar	c3316bdfd713c92d2688ea921b5cc7568a5a879ecd395847559407862fce5089
+source	androidx.media3:media3-common:1.6.1	media3-common-1.6.1-sources.jar	3e6d466ca1d014fb77bd5ea5e5db9f388c3c9767231a0a6c286dd621104a4590
+source	androidx.activity:activity-ktx:1.9.3	activity-ktx-1.9.3-sources.jar	c6deada2fac53b8ea6523dbda77597b128006674616f140f04df23264c6d1aa3
+source	androidx.concurrent:concurrent-futures:1.1.0	concurrent-futures-1.1.0-sources.jar	cc06fb6045a6c066f50e237a3c2126bc88c16d358a57b3612ba633c9f530b0a0
+source	androidx.compose.ui:ui-tooling-preview-android:1.7.5	ui-tooling-preview-android-1.7.5-sources.jar	f76b360ee60d9e4524ae43b3ccdfb11537493baa240d71e741c429d2a03a16a3
+source	androidx.compose.material3:material3:1.3.1	material3-1.3.1-sources.jar	55bb1ea8e66bcd44adb68524ebc5365fbe1ba26bd174ac93966ed1a1b0315aa4
+source	co.touchlab:stately-isolate-jvm:2.0.6	stately-isolate-jvm-2.0.6-sources.jar	2db5009433aaf0246d4a12e1b363ed288ed7c73bb1bf15eb6964ea75b7ddec63
+source	androidx.media3:media3-exoplayer:1.6.1	media3-exoplayer-1.6.1-sources.jar	4b6ffcfec4aa63263087fcaa2976c3bfcd13af0f2f7d83c914a2359480110db7
+source	androidx.compose.ui:ui-tooling-preview:1.7.5	ui-tooling-preview-1.7.5-sources.jar	c6deada2fac53b8ea6523dbda77597b128006674616f140f04df23264c6d1aa3
+source	org.jetbrains.androidx.lifecycle:lifecycle-viewmodel:2.8.4	lifecycle-viewmodel-2.8.4-sources.jar	72aa5fcab103693800d1e222f69d80d23ba4bb0290fcdbb940e3d34dc13868f8
+source	androidx.media3:media3-exoplayer-dash:1.6.1	media3-exoplayer-dash-1.6.1-sources.jar	354f33da70099915052a1d320471096813875d0ec04064365f47049b8cf512ba
+source	androidx.core:core:1.13.1	core-1.13.1-sources.jar	947cc4b95df57d5d2ed16149458f4d3757da63a019d2d55a740db625bb3efcd6
+source	org.jsoup:jsoup:1.24.1	jsoup-1.24.1-sources.jar	c3fb396a945371e62dd3749e18e8cf235532353d5c98ff67681914a36a61e92e
+source	androidx.interpolator:interpolator:1.0.0	interpolator-1.0.0-sources.jar	fa13ada71fe7bd9461f622f418e7c16a18e85da7708fb505c75229a9b8830345
+source	androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7	lifecycle-viewmodel-ktx-2.8.7-sources.jar	c6deada2fac53b8ea6523dbda77597b128006674616f140f04df23264c6d1aa3
+source	androidx.autofill:autofill:1.0.0	autofill-1.0.0-sources.jar	05d18219a30b897f96b2eed2480329ce48da34cfba6416ecfde1289674a1f35f
+source	androidx.lifecycle:lifecycle-viewmodel-compose-android:2.8.7	lifecycle-viewmodel-compose-android-2.8.7-sources.jar	3f6ecd749fdb5d694ea2d0e7fcca417d2c16c24b970ee069cd2c5187b29597ba
+source	org.jetbrains.compose.annotation-internal:annotation:1.7.1	annotation-1.7.1-sources.jar	706eb1c09bbc2ad74bf0f173e1fe77ac46fd7945efd9b6409053fb3f8763eff2
+source	androidx.exifinterface:exifinterface:1.3.6	exifinterface-1.3.6-sources.jar	90df2b40e195bce9d2294ff0224f3f37d65d253ea7e804a11a835ddb3929dffa
+source	androidx.lifecycle:lifecycle-common:2.8.7	lifecycle-common-2.8.7-sources.jar	a3db3f4ce58939093133a875ab176d2f2fc3acc282e591466edc6f03ad739c14
+source	org.jetbrains.compose.ui:ui-util:1.7.1	ui-util-1.7.1-sources.jar	312526988a0bc664be2fd882e4dcdb8df72641f481098befa5bacaf25f3ac053
+source	com.google.guava:failureaccess:1.0.2	failureaccess-1.0.2-sources.jar	dd3bfa5e2ec5bc5397efb2c3cef044c192313ff77089573667ff97a60c6978e0
+source	androidx.compose.runtime:runtime-saveable-android:1.7.5	runtime-saveable-android-1.7.5-sources.jar	909185ecf261fa573b8b3b8819df240da4ee6cc1b09e41fcde715a5150c25f71
+source	androidx.compose.foundation:foundation:1.7.5	foundation-1.7.5-sources.jar	f03fe76b6c45b68f644307ec4b31d042f68d9c73ee5dcdcc96d0e465d9c53bed
+source	androidx.compose.ui:ui-text:1.7.5	ui-text-1.7.5-sources.jar	265f4c90c0b2eb525695119198da1f48e47b2cf5d06c0c638bc6186b60ed64b1
+source	co.touchlab:stately-isolate:2.0.6	stately-isolate-2.0.6-sources.jar	7fd938ca8f558e5ce4fca7ed61818ae6e73ade9119c0fb9f2668f25172c481b1
+source	androidx.lifecycle:lifecycle-runtime:2.8.7	lifecycle-runtime-2.8.7-sources.jar	4d7327e6ec48e84fd3ffed0670bc0420ceb9c9253141a10ec877b2ef1ed3cfe7
+source	androidx.compose.runtime:runtime:1.7.5	runtime-1.7.5-sources.jar	5107553e20da5bc4b75af0a37ca8fe8cac7422db16dc13d203ecf585897e0db4
+source	androidx.tracing:tracing:1.0.0	tracing-1.0.0-sources.jar	a593c115d145df9cb9ae2226960da1d53ff8590eff1c285e7c9de2b6727d3c21
+source	com.google.protobuf:protobuf-javalite:4.36.2	protobuf-javalite-4.36.2-sources.jar	b60178ff7e8899df001b520703d46f62d10aef7def1fd2c03549a69781f17eff
+source	org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.0	kotlinx-coroutines-android-1.8.0-sources.jar	346249abb2231caca9bfd49d74ca393a22d2fc95ce242ccae6dfc043f8390a3b
+source	androidx.media3:media3-datasource-okhttp:1.6.1	media3-datasource-okhttp-1.6.1-sources.jar	23ff7f6320b79704c6216a3d7708f779947bdef7d315f715fce4f2ba2ba33af2
+source	com.google.guava:guava:33.3.1-android	guava-33.3.1-android-sources.jar	1933a9fb7ee8535749600d7298fa9511589631010e90907db8459797c31238ca
+source	androidx.compose.material:material-ripple:1.7.5	material-ripple-1.7.5-sources.jar	c62d1862af6dd2d0d4c13cd27ad0a437ea53140b0f5ec6e389597a77232d3528
+source	androidx.compose.material:material-ripple-android:1.7.5	material-ripple-android-1.7.5-sources.jar	ef8710a7152243363ce61099827c5e07618dd2911032311da38b0275cdebea4e
+source	org.json:json:20240303	json-20240303-sources.jar	3078d4471e3be3dcbd07b3cf1cf0b610158d4605c1151c3dbf27a248c9aa04cc
+source	androidx.compose.animation:animation:1.7.5	animation-1.7.5-sources.jar	2a95cebde5b550154110936f458f569bbd620dcabdea8fa914fe40910d85dd15
+source	androidx.compose.material3:material3-android:1.3.1	material3-android-1.3.1-sources.jar	f9271682793212c74ac38f98707814c3945d19d7939cb157e27e87b546367cc0
+source	com.google.code.findbugs:jsr305:3.0.2	jsr305-3.0.2-sources.jar	1c9e85e272d0708c6a591dc74828c71603053b48cc75ae83cce56912a2aa063b
+source	androidx.compose.ui:ui-text-android:1.7.5	ui-text-android-1.7.5-sources.jar	e2340666ac494b0712498f4d796da256a7d9fc2f078006dbdb5b1697537dd406
+source	androidx.compose.ui:ui-geometry:1.7.5	ui-geometry-1.7.5-sources.jar	e434f2a538a85c4145d9c856fc180f25404656b4e20056cdea17f0b40ad4710a
+source	org.jetbrains.compose.foundation:foundation-layout:1.7.1	foundation-layout-1.7.1-sources.jar	011b070b2829fa56bc16b44d754ad308064bf7f4ed43943932d218e024ecbfcd
+source	androidx.compose.animation:animation-android:1.7.5	animation-android-1.7.5-sources.jar	5f93be23296f2ed6d66b891b66368dc84ff5241da38d8f6310a3f11f8274fa4e
+source	org.jetbrains.kotlin:kotlin-stdlib:2.0.21	kotlin-stdlib-2.0.21-sources.jar	5995c780c3ac742fb277ced561ebd7b0739227ea7c93a6bd9c7cee6593493fce
+source	androidx.lifecycle:lifecycle-runtime-compose-android:2.8.7	lifecycle-runtime-compose-android-2.8.7-sources.jar	4484938d49ee89102cea6458f3ff39d912497ae90b292d71e273d496b875e23f
+source	org.jetbrains:annotations:13.0	annotations-13.0-sources.jar	42a5e144b8e81d50d6913d1007b695e62e614705268d8cf9f13dbdc478c2c68e
+source	androidx.activity:activity:1.9.3	activity-1.9.3-sources.jar	3b95a45ba13704e4872ba0f2755b13ab7013e7f7c08bb8a208417a2b66622e74
+source	androidx.annotation:annotation-jvm:1.8.1	annotation-jvm-1.8.1-sources.jar	5add69d7bb907ade52823bf4b15730a1a32cfce6657bfbe7eb865b00107a6369
+source	org.jetbrains.androidx.lifecycle:lifecycle-runtime:2.8.4	lifecycle-runtime-2.8.4-sources.jar	aaa9ef94a5813e3dbed232465b1d833dc9d8480a6aff19cc04bd369d26f985ed
+source	androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7	lifecycle-viewmodel-savedstate-2.8.7-sources.jar	e2a94fd97d7ecc72b7716dc98995fab44be80caf426d9fdb407b2109d4f853b1
+source	co.touchlab:stately-concurrency:2.0.6	stately-concurrency-2.0.6-sources.jar	b5d303db897cccc35b7aa377ab3cd38f9946fd2cbf12739b94631710f03378d4
+source	org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.10	kotlin-stdlib-jdk8-1.9.10-sources.jar	40e9a80f6b953d12389623760d438e69914098d0c4d7053f70f90533ec041259
+source	androidx.collection:collection-ktx:1.4.4	collection-ktx-1.4.4-sources.jar	c6deada2fac53b8ea6523dbda77597b128006674616f140f04df23264c6d1aa3
+source	org.jetbrains.compose.animation:animation-core:1.7.1	animation-core-1.7.1-sources.jar	6715df38e5183fbb2602c9f1af7a629925c8a76e0e32fd7d662cad8366776f4a
+source	androidx.compose.animation:animation-core:1.7.5	animation-core-1.7.5-sources.jar	88d043a766c6a83c421c5066765a9112bab5aada11621a8089d6ccd1de003efe
+source	org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.8.0	kotlinx-coroutines-core-jvm-1.8.0-sources.jar	451599ff2044e6a98f975b28d106891cc664ae69ad7a30c572dffb5413202179
+source	androidx.core:core-ktx:1.13.1	core-ktx-1.13.1-sources.jar	b6646f76cd2d59210561dffb16b32a4e5fcca6de37ca027f1dae82bfb0cf6493
+source	com.github.TeamNewPipe:nanojson:e9d656ddb49a412a5a0a5d5ef20ca7ef09549996	nanojson-e9d656ddb49a412a5a0a5d5ef20ca7ef09549996-sources.jar	a4ac5f0d7163220039527b45cc846df44e66a3293ac10af85a2d35b204a8e82d
+source	androidx.annotation:annotation-experimental:1.4.1	annotation-experimental-1.4.1-sources.jar	783a221a7c1093ff8932053998a69a24489f7930806a32b55366108146d29c1d
+source	androidx.compose.foundation:foundation-layout:1.7.5	foundation-layout-1.7.5-sources.jar	f7f60ff888bb5f96a52a771d50f4ff2401fead1035c0ae9986c3f3b62a5edd77
+source	dev.chrisbanes.haze:haze-android:1.1.0	haze-android-1.1.0-sources.jar	d661931d178ad6bce0683aef0918fd484a1af7a83f803ca98e28a097d545f33a
+source	org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.9.10	kotlin-stdlib-jdk7-1.9.10-sources.jar	ea10d3e5e6e695d8a5283cbf116321acae6ba42d0bdd3eda50f7c34a26fa25cb
+source	androidx.compose.material:material-icons-extended:1.7.5	material-icons-extended-1.7.5-sources.jar	9b22840d9d5ec83fca54783df66640c0e2d76bb164687d654c23bcc6c02f3a96
+source	androidx.media3:media3-ui:1.6.1	media3-ui-1.6.1-sources.jar	481042779bb65e37a5e9d6d169196afdf9927a2edc5cc05a8cecb0dc035e1ddd
+source	androidx.compose.ui:ui-geometry-android:1.7.5	ui-geometry-android-1.7.5-sources.jar	e434f2a538a85c4145d9c856fc180f25404656b4e20056cdea17f0b40ad4710a
+source	org.jetbrains.kotlinx:atomicfu-jvm:0.23.2	atomicfu-jvm-0.23.2-sources.jar	5cbc18e1ffd1160ed9d027fab9d81c5909fc4b7a0bb0492770d27cc018805a60
+source	androidx.compose.runtime:runtime-saveable:1.7.5	runtime-saveable-1.7.5-sources.jar	909185ecf261fa573b8b3b8819df240da4ee6cc1b09e41fcde715a5150c25f71
+source	org.jetbrains.compose.ui:ui-graphics:1.7.1	ui-graphics-1.7.1-sources.jar	3fc4831f79a0744fadf1d02ef8c88cc607951845a7a48f363640ff4d381e4b1a
+source	androidx.media3:media3-decoder:1.6.1	media3-decoder-1.6.1-sources.jar	a0af9c555d787271c84b4518214d248e33cc55ebf11789ca9d31074f61e9982a
+source	androidx.annotation:annotation:1.8.1	annotation-1.8.1-sources.jar	706eb1c09bbc2ad74bf0f173e1fe77ac46fd7945efd9b6409053fb3f8763eff2
+source	org.jetbrains.compose.ui:ui-geometry:1.7.1	ui-geometry-1.7.1-sources.jar	9771e9108e33a3180d8ba84e1d54d17e3b3d5e3249528f1ed5759c7bd86247ec
+source	androidx.lifecycle:lifecycle-runtime-compose:2.8.7	lifecycle-runtime-compose-2.8.7-sources.jar	ffe4b5f1a7bdd9655a0ee64dfcc3474afd24e97d9dc02896e8db106616b50fe8
+source	androidx.compose.ui:ui-graphics-android:1.7.5	ui-graphics-android-1.7.5-sources.jar	986aa29c5b1909d669055f22764b17b082de4b7a49a82c58435efbe6a7e7f5c4
+source	androidx.compose.foundation:foundation-android:1.7.5	foundation-android-1.7.5-sources.jar	aec06d2e4fac11b7db04732fc39f62edeba4364803a4b9ce61d38d63dde69703
+source	co.touchlab:stately-concurrency-jvm:2.0.6	stately-concurrency-jvm-2.0.6-sources.jar	1981bcea839e608ecce520237561ba640948be7e46316098d4fcfb7d9d19ca99
+source	co.touchlab:stately-iso-collections-jvm:2.0.6	stately-iso-collections-jvm-2.0.6-sources.jar	12cbaf9ce6c4ccee5021960d42b014d3e420d29788af69d63b2f7ec6cce7e890
+source	androidx.graphics:graphics-path:1.0.1	graphics-path-1.0.1-sources.jar	9f1b5995b9577a8876525c3411ebb2a49f9ef0e875f6aec3059e807596dc6ca6
+source	androidx.lifecycle:lifecycle-runtime-ktx-android:2.8.7	lifecycle-runtime-ktx-android-2.8.7-sources.jar	c6deada2fac53b8ea6523dbda77597b128006674616f140f04df23264c6d1aa3
+source	dev.drewhamilton.poko:poko-annotations-jvm:0.17.2	poko-annotations-jvm-0.17.2-sources.jar	889b62379f4b7eba51b96827828e96dc5efc8f5a4fc587e758969e0f77dd76ad
+source	org.jetbrains.compose.runtime:runtime-saveable:1.7.1	runtime-saveable-1.7.1-sources.jar	909185ecf261fa573b8b3b8819df240da4ee6cc1b09e41fcde715a5150c25f71
+source	androidx.customview:customview:1.0.0	customview-1.0.0-sources.jar	87c910a3c3c5d1e4881ebcc7a8f7fced04fdad6ff1f8e5ff7f100adf62df1787

@@ -42,7 +42,8 @@ CineTor is an Android-first fork of Torrent Player with a native Rust torrent en
 | Online Picture-in-Picture | Skipped by owner | Preserve existing Torrent PiP; no online PiP work |
 | 159: Online Home UI refinement | CI #62 signed | Compact header, shared loading shimmer and skeletons |
 | 160: Online RAM allocation & playback efficiency | CI #63 signed; device regression pending | Track-based RAM, background audio-only selection, lifecycle-aware UI |
-| 162 (provisional): Verified extractor updates | Deferred | Safe signed APK update pipeline; no remote executable loading |
+| 162: Full distribution compliance | CI #65 signed, unpublished | [Source audit](docs/v162/README.md), device checks pending |
+| Unassigned: Verified extractor updates | Deferred | Safe signed APK update pipeline; no remote executable loading |
 | 161: Intelligent Online Playback | CI #64 signed; owner confirms smooth playback and diagnostics; background slowdown no longer noticed; broader tests pending | Native surface, optional tunneling, decoder fallback, guarded audio resolver and efficient UI |
 | F-Droid publishing | Planned; no version assigned | Audit metadata, license/dependencies, reproducibility and disclosures before submitting |
 
@@ -135,3 +136,7 @@ Owner accepts current portrait/fullscreen refresh behavior and explicitly reques
 ## v161 Full Stable — publication on hold
 
 Owner approval and APK verification complete. Resolve licensing and source coverage before publication. Preserve Classic v144 and the tested commit. [Distribution review](docs/V161_SOURCE.md).
+
+## Superseding allocation — 2026-12-15 IST
+
+Code 162 is the compliance-only build. The extractor update remains deferred without an assigned code. Keep Classic v144 unchanged and use the [v162 distribution checklist](docs/v162/README.md) for the next release decision.

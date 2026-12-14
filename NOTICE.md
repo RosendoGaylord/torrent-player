@@ -36,3 +36,7 @@ License texts: [LGPL-2.1](https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt
 ## CineTor Full v161
 
 The MIT grant above covers original app code. Full integrates NewPipeExtractor v0.27.1 (© Team NewPipe contributors, GPL-3.0-or-later) in the Android app and AndroidX Media3 1.6.1 (Apache-2.0). Distribution of the combined Full work must account for the [GNU GPL version 3 or later](licenses/NewPipeExtractor-GPL-3.0.txt), including redistribution and modification rights, notices, absence of warranty and corresponding source. See the [source and distribution review](docs/V161_SOURCE.md). Individual component licenses and Classic v144 remain unchanged.
+
+## CineTor Full v162
+
+Copyright © 2026 karmugilen and respective CineTor and third-party contributors. The 15 December 2026 compliance update corrects the notice and links. You may modify and redistribute Full under [GNU GPL version 3 or later](licenses/NewPipeExtractor-GPL-3.0.txt). There is no warranty to the extent permitted by law. Component terms remain in force. See the [exact build and source manifest](docs/v162/README.md) and [instructions for modification and relinking](docs/v162/BUILD.md).

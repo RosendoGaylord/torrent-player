@@ -178,3 +178,7 @@ Owner supplied fullscreen screenshots showing 3840×2160 VP9, Qualcomm c2.qti.vp
 ## v161 Full Stable — publication on hold
 
 The signed APK links to upstream v2.4.4 notices. GPL interactive notice coverage and complete dependency source access remain unresolved. [Distribution review](docs/V161_SOURCE.md).
+
+## v162 — verification still needed before release
+
+The signed build corrects v161’s About links and notice. The exact-build dependency audit and local source kit are complete. [Evidence and limitations](docs/v162/README.md). No compatible device was available for installation, layout, tap or playback testing. The rebuilt engine differs in binary hashes despite unchanged source and locked inputs. Do not claim binary reproducibility. Verify durable access to the kit alongside any future public APK. Original v161 remains unsuitable for substitution.

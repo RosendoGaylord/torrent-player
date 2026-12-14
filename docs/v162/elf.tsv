@@ -1,0 +1,12 @@
+lib/arm64-v8a/libandroidx.graphics.path.so	41e9a793c43a0f4fddb19e33f346bace464f30f888ba7b9eaf96294ea115bfb6	libm.so,libdl.so,libc.so
+lib/arm64-v8a/libavcodec.so	f41f298cdd791f30258b4b14492603b3ec01a3929aa885e1f7f3e642759bc5fa	libswresample.so,libavutil.so,libm.so,libz.so,libandroid.so,libmediandk.so,libdl.so,libc.so
+lib/arm64-v8a/libavdevice.so	88778434802f84c452d9cc698befdbf28e27c7cc816ff518b8d0a1326407b088	libavformat.so,libavutil.so,libc.so
+lib/arm64-v8a/libavfilter.so	edd7376770541a8d76e6343030fad565b8157f9b198e2da929391d1f14444acf	libavutil.so,libc.so
+lib/arm64-v8a/libavformat.so	47435322c2cf8872e90108e71f4417ea1f7b141c1b89136d66190efd86f53021	libavcodec.so,libavutil.so,libm.so,libz.so,libc.so
+lib/arm64-v8a/libavutil.so	fd44920a85c0b2a3607b6a518d9595b00fce6bdce3c4cd4f2f387eb2a4b6ffee	libm.so,libandroid.so,libdl.so,libc.so
+lib/arm64-v8a/libc++_shared.so	cd61762848882a16c8244c964a6f396c0caa0b440588a210ce9cc4ab0e6d9f0c	libc.so,libm.so,libdl.so
+lib/arm64-v8a/libengine.so	749c2ba940af396f906b52f6be350d9bb5dcfc811f1641dc2812d8f40b33b28a	liblog.so,libdl.so,libm.so,libc.so
+lib/arm64-v8a/libmpv.so	a7a25756ff2e2a79f7e90628aefe12afda8d9ef2f956deba0fff7bdfc9fe07b7	libm.so,libz.so,libavcodec.so,libavfilter.so,libavformat.so,libavutil.so,libdl.so,libc++_shared.so,libswresample.so,libswscale.so,libandroid.so,libavdevice.so,libOpenSLES.so,libEGL.so,libc.so
+lib/arm64-v8a/libplayer.so	f91f8fe5976865f5ae182a3b0e4544d8da57da9c424bf9c8f51601c5a45e5e68	libmpv.so,libavcodec.so,liblog.so,libc++_shared.so,libm.so,libdl.so,libc.so
+lib/arm64-v8a/libswresample.so	1af29fe67a78519bd7b508dec106d541c784f9e0b97f2fda9f541c9fdd4b4b3f	libavutil.so,libm.so,libc.so
+lib/arm64-v8a/libswscale.so	1f0f0de218a34537cc8fd5f478f3d27433c00895745db9f395aa64bcbe42f5ba	libavutil.so,libm.so,libc.so

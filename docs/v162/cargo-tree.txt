@@ -1,0 +1,902 @@
+0wt-engine v0.1.0 (/home/vagrant/build/webtor.app/engine-rs/crates/wt-engine)
+1android_logger v0.14.1
+2android_log-sys v0.3.2
+2env_filter v0.1.4
+3log v0.4.34
+3regex v1.13.1
+4aho-corasick v1.1.5
+5memchr v2.8.3
+4memchr v2.8.3
+4regex-automata v0.4.18
+5aho-corasick v1.1.5 (*)
+5memchr v2.8.3
+5regex-syntax v0.8.11
+4regex-syntax v0.8.11
+2log v0.4.34
+1base64 v0.22.1
+1bytes v1.12.1
+1futures v0.3.34
+2futures-channel v0.3.34
+3futures-core v0.3.34
+3futures-sink v0.3.34
+2futures-core v0.3.34
+2futures-executor v0.3.34
+3futures-core v0.3.34
+3futures-task v0.3.34
+3futures-util v0.3.34
+4futures-channel v0.3.34 (*)
+4futures-core v0.3.34
+4futures-io v0.3.34
+4futures-macro v0.3.34 (proc-macro)
+5proc-macro2 v1.0.107
+6unicode-ident v1.0.27
+5quote v1.0.47
+6proc-macro2 v1.0.107 (*)
+5syn v3.0.9
+6proc-macro2 v1.0.107 (*)
+6quote v1.0.47 (*)
+6unicode-ident v1.0.27
+4futures-sink v0.3.34
+4futures-task v0.3.34
+4memchr v2.8.3
+4pin-project-lite v0.2.17
+4slab v0.4.12
+2futures-io v0.3.34
+2futures-sink v0.3.34
+2futures-task v0.3.34
+2futures-util v0.3.34 (*)
+1http-body-util v0.1.5
+2bytes v1.12.1
+2futures-core v0.3.34
+2http v1.5.0
+3bytes v1.12.1
+3itoa v1.0.18
+2http-body v1.1.0
+3bytes v1.12.1
+3http v1.5.0 (*)
+2pin-project-lite v0.2.17
+1hyper v1.12.0
+2atomic-waker v1.1.2
+2bytes v1.12.1
+2futures-channel v0.3.34 (*)
+2futures-core v0.3.34
+2h2 v0.4.20
+3atomic-waker v1.1.2
+3bytes v1.12.1
+3fnv v1.0.7
+3futures-core v0.3.34
+3futures-sink v0.3.34
+3http v1.5.0 (*)
+3indexmap v2.14.2
+4equivalent v1.0.3
+4hashbrown v0.17.1
+3slab v0.4.12
+3tokio v1.54.1
+4bytes v1.12.1
+4libc v0.2.191
+4mio v1.2.4
+5libc v0.2.191
+4parking_lot v0.12.5
+5lock_api v0.4.14
+6scopeguard v1.2.0
+5parking_lot_core v0.9.12
+6cfg-if v1.0.5
+6libc v0.2.191
+6smallvec v1.16.4
+4pin-project-lite v0.2.17
+4signal-hook-registry v1.4.8
+5errno v0.3.14
+6libc v0.2.191
+5libc v0.2.191
+4socket2 v0.6.5
+5libc v0.2.191
+4tokio-macros v2.7.2 (proc-macro)
+5proc-macro2 v1.0.107 (*)
+5quote v1.0.47 (*)
+5syn v3.0.9 (*)
+3tokio-util v0.7.20
+4bytes v1.12.1
+4futures-core v0.3.34
+4futures-sink v0.3.34
+4libc v0.2.191
+4pin-project-lite v0.2.17
+4tokio v1.54.1 (*)
+3tracing v0.1.44
+4pin-project-lite v0.2.17
+4tracing-attributes v0.1.31 (proc-macro)
+5proc-macro2 v1.0.107 (*)
+5quote v1.0.47 (*)
+5syn v2.0.119
+6proc-macro2 v1.0.107 (*)
+6quote v1.0.47 (*)
+6unicode-ident v1.0.27
+4tracing-core v0.1.36
+5once_cell v1.21.4
+2http v1.5.0 (*)
+2http-body v1.1.0 (*)
+2httparse v1.10.1
+2httpdate v1.0.3
+2itoa v1.0.18
+2pin-project-lite v0.2.17
+2smallvec v1.16.4
+2tokio v1.54.1 (*)
+2want v0.3.2
+3try-lock v0.2.5
+1hyper-util v0.1.21
+2base64 v0.23.1
+2bytes v1.12.1
+2futures-channel v0.3.34 (*)
+2futures-util v0.3.34 (*)
+2http v1.5.0 (*)
+2http-body v1.1.0 (*)
+2httparse v1.10.1
+2hyper v1.12.0 (*)
+2ipnet v2.12.2
+2libc v0.2.191
+2percent-encoding v2.3.2
+2pin-project-lite v0.2.17
+2socket2 v0.6.5 (*)
+2tokio v1.54.1 (*)
+2tower-layer v0.3.3
+2tower-service v0.3.3
+2tracing v0.1.44 (*)
+1jni v0.21.1
+2cesu8 v1.1.0
+2cfg-if v1.0.5
+2combine v4.6.9
+3bytes v1.12.1
+3memchr v2.8.3
+2java-locator v0.1.9
+3glob v0.3.4
+2jni-sys v0.3.1
+3jni-sys v0.4.1
+4jni-sys-macros v0.4.1 (proc-macro)
+5quote v1.0.47 (*)
+5syn v2.0.119 (*)
+2libloading v0.7.4
+3cfg-if v1.0.5
+2log v0.4.34
+2thiserror v1.0.69
+3thiserror-impl v1.0.69 (proc-macro)
+4proc-macro2 v1.0.107 (*)
+4quote v1.0.47 (*)
+4syn v2.0.119 (*)
+2walkdir v2.5.0
+3same-file v1.0.6
+1libc v0.2.191
+1log v0.4.34
+1maxminddb v0.24.0
+2ipnetwork v0.20.0
+3serde v1.0.229
+4serde_core v1.0.229
+4serde_derive v1.0.229 (proc-macro)
+5proc-macro2 v1.0.107 (*)
+5quote v1.0.47 (*)
+5syn v3.0.9 (*)
+2log v0.4.34
+2memchr v2.8.3
+2serde v1.0.229 (*)
+1mimalloc v0.1.52
+2libmimalloc-sys v0.1.49
+3cc v1.10.0
+4find-msvc-tools v0.1.15
+4shlex v2.0.1
+1parking_lot v0.12.5 (*)
+1rand v0.8.8
+2libc v0.2.191
+2rand_chacha v0.3.1
+3ppv-lite86 v0.2.21
+4zerocopy v0.8.63
+3rand_core v0.6.4
+4getrandom v0.2.17
+5cfg-if v1.0.5
+5libc v0.2.191
+2rand_core v0.6.4 (*)
+1reqwest v0.12.28
+2base64 v0.22.1
+2bytes v1.12.1
+2futures-core v0.3.34
+2futures-util v0.3.34 (*)
+2http v1.5.0 (*)
+2http-body v1.1.0 (*)
+2http-body-util v0.1.5 (*)
+2hyper v1.12.0 (*)
+2hyper-rustls v0.27.10
+3http v1.5.0 (*)
+3hyper v1.12.0 (*)
+3hyper-util v0.1.21 (*)
+3rustls v0.23.46
+4once_cell v1.21.4
+4ring v0.17.14
+5cfg-if v1.0.5
+5getrandom v0.2.17 (*)
+5libc v0.2.191
+5untrusted v0.9.0
+5cc v1.10.0 (*)
+4rustls-pki-types v1.15.1
+5zeroize v1.9.1
+6zeroize_derive v1.5.0 (proc-macro)
+7proc-macro2 v1.0.107 (*)
+7quote v1.0.47 (*)
+7syn v2.0.119 (*)
+4rustls-webpki v0.103.16
+5ring v0.17.14 (*)
+5rustls-pki-types v1.15.1 (*)
+5untrusted v0.9.0
+4subtle v2.6.1
+4zeroize v1.9.1 (*)
+3tokio v1.54.1 (*)
+3tokio-rustls v0.26.6
+4rustls v0.23.46 (*)
+4tokio v1.54.1 (*)
+3tower-service v0.3.3
+3webpki-roots v1.0.11
+4rustls-pki-types v1.15.1 (*)
+2hyper-util v0.1.21 (*)
+2log v0.4.34
+2percent-encoding v2.3.2
+2pin-project-lite v0.2.17
+2rustls v0.23.46 (*)
+2rustls-pki-types v1.15.1 (*)
+2serde v1.0.229 (*)
+2serde_urlencoded v0.7.1
+3form_urlencoded v1.2.2
+4percent-encoding v2.3.2
+3itoa v1.0.18
+3ryu v1.0.23
+3serde v1.0.229 (*)
+2sync_wrapper v1.0.2
+3futures-core v0.3.34
+2tokio v1.54.1 (*)
+2tokio-rustls v0.26.6 (*)
+2tokio-util v0.7.20 (*)
+2tower v0.5.3
+3futures-core v0.3.34
+3futures-util v0.3.34 (*)
+3pin-project-lite v0.2.17
+3sync_wrapper v1.0.2 (*)
+3tokio v1.54.1 (*)
+3tower-layer v0.3.3
+3tower-service v0.3.3
+2tower-http v0.6.11
+3bitflags v2.13.2
+3bytes v1.12.1
+3futures-util v0.3.34 (*)
+3http v1.5.0 (*)
+3http-body v1.1.0 (*)
+3pin-project-lite v0.2.17
+3tower v0.5.3 (*)
+3tower-layer v0.3.3
+3tower-service v0.3.3
+3url v2.5.8
+4form_urlencoded v1.2.2 (*)
+4idna v1.1.0
+5idna_adapter v1.2.2
+6icu_normalizer v2.4.0
+7icu_collections v2.4.0
+8displaydoc v0.2.7 (proc-macro)
+9proc-macro2 v1.0.107 (*)
+9quote v1.0.47 (*)
+9syn v3.0.9 (*)
+8potential_utf v0.1.6
+9zerovec v0.11.9
+10yoke v0.8.4
+11stable_deref_trait v1.2.1
+11yoke-derive v0.8.4 (proc-macro)
+12proc-macro2 v1.0.107 (*)
+12quote v1.0.47 (*)
+12syn v3.0.9 (*)
+12synstructure v0.14.0
+13proc-macro2 v1.0.107 (*)
+13quote v1.0.47 (*)
+13syn v3.0.9 (*)
+11zerofrom v0.1.8
+12zerofrom-derive v0.1.8 (proc-macro)
+13proc-macro2 v1.0.107 (*)
+13quote v1.0.47 (*)
+13syn v3.0.9 (*)
+13synstructure v0.14.0 (*)
+10zerofrom v0.1.8 (*)
+10zerovec-derive v0.11.7 (proc-macro)
+11proc-macro2 v1.0.107 (*)
+11quote v1.0.47 (*)
+11syn v3.0.9 (*)
+8utf8_iter v1.0.4
+8yoke v0.8.4 (*)
+8zerofrom v0.1.8 (*)
+8zerovec v0.11.9 (*)
+7icu_normalizer_data v2.4.0
+7icu_provider v2.4.0
+8displaydoc v0.2.7 (proc-macro) (*)
+8icu_locale_core v2.4.0
+9displaydoc v0.2.7 (proc-macro) (*)
+9litemap v0.8.3
+9tinystr v0.8.5
+10displaydoc v0.2.7 (proc-macro) (*)
+10zerovec v0.11.9 (*)
+9writeable v0.6.4
+9zerovec v0.11.9 (*)
+8writeable v0.6.4
+8yoke v0.8.4 (*)
+8zerofrom v0.1.8 (*)
+8zerotrie v0.2.5
+9displaydoc v0.2.7 (proc-macro) (*)
+9yoke v0.8.4 (*)
+9zerofrom v0.1.8 (*)
+8zerovec v0.11.9 (*)
+7smallvec v1.16.4
+7zerovec v0.11.9 (*)
+6icu_properties v2.4.0
+7displaydoc v0.2.7 (proc-macro) (*)
+7icu_collections v2.4.0 (*)
+7icu_locale_core v2.4.0 (*)
+7icu_properties_data v2.4.0
+7icu_provider v2.4.0 (*)
+7zerotrie v0.2.5 (*)
+7zerovec v0.11.9 (*)
+5smallvec v1.16.4
+5utf8_iter v1.0.4
+4percent-encoding v2.3.2
+2tower-service v0.3.3
+2url v2.5.8 (*)
+2webpki-roots v1.0.11 (*)
+1serde v1.0.229 (*)
+1serde_json v1.0.154
+2itoa v1.0.18
+2memchr v2.8.3
+2serde_core v1.0.229
+2zmij v1.0.23
+1sha2 v0.10.9
+2cfg-if v1.0.5
+2cpufeatures v0.2.17
+3libc v0.2.191
+2digest v0.10.7
+3block-buffer v0.10.4
+4generic-array v0.14.7
+5typenum v1.20.1
+5zeroize v1.9.1 (*)
+5version_check v0.9.5
+3const-oid v0.9.6
+3crypto-common v0.1.7
+4generic-array v0.14.7 (*)
+4rand_core v0.6.4 (*)
+4typenum v1.20.1
+3subtle v2.6.1
+1tokio v1.54.1 (*)
+1tracing v0.1.44 (*)
+1tracing-subscriber v0.3.23
+2sharded-slab v0.1.7
+3lazy_static v1.5.1
+2thread_local v1.1.10
+3cfg-if v1.0.5
+2tracing-core v0.1.36 (*)
+1url v2.5.8 (*)
+1wt-core v0.1.0 (/home/vagrant/build/webtor.app/engine-rs/crates/wt-core)
+2bytes v1.12.1
+2hex v0.4.3
+2parking_lot v0.12.5 (*)
+2rand v0.8.8 (*)
+2ring v0.17.14 (*)
+2roaring v0.10.12
+3bytemuck v1.25.2
+3byteorder v1.5.0
+2serde v1.0.229 (*)
+2serde_json v1.0.154 (*)
+2sha1 v0.10.7
+3cfg-if v1.0.5
+3cpufeatures v0.2.17 (*)
+3digest v0.10.7 (*)
+2sha2 v0.10.9 (*)
+2thiserror v2.0.21
+3thiserror-impl v2.0.21 (proc-macro)
+4proc-macro2 v1.0.107 (*)
+4quote v1.0.47 (*)
+4syn v3.0.9 (*)
+2tokio v1.54.1 (*)
+2tracing v0.1.44 (*)
+2wt-discovery v0.1.0 (/home/vagrant/build/webtor.app/engine-rs/crates/wt-discovery)
+3bytes v1.12.1
+3crc32c v0.6.8
+4rustc_version v0.4.1
+5semver v1.0.28
+3futures v0.3.34 (*)
+3hex v0.4.3
+3http v1.5.0 (*)
+3mainline v8.0.1
+4crc v3.4.0
+5crc-catalog v2.5.0
+4document-features v0.2.12 (proc-macro)
+5litrs v1.0.1
+4dyn-clone v1.0.20
+4ed25519-dalek v3.0.0
+5curve25519-dalek v5.0.0
+6cfg-if v1.0.5
+6digest v0.11.3
+7block-buffer v0.12.1
+8hybrid-array v0.4.15
+9typenum v1.20.1
+7crypto-common v0.2.2
+8hybrid-array v0.4.15 (*)
+6subtle v2.6.1
+6rustc_version v0.4.1 (*)
+5ed25519 v3.0.0
+6signature v3.0.0
+5sha2 v0.11.1
+6cfg-if v1.0.5
+6cpufeatures v0.3.1
+7libc v0.2.191
+6digest v0.11.3 (*)
+5subtle v2.6.1
+4flume v0.12.0
+5futures-core v0.3.34
+5futures-sink v0.3.34
+5spin v0.9.9
+6lock_api v0.4.14 (*)
+4futures-lite v2.6.1
+5futures-core v0.3.34
+5pin-project-lite v0.2.17
+4getrandom v0.4.3
+5cfg-if v1.0.5
+5libc v0.2.191
+4lru v0.18.5
+4serde v1.0.229 (*)
+4serde_bencode v0.2.4
+5serde v1.0.229 (*)
+5serde_bytes v0.11.19
+6serde_core v1.0.229
+4serde_bytes v0.11.19 (*)
+4sha1_smol v1.0.1
+4thiserror v2.0.21 (*)
+4tracing v0.1.44 (*)
+3parking_lot v0.12.5 (*)
+3rand v0.8.8 (*)
+3reqwest v0.12.28 (*)
+3rustls v0.23.46 (*)
+3serde v1.0.229 (*)
+3serde_json v1.0.154 (*)
+3sha1 v0.10.7 (*)
+3socket2 v0.6.5 (*)
+3thiserror v2.0.21 (*)
+3tokio v1.54.1 (*)
+3tokio-rustls v0.26.6 (*)
+3tokio-tungstenite v0.26.2
+4futures-util v0.3.34 (*)
+4log v0.4.34
+4rustls v0.23.46 (*)
+4rustls-pki-types v1.15.1 (*)
+4tokio v1.54.1 (*)
+4tokio-rustls v0.26.6 (*)
+4tungstenite v0.26.2
+5bytes v1.12.1
+5data-encoding v2.11.1
+5http v1.5.0 (*)
+5httparse v1.10.1
+5log v0.4.34
+5rand v0.9.5
+6rand_chacha v0.9.0
+7ppv-lite86 v0.2.21 (*)
+7rand_core v0.9.5
+8getrandom v0.3.4
+9cfg-if v1.0.5
+9libc v0.2.191
+6rand_core v0.9.5 (*)
+5rustls v0.23.46 (*)
+5rustls-pki-types v1.15.1 (*)
+5sha1 v0.10.7 (*)
+5thiserror v2.0.21 (*)
+5utf-8 v0.7.6
+4webpki-roots v0.26.11
+5webpki-roots v1.0.11 (*)
+3tokio-util v0.7.20 (*)
+3tracing v0.1.44 (*)
+3url v2.5.8 (*)
+3webpki-roots v0.26.11 (*)
+3webrtc v0.12.0
+4arc-swap v1.9.3
+5rustversion v1.0.23 (proc-macro)
+4async-trait v0.1.92 (proc-macro)
+5proc-macro2 v1.0.107 (*)
+5quote v1.0.47 (*)
+5syn v3.0.9 (*)
+4bytes v1.12.1
+4cfg-if v1.0.5
+4hex v0.4.3
+4interceptor v0.13.0
+5async-trait v0.1.92 (proc-macro) (*)
+5bytes v1.12.1
+5log v0.4.34
+5portable-atomic v1.15.0
+5rand v0.8.8 (*)
+5rtcp v0.12.0
+6bytes v1.12.1
+6thiserror v1.0.69 (*)
+6webrtc-util v0.10.0
+7async-trait v0.1.92 (proc-macro) (*)
+7bytes v1.12.1
+7ipnet v2.12.2
+7lazy_static v1.5.1
+7libc v0.2.191
+7log v0.4.34
+7nix v0.26.4
+8bitflags v1.3.2
+8cfg-if v1.0.5
+8libc v0.2.191
+8memoffset v0.7.1
+9autocfg v1.5.1
+8pin-utils v0.1.1
+7portable-atomic v1.15.0
+7rand v0.8.8 (*)
+7thiserror v1.0.69 (*)
+7tokio v1.54.1 (*)
+5rtp v0.12.0
+6bytes v1.12.1
+6memchr v2.8.3
+6portable-atomic v1.15.0
+6rand v0.8.8 (*)
+6serde v1.0.229 (*)
+6thiserror v1.0.69 (*)
+6webrtc-util v0.10.0 (*)
+5thiserror v1.0.69 (*)
+5tokio v1.54.1 (*)
+5waitgroup v0.1.2
+6atomic-waker v1.1.2
+5webrtc-srtp v0.14.0
+6aead v0.5.2
+7crypto-common v0.1.7 (*)
+7generic-array v0.14.7 (*)
+6aes v0.8.4
+7cfg-if v1.0.5
+7cipher v0.4.4
+8crypto-common v0.1.7 (*)
+8inout v0.1.4
+9block-padding v0.3.3
+10generic-array v0.14.7 (*)
+9generic-array v0.14.7 (*)
+7cpufeatures v0.2.17 (*)
+6aes-gcm v0.10.3
+7aead v0.5.2 (*)
+7aes v0.8.4 (*)
+7cipher v0.4.4 (*)
+7ctr v0.9.2
+8cipher v0.4.4 (*)
+7ghash v0.5.1
+8opaque-debug v0.3.1
+8polyval v0.6.2
+9cfg-if v1.0.5
+9cpufeatures v0.2.17 (*)
+9opaque-debug v0.3.1
+9universal-hash v0.5.1
+10crypto-common v0.1.7 (*)
+10subtle v2.6.1
+7subtle v2.6.1
+6byteorder v1.5.0
+6bytes v1.12.1
+6ctr v0.9.2 (*)
+6hmac v0.12.1
+7digest v0.10.7 (*)
+6log v0.4.34
+6rtcp v0.12.0 (*)
+6rtp v0.12.0 (*)
+6sha1 v0.10.7 (*)
+6subtle v2.6.1
+6thiserror v1.0.69 (*)
+6tokio v1.54.1 (*)
+6webrtc-util v0.10.0 (*)
+5webrtc-util v0.10.0 (*)
+4lazy_static v1.5.1
+4log v0.4.34
+4portable-atomic v1.15.0
+4rand v0.8.8 (*)
+4rcgen v0.13.2
+5pem v3.0.6
+6base64 v0.22.1
+5ring v0.17.14 (*)
+5rustls-pki-types v1.15.1 (*)
+5time v0.3.55
+6deranged v0.5.9
+6num-conv v0.2.2
+6powerfmt v0.2.1
+6time-core v0.1.9
+6time-macros v0.2.32 (proc-macro)
+7num-conv v0.2.2
+7time-core v0.1.9
+5x509-parser v0.16.0
+6asn1-rs v0.6.2
+7asn1-rs-derive v0.5.1 (proc-macro)
+8proc-macro2 v1.0.107 (*)
+8quote v1.0.47 (*)
+8syn v2.0.119 (*)
+8synstructure v0.13.2
+9proc-macro2 v1.0.107 (*)
+9quote v1.0.47 (*)
+9syn v2.0.119 (*)
+7asn1-rs-impl v0.2.0 (proc-macro)
+8proc-macro2 v1.0.107 (*)
+8quote v1.0.47 (*)
+8syn v2.0.119 (*)
+7displaydoc v0.2.7 (proc-macro) (*)
+7nom v7.1.3
+8memchr v2.8.3
+8minimal-lexical v0.2.1
+7num-traits v0.2.19
+8autocfg v1.5.1
+7rusticata-macros v4.1.0
+8nom v7.1.3 (*)
+7thiserror v1.0.69 (*)
+7time v0.3.55 (*)
+6data-encoding v2.11.1
+6der-parser v9.0.0
+7asn1-rs v0.6.2 (*)
+7displaydoc v0.2.7 (proc-macro) (*)
+7nom v7.1.3 (*)
+7num-bigint v0.4.8
+8num-integer v0.1.47
+9num-traits v0.2.19 (*)
+8num-traits v0.2.19 (*)
+7num-traits v0.2.19 (*)
+7rusticata-macros v4.1.0 (*)
+6lazy_static v1.5.1
+6nom v7.1.3 (*)
+6oid-registry v0.7.1
+7asn1-rs v0.6.2 (*)
+6ring v0.17.14 (*)
+6rusticata-macros v4.1.0 (*)
+6thiserror v1.0.69 (*)
+6time v0.3.55 (*)
+5yasna v0.5.2
+6time v0.3.55 (*)
+4regex v1.13.1 (*)
+4ring v0.17.14 (*)
+4rtcp v0.12.0 (*)
+4rtp v0.12.0 (*)
+4rustls v0.23.46 (*)
+4sdp v0.7.0
+5rand v0.8.8 (*)
+5substring v1.4.5
+6autocfg v1.5.1
+5thiserror v1.0.69 (*)
+5url v2.5.8 (*)
+4serde v1.0.229 (*)
+4serde_json v1.0.154 (*)
+4sha2 v0.10.9 (*)
+4smol_str v0.2.2
+5serde v1.0.229 (*)
+4stun v0.7.0
+5base64 v0.22.1
+5crc v3.4.0 (*)
+5lazy_static v1.5.1
+5md-5 v0.10.6
+6cfg-if v1.0.5
+6digest v0.10.7 (*)
+5rand v0.8.8 (*)
+5ring v0.17.14 (*)
+5subtle v2.6.1
+5thiserror v1.0.69 (*)
+5tokio v1.54.1 (*)
+5url v2.5.8 (*)
+5webrtc-util v0.10.0 (*)
+4thiserror v1.0.69 (*)
+4time v0.3.55 (*)
+4tokio v1.54.1 (*)
+4turn v0.9.0
+5async-trait v0.1.92 (proc-macro) (*)
+5base64 v0.22.1
+5futures v0.3.34 (*)
+5log v0.4.34
+5md-5 v0.10.6 (*)
+5portable-atomic v1.15.0
+5rand v0.8.8 (*)
+5ring v0.17.14 (*)
+5stun v0.7.0 (*)
+5thiserror v1.0.69 (*)
+5tokio v1.54.1 (*)
+5tokio-util v0.7.20 (*)
+5webrtc-util v0.10.0 (*)
+4url v2.5.8 (*)
+4waitgroup v0.1.2 (*)
+4webrtc-data v0.10.0
+5bytes v1.12.1
+5log v0.4.34
+5portable-atomic v1.15.0
+5thiserror v1.0.69 (*)
+5tokio v1.54.1 (*)
+5webrtc-sctp v0.11.0
+6arc-swap v1.9.3 (*)
+6async-trait v0.1.92 (proc-macro) (*)
+6bytes v1.12.1
+6crc v3.4.0 (*)
+6log v0.4.34
+6portable-atomic v1.15.0
+6rand v0.8.8 (*)
+6thiserror v1.0.69 (*)
+6tokio v1.54.1 (*)
+6webrtc-util v0.10.0 (*)
+5webrtc-util v0.10.0 (*)
+4webrtc-dtls v0.11.0
+5aes v0.8.4 (*)
+5aes-gcm v0.10.3 (*)
+5async-trait v0.1.92 (proc-macro) (*)
+5bincode v1.3.3
+6serde v1.0.229 (*)
+5byteorder v1.5.0
+5cbc v0.1.2
+6cipher v0.4.4 (*)
+5ccm v0.5.0
+6aead v0.5.2 (*)
+6cipher v0.4.4 (*)
+6ctr v0.9.2 (*)
+6subtle v2.6.1
+5der-parser v9.0.0 (*)
+5hkdf v0.12.4
+6hmac v0.12.1 (*)
+5hmac v0.12.1 (*)
+5log v0.4.34
+5p256 v0.13.2
+6ecdsa v0.16.9
+7der v0.7.10
+8const-oid v0.9.6
+8pem-rfc7468 v0.7.0
+9base64ct v1.8.3
+8zeroize v1.9.1 (*)
+7digest v0.10.7 (*)
+7elliptic-curve v0.13.8
+8base16ct v0.2.0
+8crypto-bigint v0.5.5
+9generic-array v0.14.7 (*)
+9rand_core v0.6.4 (*)
+9subtle v2.6.1
+9zeroize v1.9.1 (*)
+8digest v0.10.7 (*)
+8ff v0.13.1
+9rand_core v0.6.4 (*)
+9subtle v2.6.1
+8generic-array v0.14.7 (*)
+8group v0.13.0
+9ff v0.13.1 (*)
+9rand_core v0.6.4 (*)
+9subtle v2.6.1
+8hkdf v0.12.4 (*)
+8pem-rfc7468 v0.7.0 (*)
+8pkcs8 v0.10.2
+9der v0.7.10 (*)
+9spki v0.7.3
+10der v0.7.10 (*)
+8rand_core v0.6.4 (*)
+8sec1 v0.7.3
+9base16ct v0.2.0
+9der v0.7.10 (*)
+9generic-array v0.14.7 (*)
+9pkcs8 v0.10.2 (*)
+9subtle v2.6.1
+9zeroize v1.9.1 (*)
+8subtle v2.6.1
+8zeroize v1.9.1 (*)
+7rfc6979 v0.4.0
+8hmac v0.12.1 (*)
+8subtle v2.6.1
+7signature v2.2.0
+8digest v0.10.7 (*)
+8rand_core v0.6.4 (*)
+7spki v0.7.3 (*)
+6elliptic-curve v0.13.8 (*)
+6primeorder v0.13.6
+7elliptic-curve v0.13.8 (*)
+6sha2 v0.10.9 (*)
+5p384 v0.13.1
+6ecdsa v0.16.9 (*)
+6elliptic-curve v0.13.8 (*)
+6primeorder v0.13.6 (*)
+6sha2 v0.10.9 (*)
+5portable-atomic v1.15.0
+5rand v0.8.8 (*)
+5rand_core v0.6.4 (*)
+5rcgen v0.13.2 (*)
+5ring v0.17.14 (*)
+5rustls v0.23.46 (*)
+5sec1 v0.7.3 (*)
+5serde v1.0.229 (*)
+5sha1 v0.10.7 (*)
+5sha2 v0.10.9 (*)
+5subtle v2.6.1
+5thiserror v1.0.69 (*)
+5tokio v1.54.1 (*)
+5webrtc-util v0.10.0 (*)
+5x25519-dalek v2.0.1
+6curve25519-dalek v4.1.3
+7cfg-if v1.0.5
+7subtle v2.6.1
+7zeroize v1.9.1 (*)
+7rustc_version v0.4.1 (*)
+6rand_core v0.6.4 (*)
+6zeroize v1.9.1 (*)
+5x509-parser v0.16.0 (*)
+4webrtc-ice v0.12.0
+5arc-swap v1.9.3 (*)
+5async-trait v0.1.92 (proc-macro) (*)
+5crc v3.4.0 (*)
+5log v0.4.34
+5portable-atomic v1.15.0
+5rand v0.8.8 (*)
+5serde v1.0.229 (*)
+5serde_json v1.0.154 (*)
+5stun v0.7.0 (*)
+5thiserror v1.0.69 (*)
+5tokio v1.54.1 (*)
+5turn v0.9.0 (*)
+5url v2.5.8 (*)
+5uuid v1.29.0
+6getrandom v0.4.3 (*)
+5waitgroup v0.1.2 (*)
+5webrtc-mdns v0.8.0
+6log v0.4.34
+6socket2 v0.5.10
+7libc v0.2.191
+6thiserror v1.0.69 (*)
+6tokio v1.54.1 (*)
+6webrtc-util v0.10.0 (*)
+5webrtc-util v0.10.0 (*)
+4webrtc-mdns v0.8.0 (*)
+4webrtc-media v0.9.0
+5byteorder v1.5.0
+5bytes v1.12.1
+5rand v0.8.8 (*)
+5rtp v0.12.0 (*)
+5thiserror v1.0.69 (*)
+4webrtc-sctp v0.11.0 (*)
+4webrtc-srtp v0.14.0 (*)
+4webrtc-util v0.10.0 (*)
+3wt-meta v0.1.0 (/home/vagrant/build/webtor.app/engine-rs/crates/wt-meta)
+4data-encoding v2.11.1
+4hex v0.4.3
+4sha1 v0.10.7 (*)
+4sha2 v0.10.9 (*)
+4wt-types v0.1.0 (/home/vagrant/build/webtor.app/engine-rs/crates/wt-types)
+5hex v0.4.3
+5thiserror v2.0.21 (*)
+3wt-types v0.1.0 (/home/vagrant/build/webtor.app/engine-rs/crates/wt-types) (*)
+2wt-meta v0.1.0 (/home/vagrant/build/webtor.app/engine-rs/crates/wt-meta) (*)
+2wt-types v0.1.0 (/home/vagrant/build/webtor.app/engine-rs/crates/wt-types) (*)
+2wt-wire v0.1.0 (/home/vagrant/build/webtor.app/engine-rs/crates/wt-wire)
+3bytes v1.12.1
+3hex v0.4.3
+3nix v0.31.3
+4bitflags v2.13.2
+4cfg-if v1.0.5
+4libc v0.2.191
+4memoffset v0.9.1
+5autocfg v1.5.1
+4cfg_aliases v0.2.2
+3num-bigint v0.4.8 (*)
+3parking_lot v0.12.5 (*)
+3rand v0.8.8 (*)
+3sha1 v0.10.7 (*)
+3socket2 v0.5.10 (*)
+3thiserror v2.0.21 (*)
+3tokio v1.54.1 (*)
+3tracing v0.1.44 (*)
+3wt-meta v0.1.0 (/home/vagrant/build/webtor.app/engine-rs/crates/wt-meta) (*)
+3wt-types v0.1.0 (/home/vagrant/build/webtor.app/engine-rs/crates/wt-types) (*)
+1wt-meta v0.1.0 (/home/vagrant/build/webtor.app/engine-rs/crates/wt-meta) (*)
+1wt-policy v0.1.0 (/home/vagrant/build/webtor.app/engine-rs/crates/wt-policy)
+2bytes v1.12.1
+2parking_lot v0.12.5 (*)
+2pin-project-lite v0.2.17
+2serde v1.0.229 (*)
+2serde_json v1.0.154 (*)
+2thiserror v2.0.21 (*)
+2tokio v1.54.1 (*)
+2wt-types v0.1.0 (/home/vagrant/build/webtor.app/engine-rs/crates/wt-types) (*)
+1wt-storage v0.1.0 (/home/vagrant/build/webtor.app/engine-rs/crates/wt-storage)
+2hex v0.4.3
+2libc v0.2.191
+2parking_lot v0.12.5 (*)
+2serde v1.0.229 (*)
+2serde_json v1.0.154 (*)
+2sha1 v0.10.7 (*)
+2sha2 v0.10.9 (*)
+2thiserror v2.0.21 (*)
+2tracing v0.1.44 (*)
+2wt-meta v0.1.0 (/home/vagrant/build/webtor.app/engine-rs/crates/wt-meta) (*)
+2wt-types v0.1.0 (/home/vagrant/build/webtor.app/engine-rs/crates/wt-types) (*)
+1wt-types v0.1.0 (/home/vagrant/build/webtor.app/engine-rs/crates/wt-types) (*)
+1wt-wire v0.1.0 (/home/vagrant/build/webtor.app/engine-rs/crates/wt-wire) (*)
