@@ -1,6 +1,16 @@
 package webtor.app
 
 import android.content.Context
+import android.content.res.Configuration
+import androidx.compose.foundation.Image
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.HighQuality
+import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.AspectRatio
 import android.media.AudioManager
 import android.view.Window
 import androidx.compose.animation.AnimatedVisibility
@@ -69,6 +79,8 @@ internal fun OnlinePlayerScreen(
     onAudio: (Tracks.Group?, Int) -> Unit, onRetry: () -> Unit,
 ) {
     val context = LocalContext.current
+    val pageMode = !fullscreen && LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE
+    var expandedTitle by remember { mutableStateOf(false) }
     val audio = remember(context) { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
     val currentPlayer by rememberUpdatedState(player)
     val currentToggle by rememberUpdatedState(onTogglePlay)
@@ -116,8 +128,9 @@ internal fun OnlinePlayerScreen(
             }
         }
     }
-    LaunchedEffect(controls, playing, loading, menu, scrub, gestureActive, interactionEpoch) {
-        if (controls && playing && !loading && menu == null && scrub == null && !gestureActive) {
+    LaunchedEffect(pageMode) { controls = true }
+    LaunchedEffect(pageMode, controls, playing, loading, menu, scrub, gestureActive, interactionEpoch) {
+        if (!pageMode && controls && playing && !loading && menu == null && scrub == null && !gestureActive) {
             delay(3500)
             controls = false
         }
@@ -134,7 +147,72 @@ internal fun OnlinePlayerScreen(
         else -> AspectRatioFrameLayout.RESIZE_MODE_FIT
     }
     val displayPosition = scrub?.let { (it * duration).toLong() } ?: position
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    val metadata = buildList {
+        add(if (audioOnly) "Online audio" else "Online video")
+        if (!audioOnly && actualHeight > 0) add("${actualHeight}p")
+        if (duration > 0L) add(PlayerGestures.clock(duration / 1000.0))
+    }.joinToString(" · ")
+    val qualityLabel = if (requestedQuality == 0) "Auto" else "${requestedQuality}p"
+    val qualityEnabled = qualities.isNotEmpty() || requestedQuality != 0
+    val hasAudio = tracks.groups.any { it.type == C.TRACK_TYPE_AUDIO }
+    val transport: @Composable () -> Unit = {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically) {
+            OnlineIcon(Icons.Default.Replay10, "Back 10 seconds", { seekBy(-10_000L) }, enabled = seekable, size = 52.dp)
+            OnlineIcon(if (wantsPlay) Icons.Default.Pause else Icons.Default.PlayArrow,
+                if (wantsPlay) "Pause" else "Play", { onTogglePlay(); showControls() },
+                enabled = player != null, selected = true, size = 68.dp)
+            OnlineIcon(Icons.Default.Forward10, "Forward 10 seconds", { seekBy(10_000L) }, enabled = seekable, size = 52.dp)
+        }
+    }
+    val timeline: @Composable () -> Unit = {
+        if (duration > 0L) {
+            OnlineTimeline(
+                played = (displayPosition.toDouble() / duration).toFloat().coerceIn(0f, 1f),
+                buffered = (buffered.toDouble() / duration).toFloat().coerceIn(0f, 1f),
+                enabled = seekable,
+                onChange = { scrub = it; showControls() },
+                onFinish = {
+                    val value = scrub
+                    val p = currentPlayer
+                    if (value != null && p != null && p.isCurrentMediaItemSeekable && p.duration > 0L)
+                        p.seekTo((value * p.duration).toLong().coerceIn(0L, p.duration))
+                    scrub = null
+                    showControls()
+                },
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(PlayerGestures.clock(displayPosition / 1000.0), color = PlayerWhite, style = MaterialTheme.typography.labelMedium)
+                Text(PlayerGestures.clock(duration / 1000.0), color = Color(0xFFCCBBDD), style = MaterialTheme.typography.labelMedium)
+            }
+        } else if (player != null && player.isCurrentMediaItemLive) {
+            Text("LIVE", color = PlayerPurple, style = MaterialTheme.typography.labelLarge)
+        }
+    }
+    val reduced = LocalReducedEffects.current
+    val pageBackground = Brush.verticalGradient(if (reduced)
+        listOf(Color(0xFF100D1B), Color(0xFF100D1B))
+        else listOf(Color(0xFF1B1334), Color(0xFF0C0917), Color(0xFF17132D)))
+    Column(Modifier.fillMaxSize().then(
+        if (pageMode) Modifier.background(pageBackground).windowInsetsPadding(WindowInsets.safeDrawing)
+            .verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp)
+        else Modifier.background(Color.Black)
+    ), verticalArrangement = Arrangement.spacedBy(if (pageMode) 10.dp else 0.dp)) {
+        if (pageMode) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                OnlineIcon(Icons.Default.ArrowBack, "Back", onBack, size = 44.dp)
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    Image(painterResource(R.drawable.ic_cinetor_glass), contentDescription = null, modifier = Modifier.size(38.dp))
+                    Text("Cine", color = PlayerWhite, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text("Tor", color = PlayerPurple, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                }
+                OnlineIcon(Icons.Default.Fullscreen, "Fullscreen", onFullscreen, size = 44.dp)
+            }
+        }
+        val videoShape = RoundedCornerShape(18.dp)
+        Box(if (pageMode) Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(videoShape)
+            .background(Color.Black).border(1.dp, Color(0xFF634B8C), videoShape)
+            else Modifier.fillMaxWidth().weight(1f)) {
         AndroidView(
             factory = { ctx ->
                 PlayerView(ctx).apply {
@@ -152,9 +230,9 @@ internal fun OnlinePlayerScreen(
 
         // Only the video touch layer receives gestures; the controls above it consume their own input.
         Box(Modifier.fillMaxSize()
-            .pointerInput(player) {
+            .pointerInput(player, pageMode) {
                 detectTapGestures(
-                    onTap = { if (controls) controls = false else showControls() },
+                    onTap = { if (pageMode) currentToggle() else if (controls) controls = false else showControls() },
                     onDoubleTap = { point ->
                         when (PlayerGestures.side(point.x, size.width.toFloat())) {
                             -1 -> seekBy(-10_000L)
@@ -228,9 +306,9 @@ internal fun OnlinePlayerScreen(
                 }
             })
 
-        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 12.dp, vertical = 8.dp)) {
+        Box(Modifier.fillMaxSize().then(if (pageMode) Modifier.padding(6.dp) else Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 12.dp, vertical = 8.dp))) {
             val show = controls || error != null || loading
-            AnimatedVisibility(visible = show, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.TopCenter)) {
+            AnimatedVisibility(visible = !pageMode && show, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.TopCenter)) {
                 OnlineGlassPanel(Modifier.widthIn(max = 720.dp).fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         OnlineIcon(Icons.Default.ArrowBack, "Back", onBack, size = 42.dp)
@@ -249,7 +327,7 @@ internal fun OnlinePlayerScreen(
             if (loading && error == null) {
                 CircularProgressIndicator(Modifier.align(Alignment.Center).size(40.dp), color = PlayerPurple, strokeWidth = 3.dp)
             } else if (error == null) {
-                AnimatedVisibility(visible = controls, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.Center)) {
+                AnimatedVisibility(visible = !pageMode && controls, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.Center)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
                         OnlineIcon(Icons.Default.Replay10, "Back 10 seconds", { seekBy(-10_000L) }, enabled = seekable, size = 52.dp)
                         OnlineIcon(if (wantsPlay) Icons.Default.Pause else Icons.Default.PlayArrow,
@@ -274,41 +352,9 @@ internal fun OnlinePlayerScreen(
                 }
             }
 
-            AnimatedVisibility(visible = show, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.BottomCenter)) {
+            AnimatedVisibility(visible = !pageMode && show, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.BottomCenter)) {
                 OnlineGlassPanel(Modifier.widthIn(max = 720.dp).fillMaxWidth()) {
-                    if (duration > 0L) {
-                        val playedFraction = (displayPosition.toDouble() / duration).toFloat().coerceIn(0f, 1f)
-                        val bufferFraction = (buffered.toDouble() / duration).toFloat().coerceIn(0f, 1f)
-                        Box(Modifier.fillMaxWidth().height(44.dp)) {
-                            // A separate buffered layer remains visible behind the interactive seek bar.
-                            Box(Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 12.dp)
-                                .height(8.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f))) {
-                                Box(Modifier.fillMaxHeight().fillMaxWidth(bufferFraction).background(Color(0xFF9F8CB6)))
-                            }
-                            Slider(
-                                value = playedFraction,
-                                onValueChange = { value -> scrub = value; showControls() },
-                                onValueChangeFinished = {
-                                    val value = scrub
-                                    val p = currentPlayer
-                                    if (value != null && p != null && p.isCurrentMediaItemSeekable && p.duration > 0L)
-                                        p.seekTo((value * p.duration).toLong().coerceIn(0L, p.duration))
-                                    scrub = null
-                                    showControls()
-                                },
-                                enabled = seekable,
-                                colors = SliderDefaults.colors(thumbColor = PlayerWhite, activeTrackColor = PlayerPurple,
-                                    inactiveTrackColor = Color.Transparent, disabledInactiveTrackColor = Color.Transparent),
-                                modifier = Modifier.align(Alignment.Center).fillMaxWidth(),
-                            )
-                        }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(PlayerGestures.clock(displayPosition / 1000.0), color = PlayerWhite, style = MaterialTheme.typography.labelMedium)
-                            Text(PlayerGestures.clock(duration / 1000.0), color = Color(0xFFCCBBDD), style = MaterialTheme.typography.labelMedium)
-                        }
-                    } else if (player != null && player.isCurrentMediaItemLive) {
-                        Text("LIVE", color = PlayerPurple, style = MaterialTheme.typography.labelLarge)
-                    }
+                    timeline()
                     Spacer(Modifier.height(8.dp))
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (!audioOnly) OnlineChip(if (requestedQuality == 0) "Auto" else "${requestedQuality}p", "Video quality", enabled = qualities.isNotEmpty() || requestedQuality != 0) {
@@ -319,6 +365,63 @@ internal fun OnlinePlayerScreen(
                         if (!audioOnly) OnlineChip(scaleNames.getOrElse(fitMode) { "Fit" }, "Video scaling") { menu = OnlineMenu.Scale; showControls() }
                     }
                 }
+            }
+        }
+        }
+        if (pageMode) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(title, color = PlayerWhite, style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold, maxLines = if (expandedTitle) Int.MAX_VALUE else 2,
+                        overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.height(5.dp))
+                    Text(metadata, color = Color(0xFFCCBBDD), style = MaterialTheme.typography.bodySmall)
+                }
+                OnlineIcon(if (expandedTitle) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    if (expandedTitle) "Collapse title" else "Expand title", { expandedTitle = !expandedTitle }, size = 42.dp)
+            }
+            OnlineGlassPanel(Modifier.fillMaxWidth()) {
+                timeline()
+                Spacer(Modifier.height(10.dp))
+                transport()
+                Spacer(Modifier.height(4.dp))
+            }
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val count = if (audioOnly) 3 else 5
+                val tileWidth = ((maxWidth - 6.dp * (count - 1).toFloat()) / count.toFloat()).coerceAtLeast(64.dp)
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (!audioOnly) OnlineOptionTile(Icons.Default.HighQuality, "Quality", qualityLabel, tileWidth, qualityEnabled) {
+                        menu = OnlineMenu.Quality; showControls()
+                    }
+                    OnlineOptionTile(Icons.Default.Speed, "Speed", "${speed}×", tileWidth) { menu = OnlineMenu.Speed; showControls() }
+                    OnlineOptionTile(Icons.Default.Headphones, "Audio", if (hasAudio) "Tracks" else "—", tileWidth, hasAudio) {
+                        menu = OnlineMenu.Audio; showControls()
+                    }
+                    if (!audioOnly) OnlineOptionTile(Icons.Default.AspectRatio, "Fit", scaleNames.getOrElse(fitMode) { "Fit" }, tileWidth) {
+                        menu = OnlineMenu.Scale; showControls()
+                    }
+                    OnlineOptionTile(Icons.Default.Fullscreen, "Fullscreen", "Expand", tileWidth, onClick = onFullscreen)
+                }
+            }
+            OnlineGlassPanel(Modifier.fillMaxWidth()) {
+                Text("Playback details", color = PlayerWhite, fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleSmall)
+                Spacer(Modifier.height(8.dp))
+                val bufferLabel = if (duration > 0L)
+                    "${(buffered.toDouble() / duration * 100).roundToInt().coerceIn(0, 100)}%" else "—"
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Buffered", color = Color(0xFFCCBBDD), style = MaterialTheme.typography.bodySmall)
+                    Text(bufferLabel, color = PlayerWhite, style = MaterialTheme.typography.bodySmall)
+                }
+                Spacer(Modifier.height(6.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Stream mode", color = Color(0xFFCCBBDD), style = MaterialTheme.typography.bodySmall)
+                    Text(if (player == null) "—" else if (adaptive) "Adaptive" else "Standard",
+                        color = PlayerWhite, style = MaterialTheme.typography.bodySmall)
+                }
+                Spacer(Modifier.height(10.dp))
+                Text("Swipe video: brightness · volume · seek. Double tap to skip 10 seconds.",
+                    color = Color(0xFFCCBBDD), style = MaterialTheme.typography.labelSmall)
             }
         }
     }
@@ -377,14 +480,54 @@ internal fun OnlinePlayerScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun OnlineTimeline(played: Float, buffered: Float, enabled: Boolean,
+    onChange: (Float) -> Unit, onFinish: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    Slider(value = played, onValueChange = onChange, onValueChangeFinished = onFinish,
+        enabled = enabled, interactionSource = source, modifier = Modifier.fillMaxWidth(),
+        thumb = {
+            Box(Modifier.size(18.dp).clip(CircleShape).background(PlayerWhite)
+                .border(1.dp, Color(0xFFD8B4FE), CircleShape))
+        },
+        track = {
+            Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.13f))) {
+                Box(Modifier.fillMaxHeight().fillMaxWidth(buffered.coerceIn(0f, 1f)).background(Color(0xFF9682B0)))
+                Box(Modifier.fillMaxHeight().fillMaxWidth(played.coerceIn(0f, 1f)).clip(CircleShape)
+                    .background(Brush.horizontalGradient(listOf(Color(0xFF8B5CF6), Color(0xFFC084FC)))))
+            }
+        })
+}
+
+@Composable
+private fun OnlineOptionTile(icon: ImageVector, label: String, value: String, width: Dp,
+    enabled: Boolean = true, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    val shape = RoundedCornerShape(18.dp)
+    Column(Modifier.width(width).heightIn(min = 82.dp).settingsPress(source).clip(shape)
+        .background(Brush.verticalGradient(listOf(Color(0xFF35264C), Color(0xFF1B162B))))
+        .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.38f), Color(0xFF7654AC))), shape)
+        .clickable(enabled = enabled, interactionSource = source, indication = null, onClick = onClick)
+        .padding(horizontal = 3.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        val tint = PlayerWhite.copy(alpha = if (enabled) 1f else 0.42f)
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(23.dp))
+        Spacer(Modifier.height(5.dp))
+        Text(label, color = tint, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(value, color = Color(0xFFD0BCE9).copy(alpha = if (enabled) 1f else 0.42f),
+            style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
 @Composable
 private fun OnlineGlassPanel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(24.dp)
     val reduced = LocalReducedEffects.current
     Column(modifier.clip(shape)
         .background(if (reduced) Brush.verticalGradient(listOf(Color(0xFF1D1727), Color(0xFF1D1727)))
-            else Brush.verticalGradient(listOf(Color(0xE8382B4B), Color(0xE6120F1C))))
-        .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.55f), Color(0xFF8B5CF6).copy(alpha = 0.35f))), shape)
+            else Brush.verticalGradient(listOf(Color(0xF0372854), Color(0xEA19152C))))
+        .border(1.dp, Brush.linearGradient(listOf(Color(0xFFC4B5FD).copy(alpha = 0.75f), Color(0xFF8B5CF6).copy(alpha = 0.5f), Color(0xFF60A5FA).copy(alpha = 0.5f))), shape)
         .padding(12.dp), content = content)
 }
 
