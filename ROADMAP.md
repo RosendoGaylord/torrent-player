@@ -29,7 +29,7 @@ CineTor is an Android-first fork of Torrent Player with a native Rust torrent en
 | 146: Online media UI follow-up | CI #48 successful; owner screenshots confirm dock and online page | Four-tab Liquid Glass dock and matching online search components |
 | 147: Advanced Online Player | CI #49 successful; signed APK; device tests pending | Custom controls, quality switching, fullscreen, gestures and audio/scale/speed controls |
 | 148: Video-first Online Player refinement | CI #51 successful; owner screenshots confirm portrait and landscape playback; broader tests pending | Portrait watch page, persistent controls, glass tiles and playback details |
-| 149: Online Queue & Up Next | CI #52 successful; signed APK; device tests pending | Manual queue, related metadata, opt-in autoplay, repeat/shuffle and lifecycle |
+| 149: Online Queue & Up Next | CI #52 successful; owner screenshots confirm Up Next and playback; behavioral tests pending | Manual queue, related metadata, opt-in autoplay, repeat/shuffle and lifecycle |
 | 150 (provisional): Playlist management & import | Isolated remote playlist adapter and SQLite prototype; integration pending | Local playlists, remote import, pagination, durable storage |
 | 151 (provisional): Verified extractor updates | Deferred; not implemented | Safe APK-based update pipeline; no remote executable JAR/DEX loading |
 | 152+ (provisional): Fullscreen polish and playback compatibility | Deferred by owner until prior milestones | Transparent cinematic overlay, reposition options, classify unavailable content; sign-in not assumed |
