@@ -31,6 +31,14 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -248,36 +256,15 @@ internal fun OnlinePlayerScreen(
     val qualityEnabled = qualities.isNotEmpty() || requestedQuality != 0
     val hasAudio = tracks.groups.any { it.type == C.TRACK_TYPE_AUDIO }
     val transport: @Composable () -> Unit = {
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            // Keep play/pause centered when space permits; on narrow screens the
-            // four touch targets share the row rather than overlapping.
-            val wide = maxWidth >= 336.dp
-            val centered = maxWidth >= 284.dp
-            val seekSize = if (wide) 52.dp else 48.dp
-            val playSize = if (wide) 68.dp else 60.dp
-            val gap = if (wide) 24.dp else 8.dp
-            val toggle: @Composable () -> Unit = {
-                OnlineBackgroundToggle(backgroundPlayback) { onBackgroundPlayback(it); showControls() }
-            }
-            val mainButtons: @Composable () -> Unit = {
-                OnlineIcon(Icons.Default.Replay10, "Back 10 seconds", { seekBy(-10_000L) }, enabled = seekable, size = seekSize)
-                OnlineIcon(if (wantsPlay) Icons.Default.Pause else Icons.Default.PlayArrow,
-                    if (wantsPlay) "Pause" else "Play", { onTogglePlay(); showControls() },
-                    enabled = player != null, selected = true, size = playSize)
-                OnlineIcon(Icons.Default.Forward10, "Forward 10 seconds", { seekBy(10_000L) }, enabled = seekable, size = seekSize)
-            }
-            if (centered) {
-                Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(gap),
-                    verticalAlignment = Alignment.CenterVertically) { mainButtons() }
-                Box(Modifier.align(Alignment.CenterEnd)) { toggle() }
-            } else {
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    mainButtons()
-                    toggle()
-                }
-            }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically) {
+            OnlineIcon(Icons.Default.Replay10, "Back 10 seconds", { seekBy(-10_000L) },
+                enabled = seekable, size = 48.dp, visualSize = 40.dp)
+            OnlineIcon(if (wantsPlay) Icons.Default.Pause else Icons.Default.PlayArrow,
+                if (wantsPlay) "Pause" else "Play", { onTogglePlay(); showControls() },
+                enabled = player != null, selected = true, size = 56.dp, visualSize = 48.dp)
+            OnlineIcon(Icons.Default.Forward10, "Forward 10 seconds", { seekBy(10_000L) },
+                enabled = seekable, size = 48.dp, visualSize = 40.dp)
         }
     }
     val seekTimeline: @Composable () -> Unit = {
@@ -314,11 +301,39 @@ internal fun OnlinePlayerScreen(
     val pageBackground = Brush.verticalGradient(if (reduced)
         listOf(palette.background.first(), palette.background.first())
         else palette.background)
-    Column(Modifier.fillMaxSize().then(
-        if (pageMode) Modifier.background(pageBackground).windowInsetsPadding(WindowInsets.safeDrawing)
-            .verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp)
+    // Keep the video node outside the lazy list, just like the torrent player.
+    // Scrolling only changes the visible slot; the underlying surface keeps its size and binding.
+    val scene = if (pageMode) rememberGlassScene(palette.dark) else null
+    val videoShift = remember { mutableFloatStateOf(0f) }
+    CompositionLocalProvider(LocalGlassScene provides scene) {
+    BoxWithConstraints(Modifier.fillMaxSize().then(
+        if (pageMode) Modifier.background(pageBackground)
+            .then(if (scene != null) Modifier.glassSceneBackground(scene) else Modifier)
+            .windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 12.dp, vertical = 8.dp)
         else Modifier.background(Color.Black)
-    ), verticalArrangement = Arrangement.spacedBy(if (pageMode) 10.dp else 0.dp)) {
+    ).clipToBounds()) {
+        val playerH = constraints.maxWidth * 9f / 16f
+        LaunchedEffect(pageMode, playerH) { videoShift.floatValue = 0f }
+        val collapse = remember(playerH) {
+            object : NestedScrollConnection {
+                override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                    if (available.y >= 0f) return Offset.Zero
+                    val next = (videoShift.floatValue + available.y).coerceIn(-playerH, 0f)
+                    val used = next - videoShift.floatValue
+                    videoShift.floatValue = next
+                    return Offset(0f, used)
+                }
+                override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                    if (available.y <= 0f) return Offset.Zero
+                    val next = (videoShift.floatValue + available.y).coerceIn(-playerH, 0f)
+                    val used = next - videoShift.floatValue
+                    videoShift.floatValue = next
+                    return Offset(0f, used)
+                }
+            }
+        }
+    Column(Modifier.fillMaxSize().then(if (pageMode) Modifier.nestedScroll(collapse) else Modifier),
+        verticalArrangement = Arrangement.spacedBy(if (pageMode) 8.dp else 0.dp)) {
         if (pageMode) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 OnlineIcon(Icons.Default.ArrowBack, "Back", onBack, size = 44.dp)
@@ -331,8 +346,13 @@ internal fun OnlinePlayerScreen(
             }
         }
         val videoShape = RoundedCornerShape(18.dp)
-        Box(if (pageMode) Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(videoShape)
-            .background(Color.Black).border(1.dp, palette.edge, videoShape)
+        Box(if (pageMode) Modifier.fillMaxWidth().clipToBounds()
+            .layout { measurable, constraints ->
+                val height = playerH.roundToInt().coerceIn(0, constraints.maxHeight)
+                val video = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
+                val shown = (height + videoShift.floatValue).roundToInt().coerceIn(0, height)
+                layout(video.width, shown) { video.place(0, shown - height) }
+            }.clip(videoShape).background(Color.Black).border(1.dp, palette.edge, videoShape)
             else Modifier.fillMaxWidth().weight(1f)) {
         AndroidView(
             factory = { ctx -> OnlineVideoSurface(ctx) },
@@ -346,12 +366,12 @@ internal fun OnlinePlayerScreen(
         Box(Modifier.fillMaxSize()
             .pointerInput(player, pageMode, locked) {
                 detectTapGestures(
-                    onTap = { if (!locked) { if (pageMode) currentToggle() else if (controls) controls = false else showControls() } },
+                    onTap = { if (!locked && !pageMode) { if (controls) controls = false else showControls() } },
                     onDoubleTap = { point ->
                         if (!locked) when (PlayerGestures.side(point.x, size.width.toFloat())) {
                             -1 -> seekBy(-10_000L)
                             1 -> seekBy(10_000L)
-                            else -> { currentToggle(); showControls() }
+                            else -> if (!pageMode) { currentToggle(); showControls() }
                         }
                     },
                 )
@@ -520,69 +540,84 @@ internal fun OnlinePlayerScreen(
         }
         }
         if (pageMode) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(title, color = palette.foreground, style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold, maxLines = if (expandedTitle) Int.MAX_VALUE else 2,
-                        overflow = TextOverflow.Ellipsis)
-                    Spacer(Modifier.height(5.dp))
-                    Text(metadata, color = palette.secondary, style = MaterialTheme.typography.bodySmall)
-                }
-                OnlineIcon(if (expandedTitle) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                    if (expandedTitle) "Collapse title" else "Expand title", { expandedTitle = !expandedTitle }, size = 42.dp)
-            }
-            OnlineGlassPanel(Modifier.fillMaxWidth()) {
-                timeline()
-                Spacer(Modifier.height(10.dp))
-                transport()
-                Spacer(Modifier.height(4.dp))
-            }
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val count = if (audioOnly) 3 else 5
-                val tileWidth = ((maxWidth - 6.dp * (count - 1).toFloat()) / count.toFloat()).coerceAtLeast(64.dp)
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (!audioOnly) OnlineOptionTile(Icons.Default.HighQuality, "Quality", qualityLabel, tileWidth, qualityEnabled) {
-                        menu = OnlineMenu.Quality; showControls()
-                    }
-                    OnlineOptionTile(Icons.Default.Speed, "Speed", "${speed}×", tileWidth) { menu = OnlineMenu.Speed; showControls() }
-                    OnlineOptionTile(Icons.Default.Headphones, "Audio", if (hasAudio) "Tracks" else "—", tileWidth, hasAudio) {
-                        menu = OnlineMenu.Audio; showControls()
-                    }
-                    if (!audioOnly) OnlineOptionTile(Icons.Default.AspectRatio, "Fit", scaleNames.getOrElse(fitMode) { "Fit" }, tileWidth) {
-                        menu = OnlineMenu.Scale; showControls()
-                    }
-                    OnlineOptionTile(Icons.Default.Fullscreen, "Fullscreen", "Expand", tileWidth, onClick = onFullscreen)
-                }
-            }
-            OnlineGlassPanel(Modifier.fillMaxWidth()) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Playback details", color = palette.foreground, fontWeight = FontWeight.SemiBold,
-                        style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                    IconButton(onClick = { menu = OnlineMenu.Diagnostics; showControls() }) {
-                        Icon(Icons.Default.Info, "Playback diagnostics", tint = palette.accent)
-                    }
-                    IconButton(onClick = { menu = OnlineMenu.More; showControls() }) {
-                        Icon(Icons.Default.MoreVert, "More playback options", tint = palette.foreground)
+            var visibleCount by remember { mutableIntStateOf(20) }
+            LazyColumn(Modifier.fillMaxWidth().weight(1f),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(bottom = 8.dp)) {
+                item(key = "title") {
+                    Column {
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                            .background(Brush.verticalGradient(palette.icon))
+                            .border(1.dp, palette.highlight.copy(alpha = 0.65f), RoundedCornerShape(18.dp))
+                            .clickable { expandedTitle = !expandedTitle }.padding(start = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Text(title, color = palette.foreground, style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold, maxLines = if (expandedTitle) Int.MAX_VALUE else 1,
+                                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            OnlineIcon(if (expandedTitle) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                if (expandedTitle) "Collapse title" else "Expand title",
+                                { expandedTitle = !expandedTitle }, size = 48.dp, visualSize = 32.dp)
+                        }
+                        Text(metadata, color = palette.secondary, style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(start = 4.dp, top = 3.dp))
                     }
                 }
-                Spacer(Modifier.height(8.dp))
-                val bufferLabel = if (duration > 0L)
-                    "${(buffered.toDouble() / duration * 100).roundToInt().coerceIn(0, 100)}%" else "—"
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Buffered", color = palette.secondary, style = MaterialTheme.typography.bodySmall)
-                    Text(bufferLabel, color = palette.foreground, style = MaterialTheme.typography.bodySmall)
+                item(key = "options") {
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val count = if (audioOnly) 3 else 5
+                        val tileWidth = ((maxWidth - 4.dp * (count - 1).toFloat()) / count.toFloat()).coerceAtLeast(60.dp)
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            if (!audioOnly) OnlineOptionTile(Icons.Default.HighQuality, "Quality", qualityLabel, tileWidth, qualityEnabled) {
+                                menu = OnlineMenu.Quality; showControls()
+                            }
+                            OnlineOptionTile(Icons.Default.Speed, "Speed", "${speed}×", tileWidth) { menu = OnlineMenu.Speed; showControls() }
+                            OnlineOptionTile(Icons.Default.Headphones, "Audio", if (hasAudio) "Tracks" else "—", tileWidth, hasAudio) {
+                                menu = OnlineMenu.Audio; showControls()
+                            }
+                            if (!audioOnly) OnlineOptionTile(Icons.Default.AspectRatio, "Fit", scaleNames.getOrElse(fitMode) { "Fit" }, tileWidth) {
+                                menu = OnlineMenu.Scale; showControls()
+                            }
+                            OnlineBackgroundToggle(backgroundPlayback, tileWidth) { onBackgroundPlayback(it); showControls() }
+                        }
+                    }
                 }
-                Spacer(Modifier.height(6.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Stream mode", color = palette.secondary, style = MaterialTheme.typography.bodySmall)
-                    Text(if (player == null) "—" else if (adaptive) "Adaptive" else "Standard",
-                        color = palette.foreground, style = MaterialTheme.typography.bodySmall)
+                item(key = "playback") {
+                    OnlineGlassPanel(Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Playback details", color = palette.foreground, fontWeight = FontWeight.SemiBold,
+                                style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                            IconButton(onClick = { menu = OnlineMenu.Diagnostics; showControls() }) {
+                                Icon(Icons.Default.Info, "Playback diagnostics", tint = palette.accent)
+                            }
+                            IconButton(onClick = { menu = OnlineMenu.More; showControls() }) {
+                                Icon(Icons.Default.MoreVert, "More playback options", tint = palette.foreground)
+                            }
+                        }
+                        transport()
+                        timeline()
+                        Spacer(Modifier.height(6.dp))
+                        HorizontalDivider(color = palette.edge.copy(alpha = 0.35f))
+                        Spacer(Modifier.height(6.dp))
+                        val bufferLabel = if (duration > 0L)
+                            "${(buffered.toDouble() / duration * 100).roundToInt().coerceIn(0, 100)}%" else "—"
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Buffered", color = palette.secondary, style = MaterialTheme.typography.bodySmall)
+                            Text(bufferLabel, color = palette.foreground, style = MaterialTheme.typography.bodySmall)
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Stream mode", color = palette.secondary, style = MaterialTheme.typography.bodySmall)
+                            Text(if (player == null) "—" else if (adaptive) "Adaptive" else "Standard",
+                                color = palette.foreground, style = MaterialTheme.typography.bodySmall)
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Text("Middle swipe up: fullscreen · sides: brightness/volume · sideways: seek. Double tap to skip 10 seconds.",
+                            color = palette.secondary, style = MaterialTheme.typography.labelSmall)
+                    }
                 }
-                Spacer(Modifier.height(10.dp))
-                Text("Middle swipe up: fullscreen · sides: brightness/volume · sideways: seek. Double tap to skip 10 seconds.",
-                    color = palette.secondary, style = MaterialTheme.typography.labelSmall)
-            }
-            OnlineGlassPanel(Modifier.fillMaxWidth()) {
+                item(key = "queue-header") {
+                    OnlineGlassPanel(Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("Up Next", color = palette.foreground, fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
@@ -602,9 +637,11 @@ internal fun OnlinePlayerScreen(
                     color = palette.secondary, style = MaterialTheme.typography.bodySmall)
                 if (queueSaveFailed) Text("Queue could not be saved on this device.",
                     color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                var visibleCount by remember { mutableIntStateOf(20) }
-                upcoming.take(visibleCount).forEach { (entry, item) ->
-                    key(entry.id) {
+
+                    }
+                }
+                items(upcoming.take(visibleCount), key = { "queue:${it.first.id}" }) { (entry, item) ->
+                    OnlineGlassPanel(Modifier.fillMaxWidth()) {
                         var actions by remember { mutableStateOf(false) }
                         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { onQueueSelect(entry.id) }.padding(8.dp)) {
@@ -631,11 +668,16 @@ internal fun OnlinePlayerScreen(
                     }
                 }
                 if (upcoming.size > visibleCount) {
-                    TextButton(onClick = { visibleCount += 20 }) { Text("Show more (${upcoming.size - visibleCount})") }
+                    item(key = "queue-more") {
+                        TextButton(onClick = { visibleCount += 20 }) { Text("Show more (${upcoming.size - visibleCount})") }
+                    }
                 }
             }
         }
     }
+    }
+    }
+
 
     playlistTarget?.let { item ->
         OnlinePlaylistsDialog(onDismiss = { playlistTarget = null; showControls() }, saveItem = item)
@@ -756,7 +798,7 @@ private fun OnlineTimeline(played: Float, buffered: Float, enabled: Boolean,
                 .then(if (compact) Modifier else Modifier.border(1.dp, palette.edge, CircleShape)))
         },
         track = {
-            Box(Modifier.fillMaxWidth().height(if (compact) 3.dp else 8.dp).clip(CircleShape).background(if (compact) VideoWhite.copy(alpha = 0.22f) else palette.track)) {
+            Box(Modifier.fillMaxWidth().height(if (compact) 3.dp else 3.5.dp).clip(CircleShape).background(if (compact) VideoWhite.copy(alpha = 0.22f) else palette.track)) {
                 Box(Modifier.fillMaxHeight().fillMaxWidth(buffered.coerceIn(0f, 1f)).background(if (compact) VideoWhite.copy(alpha = 0.45f) else palette.buffered))
                 Box(Modifier.fillMaxHeight().fillMaxWidth(played.coerceIn(0f, 1f)).clip(CircleShape)
                     .background(Brush.horizontalGradient(if (compact) listOf(VideoWhite, VideoWhite)
@@ -771,15 +813,15 @@ private fun OnlineOptionTile(icon: ImageVector, label: String, value: String, wi
     val source = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(18.dp)
     val palette = onlinePlayerPalette()
-    Column(Modifier.width(width).heightIn(min = 82.dp).settingsPress(source).clip(shape)
-        .background(Brush.verticalGradient(palette.tile))
-        .border(1.dp, Brush.linearGradient(listOf(palette.highlight.copy(alpha = if (palette.dark) 0.38f else 0.95f), palette.edge)), shape)
+    Column(Modifier.width(width).heightIn(min = 56.dp).settingsPress(source).clip(shape)
+        .background(Brush.verticalGradient(palette.icon))
+        .advancedGlassSurface(radiusDp = 18f, style = 1f, interaction = source)
+        .border(1.dp, Brush.linearGradient(listOf(palette.highlight.copy(alpha = if (palette.dark) 0.42f else 0.98f), palette.edge)), shape)
         .clickable(enabled = enabled, interactionSource = source, indication = null, onClick = onClick)
-        .padding(horizontal = 3.dp, vertical = 10.dp),
+        .padding(horizontal = 3.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         val tint = palette.foreground.copy(alpha = if (enabled) 1f else 0.42f)
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(23.dp))
-        Spacer(Modifier.height(5.dp))
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
         Text(label, color = tint, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(value, color = palette.secondary.copy(alpha = if (enabled) 1f else 0.42f),
             style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -799,38 +841,45 @@ private fun OnlineGlassPanel(modifier: Modifier = Modifier, content: @Composable
 
 @Composable
 private fun OnlineIcon(icon: ImageVector, description: String, onClick: () -> Unit,
-    enabled: Boolean = true, selected: Boolean = false, size: Dp = 48.dp) {
+    enabled: Boolean = true, selected: Boolean = false, size: Dp = 48.dp, visualSize: Dp = size) {
     val source = remember { MutableInteractionSource() }
     val palette = onlinePlayerPalette()
     IconButton(onClick = onClick, enabled = enabled, interactionSource = source,
-        modifier = Modifier.size(size).settingsPress(source).clip(CircleShape)
+        modifier = Modifier.size(size).settingsPress(source)) {
+        Box(Modifier.size(visualSize).clip(CircleShape)
             .background(Brush.verticalGradient(if (selected) listOf(Color(0xFF8B5CF6), Color(0xFF6330B5))
                 else palette.icon))
-            .border(1.dp, if (selected) Color.White.copy(alpha = 0.6f) else palette.edge.copy(alpha = 0.7f), CircleShape)) {
-        Icon(icon, description, tint = (if (selected) VideoWhite else palette.foreground).copy(alpha = if (enabled) 1f else 0.35f),
-            modifier = Modifier.size(if (selected) 34.dp else 25.dp))
+            .advancedGlassSurface(radiusDp = 999f, style = if (selected) 2f else 1f, interaction = source)
+            .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = if (palette.dark) 0.48f else 0.98f),
+                if (selected) Color(0xFFA855F7) else palette.edge.copy(alpha = 0.7f))), CircleShape),
+            contentAlignment = Alignment.Center) {
+            Icon(icon, description, tint = (if (selected) VideoWhite else palette.foreground).copy(alpha = if (enabled) 1f else 0.35f),
+                modifier = Modifier.size(if (selected) 28.dp else if (visualSize <= 32.dp) 18.dp else 22.dp))
+        }
     }
 }
 
-/** Direct portrait toggle; same state and callback as the fullscreen More switch. */
+/** Direct portrait toggle next to Fit; same state and callback as the fullscreen More switch. */
 @Composable
-private fun OnlineBackgroundToggle(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+private fun OnlineBackgroundToggle(checked: Boolean, width: Dp, onCheckedChange: (Boolean) -> Unit) {
     val palette = onlinePlayerPalette()
     val source = remember { MutableInteractionSource() }
     val tint = if (checked) VideoWhite else palette.foreground
+    val shape = RoundedCornerShape(18.dp)
     IconToggleButton(checked = checked, onCheckedChange = onCheckedChange,
         interactionSource = source,
-        modifier = Modifier.size(width = 52.dp, height = 52.dp)
-            .settingsPress(source).clip(RoundedCornerShape(16.dp))
+        modifier = Modifier.width(width).height(56.dp)
+            .settingsPress(source).clip(shape)
             .background(Brush.verticalGradient(if (checked)
                 listOf(Color(0xFF8B5CF6), Color(0xFF6330B5)) else palette.icon))
-            .border(1.dp, if (checked) Color.White.copy(alpha = 0.6f)
-                else palette.edge.copy(alpha = 0.7f), RoundedCornerShape(16.dp))) {
+            .advancedGlassSurface(radiusDp = 18f, style = if (checked) 2f else 1f, interaction = source)
+            .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = if (palette.dark) 0.48f else 0.98f),
+                if (checked) Color(0xFFA855F7) else palette.edge.copy(alpha = 0.7f))), shape)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Icon(Icons.Default.MusicNote,
                 if (checked) "Background playback on" else "Background playback off",
-                tint = tint, modifier = Modifier.size(21.dp))
+                tint = tint, modifier = Modifier.size(18.dp))
             Text(if (checked) "BG ON" else "BG OFF", color = tint,
                 style = MaterialTheme.typography.labelSmall, maxLines = 1)
         }

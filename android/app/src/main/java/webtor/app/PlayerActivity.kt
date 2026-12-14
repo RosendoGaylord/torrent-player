@@ -61,6 +61,8 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.filled.AspectRatio
@@ -452,6 +454,19 @@ class PlayerActivity : ComponentActivity(), MPVLib.EventObserver {
                         }
                     }
                     Column(Modifier.fillMaxSize().then(if (full) Modifier else Modifier.nestedScroll(scroll))) {
+                    // Portrait branding only: leave the compact overlay, its actions and PiP unchanged.
+                    if (!full) {
+                        Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)
+                            .padding(vertical = 6.dp), horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Image(painterResource(R.drawable.ic_cinetor_glass), contentDescription = null,
+                                modifier = Modifier.size(34.dp))
+                            Text("Cine", color = MaterialTheme.colorScheme.onBackground,
+                                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text("Tor", color = Color(0xFF8B5CF6),
+                                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        }
+                    }
                     // Same node in both layouts, so the video surface is kept, never rebuilt.
                     // On the page its slot shrinks as the page scrolls and the video slides up out of it.
                     Box(if (full) Modifier.fillMaxSize() else Modifier.fillMaxWidth()
