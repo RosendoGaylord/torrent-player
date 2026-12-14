@@ -85,10 +85,10 @@ internal fun OnlineMediaContent(modifier: Modifier = Modifier, bottomContentPadd
     var generation by remember { mutableIntStateOf(0) }
     var playlists by remember { mutableStateOf(false) }
     var saveTarget by remember { mutableStateOf<OnlineResult?>(null) }
-    var importUrl by remember { mutableStateOf<String?>(null) }
-    fun play(page: String, selected: OnlineResult? = null) {
+    var searching by remember { mutableStateOf(false) }
+    fun play(page: String, selected: OnlineResult? = null, source: List<OnlineResult> = results) {
         val initial = selected ?: OnlineResult(page, "Online media", "", 0)
-        val tail = if (selected != null) results.dropWhile { it.page != selected.page }.drop(1) else emptyList()
+        val tail = if (selected != null) source.dropWhile { it.page != selected.page }.drop(1) else emptyList()
         val session = OnlineQueueSessions.prepare(initial, tail)
         context.startActivity(Intent(context, OnlinePlaybackActivity::class.java)
             .putExtra("page", page).putExtra("title", initial.title).putExtra("queueSession", session)
@@ -113,12 +113,13 @@ internal fun OnlineMediaContent(modifier: Modifier = Modifier, bottomContentPadd
         busy = false
         if (term.contains("://")) {
             if (OnlineService.fromPage(term) == OnlineService.YouTube &&
-                java.net.URI(term).path == "/playlist" && OnlinePlaylistPolicy.youtubePlaylist(term) != null) {
-                importUrl = term; playlists = true
+                runCatching { java.net.URI(term).path == "/playlist" }.getOrDefault(false)) {
+                error = "Playlist import is no longer available. Open an individual video instead."
             } else if (OnlineService.fromPage(term) != null) play(term)
             else error = "Paste a supported HTTPS video or audio page."
             return
         }
+        searching = true
         results = emptyList()
         busy = true
         job = scope.launch {
@@ -225,6 +226,7 @@ internal fun OnlineMediaContent(modifier: Modifier = Modifier, bottomContentPadd
                         IconButton(
                             onClick = {
                                 query = ""
+                                searching = false
                                 generation++
                                 job?.cancel()
                                 busy = false
@@ -251,7 +253,7 @@ internal fun OnlineMediaContent(modifier: Modifier = Modifier, bottomContentPadd
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     OnlineService.entries.forEach { item ->
                         DropdownMenuItem(text = { Text(item.label) }, onClick = {
-                            menu = false; service = item.name; generation++; job?.cancel(); busy = false; results = emptyList(); error = null
+                            menu = false; service = item.name; searching = false; generation++; job?.cancel(); busy = false; results = emptyList(); error = null
                         })
                     }
                 }
@@ -270,7 +272,7 @@ internal fun OnlineMediaContent(modifier: Modifier = Modifier, bottomContentPadd
             SettingsButton(onClick = { submit() }, enabled = query.isNotBlank(), modifier = Modifier.weight(1f)) {
                 Text("Search / Open")
             }
-            SettingsOutlinedButton(onClick = { importUrl = null; playlists = true }) { Text("Playlists") }
+            SettingsOutlinedButton(onClick = { playlists = true }) { Text("Playlists") }
         }
         savedQueue?.let { saved ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -288,7 +290,12 @@ internal fun OnlineMediaContent(modifier: Modifier = Modifier, bottomContentPadd
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Text("NewPipeExtractor ${NewPipeMediaProvider.version} · Online media only",
             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp),
+        if (!searching) {
+            OnlineDiscoveryHome(Modifier.weight(1f), bottomContentPadding,
+                active = !playlists && saveTarget == null,
+                onPlay = { item, row -> play(item.page, item, row) },
+                onSave = { saveTarget = it })
+        } else LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(bottom = bottomContentPadding)) {
             items(results, key = { it.page }) { item ->
                 val shape = RoundedCornerShape(22.dp)
@@ -310,7 +317,7 @@ internal fun OnlineMediaContent(modifier: Modifier = Modifier, bottomContentPadd
             }
         }
     }
-    if (playlists) OnlinePlaylistsDialog(onDismiss = { playlists = false; importUrl = null }, initialImport = importUrl,
+    if (playlists) OnlinePlaylistsDialog(onDismiss = { playlists = false },
         onPlay = { items -> playlists = false; playOnlinePlaylist(context, items, maxHeight) })
     saveTarget?.let { item -> OnlinePlaylistsDialog(onDismiss = { saveTarget = null }, saveItem = item) }
 }

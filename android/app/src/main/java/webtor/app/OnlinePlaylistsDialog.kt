@@ -30,12 +30,11 @@ internal fun playOnlinePlaylist(context: Context, items: List<OnlineResult>, max
         .putExtra("maxHeight", maxHeight))
 }
 
-/** Local lists and remote metadata preview; no playback or media downloads during import. */
+/** Local lists and favorites; no media downloads. */
 @Composable
 internal fun OnlinePlaylistsDialog(
     onDismiss: () -> Unit,
     saveItem: OnlineResult? = null,
-    initialImport: String? = null,
     onPlay: (List<OnlineResult>) -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -44,11 +43,8 @@ internal fun OnlinePlaylistsDialog(
     var lists by remember { mutableStateOf<List<SavedOnlinePlaylist>>(emptyList()) }
     var selected by remember { mutableStateOf<SavedOnlinePlaylist?>(null) }
     var entries by remember { mutableStateOf<List<SavedOnlineEntry>>(emptyList()) }
-    var mode by remember { mutableStateOf(if (initialImport != null) "import" else "lists") }
+    var mode by remember { mutableStateOf("lists") }
     var name by remember { mutableStateOf("") }
-    var url by remember { mutableStateOf(initialImport.orEmpty()) }
-    var preview by remember { mutableStateOf<OnlinePlaylistPage?>(null) }
-    var loaded by remember { mutableStateOf<List<OnlineResult>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     suspend fun refresh() {
@@ -75,13 +71,7 @@ internal fun OnlinePlaylistsDialog(
         Toast.makeText(context, "Saved to playlist", Toast.LENGTH_SHORT).show()
         onDismiss()
     }
-    fun closePreview() {
-        val token = preview?.continuation
-        preview = null; loaded = emptyList()
-        if (token != null) scope.launch { NewPipeMediaProvider.closePlaylist(token) }
-    }
     fun backToLists() {
-        closePreview()
         selected = null; entries = emptyList(); error = null
         mode = "lists"
     }
@@ -95,7 +85,6 @@ internal fun OnlinePlaylistsDialog(
             "rename" -> "Rename playlist"
             "delete" -> "Delete playlist?"
             "detail" -> selected?.name ?: "Playlist"
-            "import" -> "Import public playlist"
             else -> if (saveItem != null) "Save to playlist" else "Playlists"
         }, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
@@ -108,7 +97,6 @@ internal fun OnlinePlaylistsDialog(
                         if (saveItem != null) Text(saveItem.title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(enabled = !busy, onClick = { name = ""; mode = "create" }) { Text("New") }
-                            if (saveItem == null) OutlinedButton(enabled = !busy, onClick = { mode = "import" }) { Text("Import") }
                         }
                         LazyColumn(Modifier.heightIn(max = height)) {
                             items(lists, key = { it.id }) { list ->
@@ -183,44 +171,7 @@ internal fun OnlinePlaylistsDialog(
                             }
                         }
                     }
-                    "import" -> {
-                        Text("YouTube and SoundCloud public playlists or Bandcamp albums. Save up to 500 loaded items.", style = MaterialTheme.typography.bodySmall)
-                        OutlinedTextField(value = url, onValueChange = { next ->
-                            if (next != url) { closePreview(); url = next.take(4096) }
-                        },
-                            label = { Text("Playlist URL") }, singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
-                        Button(enabled = !busy && url.isNotBlank(), onClick = {
-                            task {
-                                preview?.continuation?.let { NewPipeMediaProvider.closePlaylist(it) }
-                                preview = null; loaded = emptyList()
-                                val result = NewPipeMediaProvider.loadPlaylist(url.trim())
-                                preview = result; loaded = result.items; name = result.title
-                            }
-                        }) { Text("Load preview") }
-                        preview?.let { page ->
-                            Text("${loaded.size} loaded" + (page.total?.let { " / $it reported" } ?: ""), style = MaterialTheme.typography.labelMedium)
-                            if (loaded.isEmpty()) Text("No supported playable items found.")
-                            OutlinedTextField(value = name, onValueChange = { name = it.take(200) }, label = { Text("Save as") },
-                                enabled = !busy, singleLine = true, modifier = Modifier.fillMaxWidth())
-                            LazyColumn(Modifier.heightIn(max = minOf(height, 150.dp))) {
-                                itemsIndexed(loaded) { _, item ->
-                                    Text(item.title, Modifier.fillMaxWidth().padding(vertical = 5.dp), maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
-                                }
-                            }
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                if (page.continuation != null) TextButton(enabled = !busy, onClick = { task {
-                                    val next = NewPipeMediaProvider.morePlaylist(requireNotNull(page.continuation))
-                                    loaded = (loaded + next.items).take(OnlinePlaylistPolicy.MAX_ENTRIES); preview = next
-                                } }) { Text("Load more") }
-                                Button(enabled = !busy && loaded.isNotEmpty() && name.isNotBlank(), onClick = { task {
-                                    store.create(name, loaded); backToLists(); refresh()
-                                } }) { Text("Save ${loaded.size}") }
-                            }
-                            if (page.continuation != null || (page.total ?: 0) > loaded.size || loaded.size >= OnlinePlaylistPolicy.MAX_ENTRIES)
-                                Text("Only loaded items will be saved. Limit: 500 per playlist.", style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
+
                 }
             }
         },

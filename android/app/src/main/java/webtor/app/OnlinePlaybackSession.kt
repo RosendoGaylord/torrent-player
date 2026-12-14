@@ -531,6 +531,16 @@ internal class OnlinePlaybackSession(private val context: Context) {
             applyVideoPreference(p)
             p.setPlaybackSpeed(speed)
             p.addListener(object : Player.Listener {
+                private var historyRecorded = false
+                override fun onIsPlayingChanged(isPlaying: Boolean) {
+                    if (player !== p || closed || !isPlaying || historyRecorded) return
+                    historyRecorded = true
+                    val item = mediaQueue.item() ?: return
+                    val canonical = result.canonicalPage ?: item.page
+                    val duration = p.duration.takeIf { it > 0L }?.div(1000) ?: item.duration
+                    val played = item.copy(page = canonical, title = result.title, duration = duration)
+                    scope.launch(Dispatchers.IO) { OnlineRecentHistory.record(context, played) }
+                }
                 override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                     if (player === p && foreground && p.playWhenReady == playWhenReady) desiredPlay = playWhenReady
                 }
