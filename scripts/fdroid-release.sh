@@ -127,6 +127,7 @@ else
         -e GIT_CONFIG_COUNT=1 \
         -e GIT_CONFIG_KEY_0=url.https://gitlab.freedesktop.org/freetype/freetype.git.insteadOf \
         -e GIT_CONFIG_VALUE_0=git://git.sv.nongnu.org/freetype/freetype2.git \
+        -v "$ROOT/scripts/release-sources.init.gradle:/release-sources.gradle:ro" \
         -v "$CACHE/apt:/var/cache/apt/archives" \
         -v "$CACHE/ndk:/opt/android-sdk/ndk" \
         -v "$CACHE/gradle:/home/vagrant/.gradle" \

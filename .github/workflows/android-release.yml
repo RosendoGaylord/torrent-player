@@ -78,6 +78,31 @@ jobs:
           sha256sum artifacts/*.unsigned.apk | tee artifacts/SHA256SUMS
           echo "commit $GITHUB_SHA" >> artifacts/SHA256SUMS
 
+      - name: Collect unsigned build source evidence
+        env:
+          BUILD: ${{ runner.temp }}/webtor-release/home-build
+        run: |
+          out="$BUILD/release-sources"
+          test -s "$out/gradle.tsv"
+          test -s "$out/cargo-tree.txt"
+          for lib in dav1d FFmpeg freetype fribidi harfbuzz libass libplacebo mpv; do
+            repo="$BUILD/srclib/$lib"
+            echo "$lib $(git -C "$repo" rev-parse HEAD)"
+            git -C "$repo" submodule status --recursive
+          done > "$out/native.txt"
+          tar --exclude=.git -C "$BUILD/srclib" -czf "$out/native.tar.gz" \
+            dav1d FFmpeg freetype fribidi harfbuzz libass libplacebo mpv
+          cp android/settings.gradle.kts engine-rs/Cargo.lock "$out/"
+          echo "$GITHUB_SHA" > "$out/commit"
+          (cd "$out" && sha256sum *.jar *.tsv *.txt *.gz *.kts Cargo.lock commit > SHA256SUMS)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-sources
+          path: ${{ runner.temp }}/webtor-release/home-build/release-sources
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Save build cache
         if: steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4

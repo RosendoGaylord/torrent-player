@@ -1,0 +1,60 @@
+// Runs only in the unsigned F-Droid build, after the release APK is assembled.
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.result.ResolvedDependencyResult
+import org.gradle.api.artifacts.result.ResolvedArtifactResult
+import org.gradle.jvm.JvmLibrary
+import org.gradle.language.base.artifact.SourcesArtifact
+import java.security.MessageDigest
+
+gradle.afterProject { p ->
+    if (p.path != ':app') return
+    p.tasks.matching { it.name == 'assembleRelease' }.configureEach { task ->
+        task.notCompatibleWithConfigurationCache('Read the release dependency graph for source distribution')
+        task.doLast {
+            def out = new File('/home/vagrant/build/release-sources')
+            out.mkdirs()
+            def report = new File(out, 'gradle.tsv')
+            def ids = [] as Set
+            def sha = { file -> MessageDigest.getInstance('SHA-256').digest(file.bytes).encodeHex().toString() }
+            report.withPrintWriter('UTF-8') { w ->
+                w.println("toolchain\t${gradle.gradleVersion}\t${System.getProperty('java.version')}")
+                [[p, 'releaseRuntimeClasspath'], [p.project(':core'), 'runtimeClasspath'],
+                 [p, 'coreLibraryDesugaring']].each { mod, name ->
+                    def cfg = mod.configurations.getByName(name)
+                    if (!cfg.canBeResolved) {
+                        w.println("declarative\t${mod.path}:$name")
+                        return
+                    }
+                    def label = "${mod.path}:$name"
+                    cfg.incoming.resolutionResult.allComponents.each { c ->
+                        if (c.id instanceof ModuleComponentIdentifier) ids.add(c.id)
+                        w.println("component\t$label\t${c.id.displayName}")
+                        c.dependencies.each { dep ->
+                            if (dep instanceof ResolvedDependencyResult) {
+                                w.println("edge\t$label\t${c.id.displayName}\t${dep.requested.displayName}\t${dep.selected.id.displayName}")
+                            }
+                        }
+                    }
+                    cfg.resolvedConfiguration.resolvedArtifacts.each { a ->
+                        if (a.id.componentIdentifier instanceof ModuleComponentIdentifier) {
+                            w.println("artifact\t$label\t${a.id.componentIdentifier.displayName}\t${a.file.name}\t${sha(a.file)}")
+                        }
+                    }
+                    w.flush()
+                }
+                def query = p.dependencies.createArtifactResolutionQuery().forComponents(ids)
+                    .withArtifacts(JvmLibrary, SourcesArtifact).execute()
+                query.resolvedComponents.each { c ->
+                    c.getArtifacts(SourcesArtifact).each { a ->
+                        if (a instanceof ResolvedArtifactResult) {
+                            def hash = sha(a.file)
+                            java.nio.file.Files.copy(a.file.toPath(), new File(out, hash + '.jar').toPath(),
+                                java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+                            w.println("source\t${c.id.displayName}\t${a.file.name}\t$hash")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

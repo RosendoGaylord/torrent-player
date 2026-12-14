@@ -82,6 +82,9 @@ if [ ! -e $home_vagrant/config.yml ]; then
         rm $home_vagrant/config.yml
     fi
 fi
+mkdir -p "$GRADLE_USER_HOME/init.d"
+cp /release-sources.gradle "$GRADLE_USER_HOME/init.d/cinetor.gradle"
+trap 'rm -f "$GRADLE_USER_HOME/init.d/cinetor.gradle"' EXIT
 chown -R vagrant $home_vagrant $CI_PROJECT_DIR
 pushd $home_vagrant
 ln -s $CI_PROJECT_DIR $home_vagrant/fdroiddata
@@ -97,3 +100,10 @@ apk=$CI_PROJECT_DIR/tmp/${appid}_${build#*:}.apk
 test -f $apk
 $fdroid scanner --verbose --exit-code $apk
 ls -la $CI_PROJECT_DIR/tmp
+
+# Keep target-specific Cargo evidence with the unsigned build only.
+cd "$home_vagrant/build/webtor.app/engine-rs"
+mkdir -p "$home_vagrant/build/release-sources"
+sudo -u vagrant -H cargo tree --locked \
+    --target aarch64-linux-android -p wt-engine -e normal,build --prefix depth \
+    > "$home_vagrant/build/release-sources/cargo-tree.txt"
