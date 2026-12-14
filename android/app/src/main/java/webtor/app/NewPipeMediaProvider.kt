@@ -118,13 +118,25 @@ internal object NewPipeMediaProvider : OnlineMediaProvider {
             val muxed = info.videoStreams.mapNotNull(::video)
             val videoOnly = info.videoOnlyStreams.mapNotNull(::video)
             val audio = info.audioStreams.mapNotNull(::sound)
+            // Only choose a dedicated source if extractor identifies one audio language/track.
+            // Preserve muxed/manifest and alternate-audio behavior when identity is ambiguous.
+            val audioIdentities = info.audioStreams.map { stream ->
+                Triple(stream.audioTrackId, stream.audioLocale?.toLanguageTag(), stream.audioTrackType)
+            }.distinct()
+            val identity = audioIdentities.singleOrNull()
+            val singleAudioIdentity = identity != null && (info.audioStreams.size == 1 ||
+                !identity.first.isNullOrBlank() || !identity.second.isNullOrBlank())
+            val backgroundAudio = if (!live && service == OnlineService.YouTube && singleAudioIdentity) {
+                audio.filter { it.delivery == OnlineDelivery.Progressive && it.codec.startsWith("mp4a", true) }
+                    .maxByOrNull { it.bitrate }
+            } else null
             val candidates = onlineCandidates(muxed, videoOnly, audio, manifests, audioOnly, live, maxHeight)
             val catalog = onlineCandidates(muxed, videoOnly, audio, manifests, audioOnly, live, Int.MAX_VALUE, limit = 64)
             if (candidates.isEmpty()) throw IOException("No supported HTTPS stream is available")
             val related = info.relatedItems.orEmpty().filterIsInstance<StreamInfoItem>().asSequence()
                 .filter { item -> (item.streamType in setOf(StreamType.AUDIO_STREAM, StreamType.AUDIO_LIVE_STREAM, StreamType.POST_LIVE_AUDIO_STREAM)) == audioOnly }
                 .mapNotNull { resultItem(service, it) }.distinctBy { it.page }.take(20).toList()
-            OnlineResolved(info.name, live, candidates, catalog, audioOnly, related, info.url)
+            OnlineResolved(info.name, live, candidates, catalog, audioOnly, related, info.url, backgroundAudio)
         }
     }
 }

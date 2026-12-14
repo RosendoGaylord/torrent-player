@@ -66,7 +66,6 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
-import androidx.media3.ui.PlayerView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -183,19 +182,42 @@ internal fun OnlinePlayerScreen(
     LaunchedEffect(player, lifecycle, timelineVisible) {
         val p = player ?: return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            while (currentPlayer === p) {
-                val length = p.duration.takeIf { it > 0L && it != C.TIME_UNSET } ?: 0L
-                if (timelineVisible) {
-                    position = p.currentPosition.coerceAtLeast(0L)
-                    duration = length
-                    buffered = p.bufferedPosition.coerceAtLeast(0L)
-                }
+            fun updateProgress() {
+                position = p.currentPosition.coerceAtLeast(0L)
+                duration = p.duration.takeIf { it > 0L && it != C.TIME_UNSET } ?: 0L
+                buffered = p.bufferedPosition.coerceAtLeast(0L)
+            }
+            fun updateState() {
                 playing = p.isPlaying
                 wantsPlay = p.playWhenReady && p.playbackState != Player.STATE_ENDED
-                seekable = p.isCurrentMediaItemSeekable && length > 0L
+                seekable = p.isCurrentMediaItemSeekable && p.duration > 0L
                 actualHeight = p.videoSize.height.coerceAtLeast(0)
-                delay(if (timelineVisible) 200L else 750L)
+                duration = p.duration.takeIf { it > 0L && it != C.TIME_UNSET } ?: 0L
             }
+            val listener = object : Player.Listener {
+                override fun onEvents(player: Player, events: Player.Events) {
+                    if (events.containsAny(Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_PLAY_WHEN_READY_CHANGED,
+                        Player.EVENT_PLAYBACK_STATE_CHANGED, Player.EVENT_TIMELINE_CHANGED,
+                        Player.EVENT_VIDEO_SIZE_CHANGED, Player.EVENT_POSITION_DISCONTINUITY,
+                        Player.EVENT_AVAILABLE_COMMANDS_CHANGED)) {
+                        updateState()
+                        if (timelineVisible) updateProgress()
+                    }
+                }
+            }
+            p.addListener(listener)
+            try {
+                updateState()
+                if (timelineVisible) {
+                    while (currentPlayer === p) {
+                        updateProgress()
+                        delay(500L)
+                    }
+                } else {
+                    // No hidden progress timer. Listener handles playback state changes.
+                    kotlinx.coroutines.awaitCancellation()
+                }
+            } finally { p.removeListener(listener) }
         }
     }
     LaunchedEffect(pageMode) { controls = true; if (pageMode) locked = false }
@@ -313,19 +335,10 @@ internal fun OnlinePlayerScreen(
             .background(Color.Black).border(1.dp, palette.edge, videoShape)
             else Modifier.fillMaxWidth().weight(1f)) {
         AndroidView(
-            factory = { ctx ->
-                PlayerView(ctx).apply {
-                    useController = false
-                    setShutterBackgroundColor(android.graphics.Color.BLACK)
-                    keepScreenOn = true
-                }
-            },
-            update = { view ->
-                if (view.player !== player) view.player = player
-                view.resizeMode = mode
-            },
+            factory = { ctx -> OnlineVideoSurface(ctx) },
+            update = { view -> view.bind(player, mode) },
             onReset = null,
-            onRelease = { view -> view.player = null },
+            onRelease = { view -> view.unbind() },
             modifier = Modifier.fillMaxSize(),
         )
 

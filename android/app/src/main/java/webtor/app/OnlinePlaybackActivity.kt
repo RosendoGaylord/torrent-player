@@ -40,7 +40,7 @@ class OnlinePlaybackActivity : ComponentActivity() {
                 glassRefraction = state.glassRefraction, glassBlur = state.glassBlur,
                 glassReflection = state.glassReflection, glassTransparency = state.glassTransparency) {
                 BackHandler(enabled = fullscreen) { setFullscreenMode(false) }
-                SideEffect {
+                LaunchedEffect(fullscreen, state.darkTheme) {
                     // Explicitly restore portrait system bars on exit as well as shading cinema bars.
                     val barColor = if (fullscreen) android.graphics.Color.BLACK
                         else themeColorScheme(AppTheme.LIQUID_GLASS, state.darkTheme).background.toArgb()
@@ -68,7 +68,7 @@ class OnlinePlaybackActivity : ComponentActivity() {
                     onBack = { if (fullscreen) setFullscreenMode(false) else finish() },
                     onFullscreen = { setFullscreenMode(!fullscreen) },
                     onQuality = controller::selectQuality,
-                    onSpeed = { value -> speed = value; player?.setPlaybackSpeed(value) },
+                    onSpeed = controller::changeSpeed,
                     onFitMode = { fitMode = it },
                     onTogglePlay = controller::togglePlay,
                     onAudio = controller::selectAudio,

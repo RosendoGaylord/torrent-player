@@ -11,6 +11,7 @@ import android.os.SystemClock
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import java.util.Locale
 
@@ -32,12 +33,22 @@ internal class OnlinePlaybackDiagnostics(
     private val transport: String,
     private val paired: Boolean,
     requestedPlay: Boolean,
+    private val dedicatedAudio: Boolean = false,
 ) : Player.Listener, AnalyticsListener {
     private val timing = OnlinePlaybackTiming()
     private var decoderName: String? = null
     private var estimate: Long? = null
     private var estimateAt: Long? = null
     private var closed = false
+    private var sampleAt = 0L
+    private var sampleFrames: Int? = null
+    private var samplePlaying = false
+
+    private fun resetFpsSample() {
+        sampleAt = 0L
+        sampleFrames = null
+        samplePlaying = false
+    }
 
     init {
         timing.observe(SystemClock.elapsedRealtime(), requestedPlay, false, false)
@@ -57,17 +68,28 @@ internal class OnlinePlaybackDiagnostics(
             player.playbackState == Player.STATE_BUFFERING, player.isPlaying)
     }
 
+    override fun onIsPlayingChanged(isPlaying: Boolean) { resetFpsSample() }
+
     override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
-        if (!closed && reason == Player.DISCONTINUITY_REASON_SEEK) timing.seek(SystemClock.elapsedRealtime())
+        if (!closed && reason == Player.DISCONTINUITY_REASON_SEEK) {
+            timing.seek(SystemClock.elapsedRealtime())
+            resetFpsSample()
+        }
     }
 
     override fun onVideoDecoderInitialized(eventTime: AnalyticsListener.EventTime, decoderName: String,
         initializedTimestampMs: Long, initializationDurationMs: Long) {
-        if (!closed) this.decoderName = decoderName
+        if (!closed) {
+            this.decoderName = decoderName
+            resetFpsSample()
+        }
     }
 
     override fun onVideoDecoderReleased(eventTime: AnalyticsListener.EventTime, decoderName: String) {
-        if (this.decoderName == decoderName) this.decoderName = null
+        if (this.decoderName == decoderName) {
+            this.decoderName = null
+            resetFpsSample()
+        }
     }
 
     override fun onBandwidthEstimate(eventTime: AnalyticsListener.EventTime, totalLoadTimeMs: Int,
@@ -88,6 +110,12 @@ internal class OnlinePlaybackDiagnostics(
         counters?.ensureUpdated()
         val dropped = counters?.droppedBufferCount
         val rendered = counters?.renderedOutputBufferCount
+        val videoPlaying = player.isPlaying && player.currentTracks.isTypeSelected(androidx.media3.common.C.TRACK_TYPE_VIDEO)
+        val fps = OnlineRenderPolicy.outputFps(sampleFrames, rendered, now - sampleAt, videoPlaying, samplePlaying)
+        sampleAt = now
+        sampleFrames = rendered
+        samplePlaying = videoPlaying
+        val tunnelingRequested = (player.trackSelector as? DefaultTrackSelector)?.parameters?.tunnelingEnabled == true
         val totalFrames = (dropped?.toLong() ?: 0L) + (rendered?.toLong() ?: 0L)
         val state = when {
             player.playerError != null -> "Error (${player.playerError?.errorCode})"
@@ -100,12 +128,14 @@ internal class OnlinePlaybackDiagnostics(
         return OnlineDiagnosticSnapshot(decoderName,
             listOf(
                 "Playback" to state,
-                "Stream type" to (transport + if (paired) " · separate A/V" else ""),
+                "Stream type" to (transport + if (dedicatedAudio) " · dedicated audio" else if (paired) " · separate A/V" else ""),
+                "Tunneling preference" to if (tunnelingRequested) "Requested (device-dependent)" else "Off",
                 "Decoder name" to (decoderName ?: "Unavailable"),
                 "Video codec" to (video?.codecs ?: video?.sampleMimeType ?: "Unavailable"),
                 "Audio codec" to (audio?.codecs ?: audio?.sampleMimeType ?: "Unavailable"),
                 "Resolution" to (if (size.width > 0 && size.height > 0) "${size.width} × ${size.height}" else "Unavailable"),
                 "Source FPS" to (video?.frameRate?.takeIf { it > 0f }?.let { String.format(Locale.US, "%.2f fps", it) } ?: "Unavailable"),
+                "Renderer output FPS" to (fps?.let { String.format(Locale.US, "%.1f fps", it) } ?: "Not sampled"),
                 "Dropped frames" to (dropped?.toString() ?: "Unavailable"),
                 "Rendered frames" to (rendered?.toString() ?: "Unavailable"),
                 "Dropped-frame ratio" to (if (dropped != null && totalFrames > 0) String.format(Locale.US, "%.2f%%", dropped * 100.0 / totalFrames) else "Unavailable"),

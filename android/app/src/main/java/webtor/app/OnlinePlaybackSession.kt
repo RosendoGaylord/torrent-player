@@ -13,6 +13,9 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.ExoPlaybackException
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.dash.DashMediaSource
 import androidx.media3.exoplayer.dash.manifest.DashManifestParser
 import android.net.Uri
@@ -81,6 +84,10 @@ internal class OnlinePlaybackSession(private val context: Context) {
     private var startupRecoveryUsed = false
     private var preferSegmented = true
     private var usingSegmented = false
+    private var tunnelingAllowed = true
+    private var usingDedicatedAudio = false
+    private var backgroundAudioRejected = false
+    private var manuallySelectedAudio = false
 
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -146,6 +153,12 @@ internal class OnlinePlaybackSession(private val context: Context) {
         else if (p != null) {
             if (p.playerError != null) resolve(resumeAt)
             else if (p.playbackState == Player.STATE_ENDED && desiredPlay) finishEnded(p, activeQueueGeneration)
+            else if (usingDedicatedAudio) {
+                // A muxed item may have switched to its unambiguous standalone audio source.
+                // Restore the original video candidate at the same position.
+                resumeAt = p.currentPosition.coerceAtLeast(0L)
+                openCandidate()
+            }
             else {
                 // Re-enable video on the existing player before resuming the foreground UI.
                 applyVideoPreference(p)
@@ -161,7 +174,18 @@ internal class OnlinePlaybackSession(private val context: Context) {
         visible = false
         if (OnlineBackgroundPolicy.keepPlaying(backgroundPlayback, serviceReady, serviceRequested)) {
             // Keep the same queue/player and audio position, but stop selecting video when audio exists.
-            player?.let { applyVideoPreference(it) }
+            player?.let { current ->
+                applyVideoPreference(current)
+                if (desiredPlay && current.isCurrentMediaItemSeekable && shouldUseDedicatedAudio() && !usingDedicatedAudio) {
+                    scope.launch {
+                        kotlinx.coroutines.yield()
+                        if (player === current && !closed && !visible && desiredPlay && shouldUseDedicatedAudio()) {
+                            resumeAt = current.currentPosition.coerceAtLeast(0L)
+                            openCandidate()
+                        }
+                    }
+                }
+            }
             persistQueue()
             return
         }
@@ -346,6 +370,8 @@ internal class OnlinePlaybackSession(private val context: Context) {
         refreshed = false
         startupRecoveryUsed = false
         preferSegmented = true
+        backgroundAudioRejected = false
+        manuallySelectedAudio = false
         desiredPlay = true
         updateQueue()
         resolve(0L)
@@ -418,6 +444,33 @@ internal class OnlinePlaybackSession(private val context: Context) {
         return null
     }
 
+    private fun shouldUseDedicatedAudio(): Boolean {
+        val result = resolved ?: return false
+        val candidate = queue.getOrNull(candidateIndex) ?: return false
+        return OnlineRenderPolicy.useSeparateAudio(!visible,
+            foreground && OnlineBackgroundPolicy.keepPlaying(backgroundPlayback, serviceReady, serviceRequested),
+            result.live, result.audioOnly,
+            candidate.audio == null && candidate.video.delivery == OnlineDelivery.Progressive,
+            result.backgroundAudio != null, manuallySelectedAudio, backgroundAudioRejected)
+    }
+
+    private fun requestTunneling(): Boolean {
+        val result = resolved ?: return false
+        return OnlineRenderPolicy.requestTunneling(tunnelingAllowed, result.live, result.audioOnly, speed)
+    }
+
+    fun changeSpeed(value: Float) {
+        speed = value
+        player?.let { current ->
+            val selector = current.trackSelector as? DefaultTrackSelector
+            // Disable tunneling before applying a nonstandard playback speed.
+            if (value != 1f && selector != null && selector.parameters.tunnelingEnabled) {
+                selector.setParameters(selector.buildUponParameters().setTunnelingEnabled(false))
+            }
+            current.setPlaybackSpeed(value)
+        }
+    }
+
     private fun applyVideoPreference(p: ExoPlayer) {
         val hasAudio = queue.getOrNull(candidateIndex)?.audio != null ||
             p.currentTracks.groups.any { group ->
@@ -468,18 +521,21 @@ internal class OnlinePlaybackSession(private val context: Context) {
             if (group !in p.currentTracks.groups || index !in 0 until group.length || !group.isTrackSupported(index)) return
             builder.setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, index))
         }
+        manuallySelectedAudio = group != null
         p.trackSelectionParameters = builder.build()
     }
 
     private fun openCandidate() {
         val result = resolved ?: return
-        val candidate = queue.getOrNull(candidateIndex) ?: run {
+        val original = queue.getOrNull(candidateIndex) ?: run {
             releasePlayer()
             error = "Playback unavailable. Try again with a fresh stream or another quality."
             loading = false
             return
         }
         releasePlayer()
+        usingDedicatedAudio = shouldUseDedicatedAudio()
+        val candidate = if (usingDedicatedAudio) OnlineCandidate(requireNotNull(result.backgroundAudio)) else original
         updateQualities(Tracks.EMPTY)
         loading = true
         try {
@@ -519,7 +575,12 @@ internal class OnlinePlaybackSession(private val context: Context) {
             android.util.Log.i("CineTorOnline", "Open transport=${if (usingSegmented) "segmented" else candidate.video.delivery.name} paired=${candidate.audio != null} height=${candidate.video.height} resumeMs=$resumeAt")
             mediaQueue.newAttempt()
             activeQueueGeneration = mediaQueue.state.generation
-            val builder = ExoPlayer.Builder(context)
+            val selector = DefaultTrackSelector(context)
+            val tunnelingRequested = !usingDedicatedAudio && requestTunneling()
+            selector.setParameters(selector.buildUponParameters().setTunnelingEnabled(tunnelingRequested))
+            val renderers = DefaultRenderersFactory(context).setEnableDecoderFallback(true)
+            val builder = ExoPlayer.Builder(context, renderers).setTrackSelector(selector)
+                .setUsePlatformDiagnostics(false)
             // NewPipe-style DefaultLoadControl: automatic selected-track byte targets and
             // 50-second default VOD duration. Preserve the proven paired-progressive startup
             // thresholds. No disk media cache; only constrained devices get a byte override.
@@ -543,7 +604,7 @@ internal class OnlinePlaybackSession(private val context: Context) {
             diagnostics = try {
                 OnlinePlaybackDiagnostics(p,
                     if (usingSegmented) "DASH (segmented)" else candidate.video.delivery.name,
-                    candidate.audio != null, foreground && desiredPlay)
+                    candidate.audio != null, foreground && desiredPlay, usingDedicatedAudio)
             } catch (_: Exception) { null }
             applyVideoPreference(p)
             p.setPlaybackSpeed(speed)
@@ -585,7 +646,15 @@ internal class OnlinePlaybackSession(private val context: Context) {
                         kotlinx.coroutines.yield()
                         if (player !== p || closed || !foreground) return@launch
                         android.util.Log.i("CineTorOnline", "Playback error code=${failure.errorCode} positionMs=$resumeAt segmented=$usingSegmented")
-                        if (usingSegmented && preferSegmented) {
+                        if (usingDedicatedAudio) {
+                            backgroundAudioRejected = true
+                            openCandidate()
+                        } else if (tunnelingAllowed && selector.parameters.tunnelingEnabled &&
+                            failure is ExoPlaybackException && failure.type == ExoPlaybackException.TYPE_RENDERER) {
+                            // At most one renderer-compatibility retry per session, same source and position.
+                            tunnelingAllowed = false
+                            openCandidate()
+                        } else if (usingSegmented && preferSegmented) {
                             preferSegmented = false
                             openCandidate()
                         } else if (!refreshed) { refreshed = true; resolve(resumeAt) }
@@ -600,9 +669,14 @@ internal class OnlinePlaybackSession(private val context: Context) {
             if (!result.live && !startupRecoveryUsed && foreground) watchStartup(p)
         } catch (_: Exception) {
             releasePlayer()
-            candidateIndex++
-            if (candidateIndex < queue.size) openCandidate()
-            else { error = "No compatible stream could be opened."; loading = false }
+            if (usingDedicatedAudio) {
+                backgroundAudioRejected = true
+                openCandidate()
+            } else {
+                candidateIndex++
+                if (candidateIndex < queue.size) openCandidate()
+                else { error = "No compatible stream could be opened."; loading = false }
+            }
         }
     }
 
@@ -635,7 +709,13 @@ internal class OnlinePlaybackSession(private val context: Context) {
                     resumeAt = position.coerceAtLeast(0L)
                     desiredPlay = p.playWhenReady
                     android.util.Log.i("CineTorOnline", "Startup stall positionMs=$resumeAt bufferedMs=${p.bufferedPosition} segmented=$usingSegmented")
-                    if (usingSegmented) preferSegmented = false
+                    if (usingDedicatedAudio) backgroundAudioRejected = true
+                    else {
+                        if (usingSegmented) preferSegmented = false
+                        // Retain the existing one-shot transport recovery, conservatively
+                        // disable optional tunneling for this session on a stuck start.
+                        tunnelingAllowed = false
+                    }
                     startupWatch = null
                     openCandidate()
                     break

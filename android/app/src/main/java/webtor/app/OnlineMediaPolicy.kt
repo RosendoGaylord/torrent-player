@@ -43,6 +43,7 @@ internal data class OnlineResolved(
     val title: String, val live: Boolean, val candidates: List<OnlineCandidate>,
     val qualityCandidates: List<OnlineCandidate> = candidates, val audioOnly: Boolean = false,
     val related: List<OnlineResult> = emptyList(), val canonicalPage: String? = null,
+    val backgroundAudio: OnlineTrack? = null,
 )
 
 /** Manual switching is exact for direct files; manifest tracks are selected by Media3. */
