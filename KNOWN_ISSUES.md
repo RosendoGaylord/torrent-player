@@ -182,3 +182,7 @@ The signed APK links to upstream v2.4.4 notices. GPL interactive notice coverage
 ## v162 — verification still needed before release
 
 The signed build corrects v161’s About links and notice. The exact-build dependency audit and local source kit are complete. [Evidence and limitations](docs/v162/README.md). No compatible device was available for installation, layout, tap or playback testing. The rebuilt engine differs in binary hashes despite unchanged source and locked inputs. Do not claim binary reproducibility. Verify durable access to the kit alongside any future public APK. Original v161 remains unsuitable for substitution.
+
+## [CineTor Full — Torrent + Online](https://github.com/RosendoGaylord/torrent-player/releases/tag/v162) · v162
+
+Published 2026-12-14T22:26:41Z as stable and latest. Classic v144 remains available unchanged. The prior v162 device and distribution holds are closed. Owner acceptance covers smoke checks on the tested device.

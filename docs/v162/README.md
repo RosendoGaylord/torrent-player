@@ -1,6 +1,10 @@
 # CineTor Full 162 distribution record
 
-[CI #65](https://github.com/RosendoGaylord/torrent-player/actions/runs/49401268324) built and signed [38e00a9f2121d42b648c38b544ccd84db826fc08](https://github.com/RosendoGaylord/torrent-player/tree/38e00a9f2121d42b648c38b544ccd84db826fc08). This compliance build supersedes the original v161 candidate for testing. It has no public release or tag. The only Android changes since ccb485b are the About text, two destinations and the versionCode. The signing job is unchanged.
+[CI #65](https://github.com/RosendoGaylord/torrent-player/actions/runs/49401268324) built and signed [38e00a9f2121d42b648c38b544ccd84db826fc08](https://github.com/RosendoGaylord/torrent-player/tree/38e00a9f2121d42b648c38b544ccd84db826fc08). [Full v162](https://github.com/RosendoGaylord/torrent-player/releases/tag/v162) is the stable release.
+
+[Signed APK](https://github.com/RosendoGaylord/torrent-player/releases/download/v162/CineTor-v162.apk) · [Complete corresponding source](https://github.com/RosendoGaylord/torrent-player/releases/download/v162/CineTor-v162-source.zip) · [SHA256SUMS](https://github.com/RosendoGaylord/torrent-player/releases/download/v162/SHA256SUMS)
+
+The only Android changes since ccb485b are the About text, two destinations and the versionCode. The signing job is unchanged.
 
 ## APK verification
 
@@ -16,7 +20,7 @@
 
 All four downloaded archives matched GitHub digests. APK checksums matched CI. Google apksig 8.7.3 verified v2 and v3. All 336 original ZIP entries matched after signing. Only signing metadata was added. Eleven of twelve native libraries matched v161 byte for byte. The rebuilt libengine.so differs despite unchanged Rust sources and lockfile. No binary reproducibility claim is made.
 
-The signed DEX contains the complete Full copyright, GPLv3-or-later rights, modification, redistribution and warranty text and the corrected [source](https://github.com/RosendoGaylord/torrent-player) and [notice](https://github.com/RosendoGaylord/torrent-player/blob/karmugilen/rust-engine/NOTICE.md) destinations. The old upstream notice URL is absent. Both links and the linked GPL text returned HTTP 200. All eight assets matched the tree, including the six license and attribution files. The GPL text also matched upstream NewPipeExtractor. Settings renders the supporting text without a line limit. Static evidence establishes the §5(d) correction in the APK. No Android device was attached to test display, link taps, installation or playback.
+The signed DEX contains the complete Full copyright, GPLv3-or-later rights, modification, redistribution and warranty text and the corrected [source](https://github.com/RosendoGaylord/torrent-player) and [notice](https://github.com/RosendoGaylord/torrent-player/blob/karmugilen/rust-engine/NOTICE.md) destinations. The old upstream notice URL is absent. Both links and the linked GPL text returned HTTP 200. All eight assets matched the tree, including the six license and attribution files. The GPL text also matched upstream NewPipeExtractor. Settings renders the supporting text without a line limit. Static evidence establishes the §5(d) correction in the APK. The owner subsequently accepted the Android update, notice, links and playback smoke checks.
 
 ## Corresponding source
 
@@ -29,6 +33,6 @@ Use [build and relinking instructions](BUILD.md) with the release source kit. GP
 - [Native commits](native-upstream.tsv), [CI submodules](native.txt) and [linked ELF libraries](elf.tsv) cover the source tags and runtime links. All eight upstream Git commits matched. All 15,273 files in the CI native archive matched the upstream blobs, including six libplacebo submodules. The source kit additionally includes the 28 files of the uninitialized FreeType dlg submodule at its pinned commit. The build uses the F-Droid exclusions and linker flags in webtor.app.yml and android/mpv/build.sh. The libplacebo pkg-config edit adds libc++ at link time. System libraries include libc, libm, libdl, libz, libandroid, libmediandk, liblog, libOpenSLES and libEGL.
 - The AndroidX graphics-path ARM64 library matched the 1.0.1 AAR. Its [release history](https://developer.android.com/jetpack/androidx/releases/graphics) identifies [native source](https://android.googlesource.com/platform/frameworks/support/+archive/8a05a22af450d589ef911d772a001a49dcb05b71/graphics/graphics-path.tar.gz). The NDK libc++ ELF identifies LLVM [r530567e](https://android.googlesource.com/toolchain/llvm-project/+/97a699bf4812a18fb657c2779f5296a4ab2694d2/) and [r522817](https://android.googlesource.com/toolchain/llvm-project/+/d8003a456d14a3deb8054cdaa529ffbf02d9b262/). The kit includes libcxx, libcxxabi, libunwind and compiler-rt builtins sources.
 
-## Before any publication
+## [CineTor Full — Torrent + Online](https://github.com/RosendoGaylord/torrent-player/releases/tag/v162) · v162
 
-Test an in-place v161 to 162 update on ARM64 Android, read the full notice and tap both links, then smoke-test torrent playback, seeking, online playback and background audio. Publish only with the version-specific source kit, license texts, change notices, checksums and independently verified public download access. No device results, formal legal opinion or public release are claimed.
+Published 2026-12-14T22:26:41Z as stable and latest. Classic v144 remains available unchanged. Owner accepted the Android update, About and playback smoke checks. Tag v162 resolves to build #65 commit `38e00a9f2121d42b648c38b544ccd84db826fc08`. No rebuild or re-signing. Verified unauthenticated release downloads against the original files and both SHA-256 entries. SHA256SUMS itself matched `ae0308bec59e3a969ec3f266ede3c9e74a833f7ff88a2aab30f75e00ac4de5c5`. Keep the complete source ZIP accessible alongside the APK. The kit contains the audit as recorded before publication.

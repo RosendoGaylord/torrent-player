@@ -160,3 +160,7 @@ Verified the signed build #64 APK against the original Classic certificate and p
 ## v162 — Full licensing corrections, 2026-12-15 IST
 
 Settings → About now shows Full’s GPLv3-or-later rights and warranty notice and links to CineTor source and notices. Code 162 allows updates over v161 with the original signing key. CI #65 built and signed the compliance candidate and exported its resolved sources and dependencies. [Verification and distribution record](docs/v162/README.md). No playback or dependency changes. Unpublished.
+
+## [CineTor Full — Torrent + Online](https://github.com/RosendoGaylord/torrent-player/releases/tag/v162) · v162
+
+Published 2026-12-14T22:26:41Z as stable and latest. Classic v144 remains available unchanged. Full adds online discovery, local playlists and background playback alongside torrents. Build 162 updates GPL notices and source links while preserving v161 playback.
