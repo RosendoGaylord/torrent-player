@@ -8,6 +8,11 @@ import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.RepeatOne
+import androidx.compose.material.icons.filled.PlayCircleOutline
+import androidx.compose.material.icons.filled.PlaylistAdd
 import android.content.res.Configuration
 import androidx.compose.foundation.Image
 import androidx.compose.ui.platform.LocalConfiguration
@@ -57,6 +62,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.material.icons.filled.QueueMusic
@@ -75,6 +82,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.delay
@@ -144,6 +152,7 @@ internal fun OnlinePlayerScreen(
     val audio = remember(context) { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
     val currentPlayer by rememberUpdatedState(player)
     val currentToggle by rememberUpdatedState(onTogglePlay)
+    val currentSpeedChange by rememberUpdatedState(onSpeed)
     var controls by remember { mutableStateOf(true) }
     var locked by remember { mutableStateOf(false) }
     val currentFullscreen by rememberUpdatedState(onFullscreen)
@@ -172,6 +181,24 @@ internal fun OnlinePlayerScreen(
     }
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    // Use the session's existing speed path (including its tunneling safeguard).
+    // This is a temporary gesture, not a new persistent speed preference.
+    var speedBeforeHold by remember { mutableStateOf<Float?>(null) }
+    fun endSpeedHold() {
+        val previous = speedBeforeHold ?: return
+        speedBeforeHold = null
+        if (previous != 2f) currentSpeedChange(previous)
+    }
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE) endSpeedHold()
+        }
+        lifecycle.addObserver(observer)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            endSpeedHold()
+        }
+    }
     val timelineVisible = ((pageMode || controls) && menu == null && !locked) ||
         scrub != null || gestureActive
     LaunchedEffect(player) {
@@ -366,6 +393,23 @@ internal fun OnlinePlayerScreen(
         Box(Modifier.fillMaxSize()
             .pointerInput(player, pageMode, locked) {
                 detectTapGestures(
+                    onPress = {
+                        try {
+                            tryAwaitRelease()
+                        } finally {
+                            // Also runs on canceled touch or pointer-input replacement.
+                            endSpeedHold()
+                        }
+                    },
+                    onLongPress = {
+                        val active = currentPlayer
+                        if (!locked && menu == null && active != null && active.isPlaying &&
+                            lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && speedBeforeHold == null) {
+                            val previous = active.playbackParameters.speed
+                            speedBeforeHold = previous
+                            if (previous != 2f) currentSpeedChange(2f)
+                        }
+                    },
                     onTap = { if (!locked && !pageMode) { if (controls) controls = false else showControls() } },
                     onDoubleTap = { point ->
                         if (!locked) when (PlayerGestures.side(point.x, size.width.toFloat())) {
@@ -500,6 +544,12 @@ internal fun OnlinePlayerScreen(
                         SettingsButton(onClick = { showControls(); onRetry() }, modifier = Modifier.fillMaxWidth()) { Text("Retry playback") }
                     }
                 }
+                if (speedBeforeHold != null) {
+                    Text("2×", color = VideoWhite, style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.align(Alignment.TopCenter).padding(top = if (pageMode) 6.dp else 54.dp)
+                            .clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.6f))
+                            .padding(horizontal = 12.dp, vertical = 4.dp))
+                }
                 gestureText?.let { value ->
                     Box(Modifier.align(Alignment.CenterEnd).padding(end = 6.dp)
                         .clip(RoundedCornerShape(12.dp)).background(Color.Black.copy(alpha = 0.5f))
@@ -542,7 +592,7 @@ internal fun OnlinePlayerScreen(
         if (pageMode) {
             var visibleCount by remember { mutableIntStateOf(20) }
             LazyColumn(Modifier.fillMaxWidth().weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
                 contentPadding = PaddingValues(bottom = 8.dp)) {
                 item(key = "title") {
                     Column {
@@ -562,12 +612,13 @@ internal fun OnlinePlayerScreen(
                             modifier = Modifier.padding(start = 4.dp, top = 3.dp))
                     }
                 }
+                item(key = "gap-title") { Spacer(Modifier.height(8.dp)) }
                 item(key = "options") {
                     BoxWithConstraints(Modifier.fillMaxWidth()) {
                         val count = if (audioOnly) 3 else 5
-                        val tileWidth = ((maxWidth - 4.dp * (count - 1).toFloat()) / count.toFloat()).coerceAtLeast(60.dp)
+                        val tileWidth = ((maxWidth - 4.dp * (count - 1).toFloat()) / count.toFloat()).coerceIn(64.dp, 72.dp)
                         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
                             if (!audioOnly) OnlineOptionTile(Icons.Default.HighQuality, "Quality", qualityLabel, tileWidth, qualityEnabled) {
                                 menu = OnlineMenu.Quality; showControls()
                             }
@@ -582,6 +633,7 @@ internal fun OnlinePlayerScreen(
                         }
                     }
                 }
+                item(key = "gap-options") { Spacer(Modifier.height(8.dp)) }
                 item(key = "playback") {
                     OnlineGlassPanel(Modifier.fillMaxWidth()) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -590,13 +642,28 @@ internal fun OnlinePlayerScreen(
                             IconButton(onClick = { menu = OnlineMenu.Diagnostics; showControls() }) {
                                 Icon(Icons.Default.Info, "Playback diagnostics", tint = palette.accent)
                             }
-                            IconButton(onClick = { menu = OnlineMenu.More; showControls() }) {
-                                Icon(Icons.Default.MoreVert, "More playback options", tint = palette.foreground)
-                            }
                         }
                         transport()
                         timeline()
-                        Spacer(Modifier.height(6.dp))
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            OnlineQueueAction(Icons.Default.SkipPrevious, "Previous video", onClick = onQueuePrevious)
+                            OnlineQueueAction(Icons.Default.SkipNext, "Next video",
+                                enabled = upcoming.isNotEmpty() || queueState.repeat == QueueRepeat.ALL, onClick = onQueueNext)
+                            OnlineQueueAction(Icons.Default.Shuffle,
+                                if (queueState.shuffleSeed == null) "Shuffle off" else "Shuffle on",
+                                active = queueState.shuffleSeed != null, onClick = onQueueShuffle)
+                            OnlineQueueAction(if (queueState.repeat == QueueRepeat.ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
+                                "Repeat ${queueState.repeat.name.lowercase()}", active = queueState.repeat != QueueRepeat.OFF,
+                                onClick = onQueueRepeat)
+                            OnlineQueueAction(Icons.Default.PlayCircleOutline,
+                                if (queueState.autoplay) "Autoplay on" else "Autoplay off", active = queueState.autoplay,
+                                onClick = { onQueueAutoplay(!queueState.autoplay) })
+                            if (currentItem != null) OnlineQueueAction(Icons.Default.PlaylistAdd, "Save current video to playlist",
+                                onClick = { playlistTarget = currentItem })
+                        }
+                        Spacer(Modifier.height(4.dp))
                         HorizontalDivider(color = palette.edge.copy(alpha = 0.35f))
                         Spacer(Modifier.height(6.dp))
                         val bufferLabel = if (duration > 0L)
@@ -616,42 +683,40 @@ internal fun OnlinePlayerScreen(
                             color = palette.secondary, style = MaterialTheme.typography.labelSmall)
                     }
                 }
+                item(key = "gap-queue") { Spacer(Modifier.height(8.dp)) }
+                // Adjacent lazy items share a continuous surface. Only visible rows
+                // compose thumbnails; no per-row card gaps or eager artwork requests.
                 item(key = "queue-header") {
-                    OnlineGlassPanel(Modifier.fillMaxWidth()) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Up Next", color = palette.foreground, fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                    Text("Autoplay", color = palette.secondary, style = MaterialTheme.typography.labelMedium)
-                    Spacer(Modifier.width(6.dp))
-                    Switch(checked = queueState.autoplay, onCheckedChange = onQueueAutoplay)
-                }
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    OnlineChip("Previous", "Previous video", onClick = onQueuePrevious)
-                    OnlineChip("Next", "Next video", enabled = upcoming.isNotEmpty() || queueState.repeat == QueueRepeat.ALL, onClick = onQueueNext)
-                    OnlineChip(if (queueState.shuffleSeed == null) "Shuffle off" else "Shuffle on", "Shuffle queue", onClick = onQueueShuffle)
-                    OnlineChip("Repeat " + queueState.repeat.name.lowercase(), "Repeat mode", onClick = onQueueRepeat)
-                }
-                if (currentItem != null) OnlineChip("Save to playlist", "Save current video to playlist") { playlistTarget = currentItem }
-                Spacer(Modifier.height(8.dp))
-                if (upcoming.isEmpty()) Text(if (loading) "Loading related videos…" else "No upcoming videos",
-                    color = palette.secondary, style = MaterialTheme.typography.bodySmall)
-                if (queueSaveFailed) Text("Queue could not be saved on this device.",
-                    color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-
+                    OnlineQueuePanelPart(top = true) {
+                        Text("Up Next", color = palette.foreground, fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleMedium)
+                        if (upcoming.isEmpty()) Text(if (loading) "Loading related videos…" else "No upcoming videos",
+                            color = palette.secondary, style = MaterialTheme.typography.bodySmall)
+                        if (queueSaveFailed) Text("Queue could not be saved on this device.",
+                            color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     }
                 }
                 items(upcoming.take(visibleCount), key = { "queue:${it.first.id}" }) { (entry, item) ->
-                    OnlineGlassPanel(Modifier.fillMaxWidth()) {
+                    OnlineQueuePanelPart {
                         var actions by remember { mutableStateOf(false) }
-                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { onQueueSelect(entry.id) }.padding(8.dp)) {
-                                Text(item.title, color = palette.foreground, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                                    style = MaterialTheme.typography.bodyMedium)
-                                Text(item.uploader + if (item.duration > 0) " · " + PlayerGestures.clock(item.duration.toDouble()) else "",
-                                    color = palette.secondary, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
+                                .clickable { onQueueSelect(entry.id) }.padding(vertical = 4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                OnlineQueueThumbnail(item.page)
+                                Column(Modifier.weight(1f)) {
+                                    Text(item.title, color = palette.foreground, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                        style = MaterialTheme.typography.bodyMedium)
+                                    Text(item.uploader + if (item.duration > 0) " · " + PlayerGestures.clock(item.duration.toDouble()) else "",
+                                        color = palette.secondary, style = MaterialTheme.typography.labelSmall, maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis)
+                                }
                             }
                             Box {
-                                TextButton(onClick = { actions = true }) { Text("⋮", color = palette.foreground) }
+                                IconButton(onClick = { actions = true }) {
+                                    Icon(Icons.Default.MoreVert, "Options for ${item.title}", tint = palette.foreground)
+                                }
                                 DropdownMenu(expanded = actions, onDismissRequest = { actions = false }) {
                                     DropdownMenuItem(text = { Text("Play next") }, onClick = { actions = false; onQueueEnqueue(entry.id, true) })
                                     DropdownMenuItem(text = { Text("Save to playlist") }, onClick = { actions = false; playlistTarget = item })
@@ -665,11 +730,14 @@ internal fun OnlinePlayerScreen(
                                 }
                             }
                         }
+                        HorizontalDivider(color = palette.edge.copy(alpha = 0.18f))
                     }
                 }
-                if (upcoming.size > visibleCount) {
-                    item(key = "queue-more") {
-                        TextButton(onClick = { visibleCount += 20 }) { Text("Show more (${upcoming.size - visibleCount})") }
+                item(key = "queue-footer") {
+                    OnlineQueuePanelPart(bottom = true) {
+                        if (upcoming.size > visibleCount) {
+                            TextButton(onClick = { visibleCount += 20 }) { Text("Show more (${upcoming.size - visibleCount})") }
+                        }
                     }
                 }
             }
@@ -811,20 +879,26 @@ private fun OnlineTimeline(played: Float, buffered: Float, enabled: Boolean,
 private fun OnlineOptionTile(icon: ImageVector, label: String, value: String, width: Dp,
     enabled: Boolean = true, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(16.dp)
     val palette = onlinePlayerPalette()
-    Column(Modifier.width(width).heightIn(min = 56.dp).settingsPress(source).clip(shape)
-        .background(Brush.verticalGradient(palette.icon))
-        .advancedGlassSurface(radiusDp = 18f, style = 1f, interaction = source)
-        .border(1.dp, Brush.linearGradient(listOf(palette.highlight.copy(alpha = if (palette.dark) 0.42f else 0.98f), palette.edge)), shape)
-        .clickable(enabled = enabled, interactionSource = source, indication = null, onClick = onClick)
-        .padding(horizontal = 3.dp, vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        val tint = palette.foreground.copy(alpha = if (enabled) 1f else 0.42f)
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
-        Text(label, color = tint, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(value, color = palette.secondary.copy(alpha = if (enabled) 1f else 0.42f),
-            style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Box(Modifier.width(width).height(48.dp).settingsPress(source)
+        .clickable(enabled = enabled, interactionSource = source, indication = null, onClick = onClick),
+        contentAlignment = Alignment.Center) {
+        Row(Modifier.fillMaxWidth().height(38.dp).clip(shape)
+            .background(Brush.verticalGradient(palette.icon))
+            .advancedGlassSurface(radiusDp = 16f, style = 1f, interaction = source)
+            .border(1.dp, Brush.linearGradient(listOf(palette.highlight.copy(alpha = if (palette.dark) 0.42f else 0.98f), palette.edge)), shape)
+            .padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically) {
+            val tint = palette.foreground.copy(alpha = if (enabled) 1f else 0.42f)
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
+            Column(Modifier.weight(1f, fill = false)) {
+                Text(label, color = tint, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(value, color = palette.secondary.copy(alpha = if (enabled) 1f else 0.42f),
+                    style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
     }
 }
 
@@ -865,23 +939,74 @@ private fun OnlineBackgroundToggle(checked: Boolean, width: Dp, onCheckedChange:
     val palette = onlinePlayerPalette()
     val source = remember { MutableInteractionSource() }
     val tint = if (checked) VideoWhite else palette.foreground
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(16.dp)
     IconToggleButton(checked = checked, onCheckedChange = onCheckedChange,
-        interactionSource = source,
-        modifier = Modifier.width(width).height(56.dp)
-            .settingsPress(source).clip(shape)
+        interactionSource = source, modifier = Modifier.width(width).height(48.dp).settingsPress(source)) {
+        Row(Modifier.fillMaxWidth().height(38.dp).clip(shape)
             .background(Brush.verticalGradient(if (checked)
                 listOf(Color(0xFF8B5CF6), Color(0xFF6330B5)) else palette.icon))
-            .advancedGlassSurface(radiusDp = 18f, style = if (checked) 2f else 1f, interaction = source)
+            .advancedGlassSurface(radiusDp = 16f, style = if (checked) 2f else 1f, interaction = source)
             .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = if (palette.dark) 0.48f else 0.98f),
-                if (checked) Color(0xFFA855F7) else palette.edge.copy(alpha = 0.7f))), shape)) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (checked) Color(0xFFA855F7) else palette.edge.copy(alpha = 0.7f))), shape)
+            .padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.MusicNote,
                 if (checked) "Background playback on" else "Background playback off",
-                tint = tint, modifier = Modifier.size(18.dp))
-            Text(if (checked) "BG ON" else "BG OFF", color = tint,
-                style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                tint = tint, modifier = Modifier.size(14.dp))
+            Column {
+                Text("BG", color = tint, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                Text(if (checked) "ON" else "OFF", color = tint,
+                    style = MaterialTheme.typography.labelSmall, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** Icon-only queue controls; active states remain visible and announced by description. */
+@Composable
+private fun OnlineQueueAction(icon: ImageVector, description: String, enabled: Boolean = true,
+    active: Boolean = false, onClick: () -> Unit) {
+    val palette = onlinePlayerPalette()
+    val source = remember { MutableInteractionSource() }
+    IconButton(onClick = onClick, enabled = enabled, interactionSource = source,
+        modifier = Modifier.size(48.dp).settingsPress(source)) {
+        Box(Modifier.size(34.dp).clip(CircleShape)
+            .background(if (active) palette.accent.copy(alpha = 0.18f) else Color.Transparent),
+            contentAlignment = Alignment.Center) {
+            Icon(icon, description, tint = (if (active) palette.accent else palette.foreground)
+                .copy(alpha = if (enabled) 1f else 0.38f), modifier = Modifier.size(21.dp))
+        }
+    }
+}
+
+/** One visual queue panel without retaining offscreen row compositions. */
+@Composable
+private fun OnlineQueuePanelPart(top: Boolean = false, bottom: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit) {
+    val palette = onlinePlayerPalette()
+    val shape = RoundedCornerShape(topStart = if (top) 24.dp else 0.dp,
+        topEnd = if (top) 24.dp else 0.dp, bottomStart = if (bottom) 24.dp else 0.dp,
+        bottomEnd = if (bottom) 24.dp else 0.dp)
+    Column(Modifier.fillMaxWidth().clip(shape).background(palette.flatPanel)
+        .padding(start = 12.dp, end = 8.dp, top = if (top) 12.dp else 0.dp,
+            bottom = if (bottom) 8.dp else 0.dp), content = content)
+}
+
+/** Reuse the existing fixed-host, bounded memory thumbnail loader. */
+@Composable
+private fun OnlineQueueThumbnail(page: String) {
+    val artwork = rememberOnlineThumbnail(page)
+    val palette = onlinePlayerPalette()
+    Box(Modifier.size(width = 80.dp, height = 45.dp).clip(RoundedCornerShape(8.dp))
+        .background(palette.track), contentAlignment = Alignment.Center) {
+        val bitmap = artwork.bitmap
+        if (bitmap != null) {
+            Image(bitmap.asImageBitmap(), contentDescription = null,
+                modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        } else {
+            Icon(Icons.Default.PlayArrow, contentDescription = null, tint = palette.secondary,
+                modifier = Modifier.size(22.dp))
         }
     }
 }

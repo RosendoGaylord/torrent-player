@@ -190,3 +190,7 @@ Published 2026-12-14T22:26:41Z as stable and latest. Classic v144 remains availa
 ## v163 — pending verification
 
 Check CI #66 or actual run for commit 1bb40feb30cf3266550ea58e3c6f058b894ef5da; no local Android compilation performed. On owner device check portrait transport centering, BG toggle and option accessibility, title expansion, narrow-screen scroll, dark/light and Classic/Advanced glass, seek pointer, no play/pause on portrait video taps, existing side double-tap and swipes, queue actions, video collapse/restore without surface artifacts or playback interruption, portrait/fullscreen transitions and Torrent branding without overlay/PiP regression. Preserve v162 performance baseline; no measured result yet. Dependency versions unchanged; new corresponding-source kit required for any public v163 binary release.
+
+## v164 — verification gates
+
+Owner approved integration following v163 CI success and UI feedback. Check compact pills for label clipping/font scale, all queue controls and per-item actions, lazy rows/thumbnail network and memory impact during playback, long-press speed restore including 1.5×, paused/buffering/locked state, release/cancel/background/rotation, and renderer reconfiguration when tunneling is disabled by speed selection. No local compilation/device tests claimed. No public release approved.

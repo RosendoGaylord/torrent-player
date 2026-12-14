@@ -168,3 +168,7 @@ Published 2026-12-14T22:26:41Z as stable and latest. Classic v144 remains availa
 ## v163 — Portrait Liquid Glass refinement (development)
 
 Online: smaller glass control buttons and option tiles; centered three-button transport with BG moved next to Fit; slim seek track, unchanged thumb; one-line expandable title, single fullscreen entry in portrait header; merged playback details card; collapsing video with lazy Up Next cards; portrait video taps no longer toggle play/pause. Torrent: portrait CineTor branding header only. Fullscreen and existing playback logic/dependencies unchanged. App commit 1bb40feb30cf3266550ea58e3c6f058b894ef5da; build and device checks pending; unpublished.
+
+## v164 — Online portrait compact queue and hold-to-2× (development)
+
+Smaller 38dp option pills (48dp touch targets), removed portrait playback More, Previous/Next/Shuffle/Repeat/Autoplay/Save icons in Playback details, continuous Up Next panel with small cached thumbnails. Temporary long press 2× with previous speed restoration on release/cancel/pause. Existing fullscreen layout/menu, Torrent controls, engine and dependencies preserved. Unpublished; CI and device checks pending.

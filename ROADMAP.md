@@ -148,3 +148,7 @@ Published 2026-12-14T22:26:41Z as stable and latest. Classic v144 remains availa
 ## v163 — Portrait UI refinement
 
 Owner approved compact Online controls/seek track, BG toggle beside Fit, single-line expandable title, one header fullscreen button, merged Playback details, collapsing video + lazy queue, and portrait-only disabling of video-tap play/pause. Torrent adds CineTor branding only. Fullscreen controls and both playback engines preserved. PiP and online subtitles deferred; extractor upgrade remains deferred. App commit 1bb40feb30cf3266550ea58e3c6f058b894ef5da; build/device verification pending. v162 remains published Full Stable.
+
+## v164 — approved Online portrait polish + temporary hold speed
+
+Owner authorized build: 38dp option pills, portrait-only More removal, six queue action icons in existing Playback details card, continuous lazy Up Next panel with cached small thumbnails, temporary hold-to-2× both orientations. No new dependency, Torrent changes, PiP or online subtitles. Build and device checks pending.
