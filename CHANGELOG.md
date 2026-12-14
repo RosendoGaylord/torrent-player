@@ -6,7 +6,7 @@ Last reconciled: 2026-12-14. Build numbers refer to Android versionCode, not ver
 
 | Build | Verification |
 | --- | --- |
-| 147 | [8b5d283](https://github.com/RosendoGaylord/torrent-player/commit/8b5d2834becd03125710632d187d68287b9b8d4b); [CI #49](https://github.com/RosendoGaylord/torrent-player/actions/runs/49238519049) in progress. 14 local JVM policy checks passed; Android/device verification pending. |
+| 147 | [8b5d283](https://github.com/RosendoGaylord/torrent-player/commit/8b5d2834becd03125710632d187d68287b9b8d4b); [CI #49](https://github.com/RosendoGaylord/torrent-player/actions/runs/49238519049) successful; signed APK artifact 16727794618. 14 local JVM policy checks passed; device testing pending. |
 | 146 | [7b3da70](https://github.com/RosendoGaylord/torrent-player/commit/7b3da702a7b76b39d7d3026cb17be98db59fdb14); [CI #48](https://github.com/RosendoGaylord/torrent-player/actions/runs/49174162017) — successful; signed APK 16701089009; owner screenshots confirm new dock and playback. |
 | 145 | Initial CI #45 failed at Gradle configuration; regex corrected in [6214d3a](https://github.com/RosendoGaylord/torrent-player/commit/6214d3a5691f2a1cd936c38f497e9962c8bdb975); [CI #46](https://github.com/RosendoGaylord/torrent-player/actions/runs/49170068960) failed at release minification; signing skipped. Targeted fix in [27a0585](https://github.com/RosendoGaylord/torrent-player/commit/27a058570434839472c9cdbdcc2e379c77286331); CI #47 successful, signed APK verified. |
 | 144 | CI #44 successful, signed APK generated; Classic release reported published by owner. |
