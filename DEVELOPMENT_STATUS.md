@@ -25,7 +25,7 @@ Snapshot: 2026-12-14 (IST). Recheck the live branch and Actions before starting 
 
 | 147 (Advanced Online Player) | [`8b5d283`](https://github.com/RosendoGaylord/torrent-player/commit/8b5d2834becd03125710632d187d68287b9b8d4b) | [CI #49](https://github.com/RosendoGaylord/torrent-player/actions/runs/49238519049) | Success; signed APK; device testing pending |
 
-| 148 (video-first watch page) | [`6cf9061`](https://github.com/RosendoGaylord/torrent-player/commit/6cf9061f3156f42be13300f29e5112ec7bc5bddb) | [CI #50](https://github.com/RosendoGaylord/torrent-player/actions/runs/49253393629) | in_progress; device testing pending |
+| 148 (video-first watch page) | [`6cf9061`](https://github.com/RosendoGaylord/torrent-player/commit/6cf9061f3156f42be13300f29e5112ec7bc5bddb) | [CI #50](https://github.com/RosendoGaylord/torrent-player/actions/runs/49253393629) | Failed Kotlin compilation; signing skipped |
 
 Documentation changes do not constitute a new app build.
 
@@ -84,3 +84,8 @@ This handoff is reconstructed from the available earlier conversation and Git hi
 
 - Owner requested backend analysis and a plan for Playlist and Up Next, with implementation only after v148 testing. [Detailed source-grounded design](docs/ONLINE_QUEUE_PLAN.md) records exact pinned APIs, persistence schema, lifecycle, pagination, queue semantics, security and acceptance tests.
 - v149 queue/related foundation, v150 local/remote playlist support, v151 deferred verified extractor updates are provisional. No app code, version or signing changes in this planning session. Existing UI approval boundaries remain. v148 CI #50 observed in_progress; device acceptance still pending.
+
+## v148 build correction and parallel development
+
+- CI #50 failed during Kotlin compilation. Full build log artifact 16735261317 inspected; three overlay calls in OnlinePlayerScreen.kt resolved to a scope-specific Compose overload. [Fix 5ee8edd](https://github.com/RosendoGaylord/torrent-player/commit/5ee8edd7a5453ff5765ea996dc70e4daa0cde405) qualifies the top-level animation calls without changing layout or version. [CI #51](https://github.com/RosendoGaylord/torrent-player/actions/runs/49255035598): in_progress; device acceptance still pending.
+- Owner authorized parallel isolated preparation while v148 builds. [v149 queue development](https://github.com/RosendoGaylord/torrent-player/tree/cinetor/v149-queue-dev) (cdd54c4877491661ba79b7fd6b6108be0dbc71a0): pure Kotlin queue policy and six JUnit test methods; exact policy compiled locally and 27 standalone JVM assertions passed. [v150 playlist development](https://github.com/RosendoGaylord/torrent-player/tree/cinetor/v150-playlist-dev) (dc7609b1d2e0f217314b253a5a73d52e13e9e276): SQLite schema prototype, six host SQLite tests passed on exact committed blobs. Neither branch is integrated, version-bumped, signed, or released. Provider, queue controller, DB integration, Android and device tests, and owner UI review remain pending. The default branch remains v148. Do not merge until v148 is accepted; reconcile both drafts with accepted baseline, then follow the queue plan. Pushes on these branches do not trigger the reviewed default-branch release workflow.

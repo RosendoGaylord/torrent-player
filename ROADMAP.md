@@ -28,9 +28,9 @@ CineTor is an Android-first fork of Torrent Player with a native Rust torrent en
 | 145: NewPipe integration | CI #47 successful; owner reports online playback works; regression tests pending | Pinned extractor, isolated online adapter and HTTPS playback |
 | 146: Online media UI follow-up | CI #48 successful; owner screenshots confirm dock and online page | Four-tab Liquid Glass dock and matching online search components |
 | 147: Advanced Online Player | CI #49 successful; signed APK; device tests pending | Custom controls, quality switching, fullscreen, gestures and audio/scale/speed controls |
-| 148: Video-first Online Player refinement | Owner-approved; code pushed; CI/device checks pending | Portrait watch page, persistent controls, glass tiles and playback details |
-| 149 (provisional): Online Queue & Up Next | Planned; blocked on v148 owner testing | Manual queue, related metadata, opt-in autoplay, repeat/shuffle and lifecycle |
-| 150 (provisional): Playlist management & import | Planned | Local playlists, remote import, pagination, durable storage |
+| 148: Video-first Online Player refinement | CI #50 failed; targeted fix pushed; CI #51 verification pending | Portrait watch page, persistent controls, glass tiles and playback details |
+| 149 (provisional): Online Queue & Up Next | Isolated Kotlin draft; integration gated on v148 owner testing | Manual queue, related metadata, opt-in autoplay, repeat/shuffle and lifecycle |
+| 150 (provisional): Playlist management & import | Isolated SQLite prototype; integration pending | Local playlists, remote import, pagination, durable storage |
 | 151 (provisional): Verified extractor updates | Deferred; not implemented | Safe APK-based update pipeline; no remote executable JAR/DEX loading |
 | F-Droid publishing | Planned; no version assigned | Audit metadata, license/dependencies, reproducibility and disclosures before submitting |
 
@@ -49,3 +49,5 @@ UI is closed unless the owner requests a change or a regression requires a narro
 ## Related documents
 
 [Current status](DEVELOPMENT_STATUS.md) · [Changelog](CHANGELOG.md) · [Agent instructions](AGENTS.md) · [Known issues](KNOWN_ISSUES.md)
+
+Parallel preparation branches are allowed by owner; see DEVELOPMENT_STATUS.md. Default branch and signing remain gated on verified integration.
