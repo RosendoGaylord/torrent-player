@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.AspectRatio
 import android.media.AudioManager
 import android.view.Window
@@ -208,13 +209,36 @@ internal fun OnlinePlayerScreen(
     val qualityEnabled = qualities.isNotEmpty() || requestedQuality != 0
     val hasAudio = tracks.groups.any { it.type == C.TRACK_TYPE_AUDIO }
     val transport: @Composable () -> Unit = {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically) {
-            OnlineIcon(Icons.Default.Replay10, "Back 10 seconds", { seekBy(-10_000L) }, enabled = seekable, size = 52.dp)
-            OnlineIcon(if (wantsPlay) Icons.Default.Pause else Icons.Default.PlayArrow,
-                if (wantsPlay) "Pause" else "Play", { onTogglePlay(); showControls() },
-                enabled = player != null, selected = true, size = 68.dp)
-            OnlineIcon(Icons.Default.Forward10, "Forward 10 seconds", { seekBy(10_000L) }, enabled = seekable, size = 52.dp)
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            // Keep play/pause centered when space permits; on narrow screens the
+            // four touch targets share the row rather than overlapping.
+            val wide = maxWidth >= 336.dp
+            val centered = maxWidth >= 284.dp
+            val seekSize = if (wide) 52.dp else 48.dp
+            val playSize = if (wide) 68.dp else 60.dp
+            val gap = if (wide) 24.dp else 8.dp
+            val toggle: @Composable () -> Unit = {
+                OnlineBackgroundToggle(backgroundPlayback) { onBackgroundPlayback(it); showControls() }
+            }
+            val mainButtons: @Composable () -> Unit = {
+                OnlineIcon(Icons.Default.Replay10, "Back 10 seconds", { seekBy(-10_000L) }, enabled = seekable, size = seekSize)
+                OnlineIcon(if (wantsPlay) Icons.Default.Pause else Icons.Default.PlayArrow,
+                    if (wantsPlay) "Pause" else "Play", { onTogglePlay(); showControls() },
+                    enabled = player != null, selected = true, size = playSize)
+                OnlineIcon(Icons.Default.Forward10, "Forward 10 seconds", { seekBy(10_000L) }, enabled = seekable, size = seekSize)
+            }
+            if (centered) {
+                Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(gap),
+                    verticalAlignment = Alignment.CenterVertically) { mainButtons() }
+                Box(Modifier.align(Alignment.CenterEnd)) { toggle() }
+            } else {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    mainButtons()
+                    toggle()
+                }
+            }
         }
     }
     val seekTimeline: @Composable () -> Unit = {
@@ -635,7 +659,7 @@ internal fun OnlinePlayerScreen(
                             OnlineChoice(label, fitMode == index) { onFitMode(index); menu = null; showControls() }
                         }
                         OnlineMenu.More -> {
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            if (!pageMode) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text("Background playback")
                                     Text("Keep playing with screen off or another app open.",
@@ -747,6 +771,31 @@ private fun OnlineIcon(icon: ImageVector, description: String, onClick: () -> Un
             .border(1.dp, if (selected) Color.White.copy(alpha = 0.6f) else palette.edge.copy(alpha = 0.7f), CircleShape)) {
         Icon(icon, description, tint = (if (selected) VideoWhite else palette.foreground).copy(alpha = if (enabled) 1f else 0.35f),
             modifier = Modifier.size(if (selected) 34.dp else 25.dp))
+    }
+}
+
+/** Direct portrait toggle; same state and callback as the fullscreen More switch. */
+@Composable
+private fun OnlineBackgroundToggle(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    val palette = onlinePlayerPalette()
+    val source = remember { MutableInteractionSource() }
+    val tint = if (checked) VideoWhite else palette.foreground
+    IconToggleButton(checked = checked, onCheckedChange = onCheckedChange,
+        interactionSource = source,
+        modifier = Modifier.size(width = 52.dp, height = 52.dp)
+            .settingsPress(source).clip(RoundedCornerShape(16.dp))
+            .background(Brush.verticalGradient(if (checked)
+                listOf(Color(0xFF8B5CF6), Color(0xFF6330B5)) else palette.icon))
+            .border(1.dp, if (checked) Color.White.copy(alpha = 0.6f)
+                else palette.edge.copy(alpha = 0.7f), RoundedCornerShape(16.dp))) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Icon(Icons.Default.MusicNote,
+                if (checked) "Background playback on" else "Background playback off",
+                tint = tint, modifier = Modifier.size(21.dp))
+            Text(if (checked) "BG ON" else "BG OFF", color = tint,
+                style = MaterialTheme.typography.labelSmall, maxLines = 1)
+        }
     }
 }
 
