@@ -1,0 +1,45 @@
+name: Deliver verified v162 assets
+on:
+  push:
+    branches: [delivery/v162]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  deliver:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Retrieve original build 65 files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh run download 49401268324 -n android-signed-v162 -D signed
+          gh run download 49401268324 -n release-sources -D ci
+          cp signed/CineTor-v162.apk .
+          cp docs/v162/SHA256SUMS .
+          echo 'ae0308bec59e3a969ec3f266ede3c9e74a833f7ff88a2aab30f75e00ac4de5c5  SHA256SUMS' | sha256sum -c -
+          grep CineTor-v162.apk SHA256SUMS | sha256sum -c -
+      - name: Restore source ZIP and verify every input
+        run: |
+          /usr/bin/python3 delivery/assemble.py
+          sha256sum -c SHA256SUMS
+      - name: Upload only to the authorized draft and verify before publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          api=repos/RosendoGaylord/torrent-player/releases/482381779
+          check_draft() {
+            gh api "$api" | jq -e '.draft and .tag_name=="v162" and .name=="CineTor Full — Torrent + Online" and .target_commitish=="38e00a9f2121d42b648c38b544ccd84db826fc08"'
+          }
+          check_draft
+          gh release upload v162 CineTor-v162-source.zip SHA256SUMS CineTor-v162.apk
+          check_draft
+          gh api "$api" | jq -r '.assets[] | [.name,.digest] | @tsv' | sort > actual
+          sha256sum CineTor-v162-source.zip SHA256SUMS CineTor-v162.apk | awk '{print $2 "\tsha256:" $1}' | sort > expected
+          diff expected actual
+          gh api "$api" -X PATCH -F draft=false -F prerelease=false -f make_latest=true --jq .html_url
