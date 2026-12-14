@@ -8,6 +8,11 @@ import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.RepeatOne
+import androidx.compose.material.icons.filled.PlayCircleOutline
+import androidx.compose.material.icons.filled.PlaylistAdd
 import android.content.res.Configuration
 import androidx.compose.foundation.Image
 import androidx.compose.ui.platform.LocalConfiguration
@@ -57,6 +62,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.material.icons.filled.QueueMusic
@@ -585,7 +592,7 @@ internal fun OnlinePlayerScreen(
         if (pageMode) {
             var visibleCount by remember { mutableIntStateOf(20) }
             LazyColumn(Modifier.fillMaxWidth().weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
                 contentPadding = PaddingValues(bottom = 8.dp)) {
                 item(key = "title") {
                     Column {
@@ -605,6 +612,7 @@ internal fun OnlinePlayerScreen(
                             modifier = Modifier.padding(start = 4.dp, top = 3.dp))
                     }
                 }
+                item(key = "gap-title") { Spacer(Modifier.height(8.dp)) }
                 item(key = "options") {
                     BoxWithConstraints(Modifier.fillMaxWidth()) {
                         val count = if (audioOnly) 3 else 5
@@ -625,6 +633,7 @@ internal fun OnlinePlayerScreen(
                         }
                     }
                 }
+                item(key = "gap-options") { Spacer(Modifier.height(8.dp)) }
                 item(key = "playback") {
                     OnlineGlassPanel(Modifier.fillMaxWidth()) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -633,13 +642,28 @@ internal fun OnlinePlayerScreen(
                             IconButton(onClick = { menu = OnlineMenu.Diagnostics; showControls() }) {
                                 Icon(Icons.Default.Info, "Playback diagnostics", tint = palette.accent)
                             }
-                            IconButton(onClick = { menu = OnlineMenu.More; showControls() }) {
-                                Icon(Icons.Default.MoreVert, "More playback options", tint = palette.foreground)
-                            }
                         }
                         transport()
                         timeline()
-                        Spacer(Modifier.height(6.dp))
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            OnlineQueueAction(Icons.Default.SkipPrevious, "Previous video", onClick = onQueuePrevious)
+                            OnlineQueueAction(Icons.Default.SkipNext, "Next video",
+                                enabled = upcoming.isNotEmpty() || queueState.repeat == QueueRepeat.ALL, onClick = onQueueNext)
+                            OnlineQueueAction(Icons.Default.Shuffle,
+                                if (queueState.shuffleSeed == null) "Shuffle off" else "Shuffle on",
+                                active = queueState.shuffleSeed != null, onClick = onQueueShuffle)
+                            OnlineQueueAction(if (queueState.repeat == QueueRepeat.ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
+                                "Repeat ${queueState.repeat.name.lowercase()}", active = queueState.repeat != QueueRepeat.OFF,
+                                onClick = onQueueRepeat)
+                            OnlineQueueAction(Icons.Default.PlayCircleOutline,
+                                if (queueState.autoplay) "Autoplay on" else "Autoplay off", active = queueState.autoplay,
+                                onClick = { onQueueAutoplay(!queueState.autoplay) })
+                            if (currentItem != null) OnlineQueueAction(Icons.Default.PlaylistAdd, "Save current video to playlist",
+                                onClick = { playlistTarget = currentItem })
+                        }
+                        Spacer(Modifier.height(4.dp))
                         HorizontalDivider(color = palette.edge.copy(alpha = 0.35f))
                         Spacer(Modifier.height(6.dp))
                         val bufferLabel = if (duration > 0L)
@@ -659,42 +683,40 @@ internal fun OnlinePlayerScreen(
                             color = palette.secondary, style = MaterialTheme.typography.labelSmall)
                     }
                 }
+                item(key = "gap-queue") { Spacer(Modifier.height(8.dp)) }
+                // Adjacent lazy items share a continuous surface. Only visible rows
+                // compose thumbnails; no per-row card gaps or eager artwork requests.
                 item(key = "queue-header") {
-                    OnlineGlassPanel(Modifier.fillMaxWidth()) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Up Next", color = palette.foreground, fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                    Text("Autoplay", color = palette.secondary, style = MaterialTheme.typography.labelMedium)
-                    Spacer(Modifier.width(6.dp))
-                    Switch(checked = queueState.autoplay, onCheckedChange = onQueueAutoplay)
-                }
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    OnlineChip("Previous", "Previous video", onClick = onQueuePrevious)
-                    OnlineChip("Next", "Next video", enabled = upcoming.isNotEmpty() || queueState.repeat == QueueRepeat.ALL, onClick = onQueueNext)
-                    OnlineChip(if (queueState.shuffleSeed == null) "Shuffle off" else "Shuffle on", "Shuffle queue", onClick = onQueueShuffle)
-                    OnlineChip("Repeat " + queueState.repeat.name.lowercase(), "Repeat mode", onClick = onQueueRepeat)
-                }
-                if (currentItem != null) OnlineChip("Save to playlist", "Save current video to playlist") { playlistTarget = currentItem }
-                Spacer(Modifier.height(8.dp))
-                if (upcoming.isEmpty()) Text(if (loading) "Loading related videos…" else "No upcoming videos",
-                    color = palette.secondary, style = MaterialTheme.typography.bodySmall)
-                if (queueSaveFailed) Text("Queue could not be saved on this device.",
-                    color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-
+                    OnlineQueuePanelPart(top = true) {
+                        Text("Up Next", color = palette.foreground, fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleMedium)
+                        if (upcoming.isEmpty()) Text(if (loading) "Loading related videos…" else "No upcoming videos",
+                            color = palette.secondary, style = MaterialTheme.typography.bodySmall)
+                        if (queueSaveFailed) Text("Queue could not be saved on this device.",
+                            color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     }
                 }
                 items(upcoming.take(visibleCount), key = { "queue:${it.first.id}" }) { (entry, item) ->
-                    OnlineGlassPanel(Modifier.fillMaxWidth()) {
+                    OnlineQueuePanelPart {
                         var actions by remember { mutableStateOf(false) }
-                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { onQueueSelect(entry.id) }.padding(8.dp)) {
-                                Text(item.title, color = palette.foreground, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                                    style = MaterialTheme.typography.bodyMedium)
-                                Text(item.uploader + if (item.duration > 0) " · " + PlayerGestures.clock(item.duration.toDouble()) else "",
-                                    color = palette.secondary, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
+                                .clickable { onQueueSelect(entry.id) }.padding(vertical = 4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                OnlineQueueThumbnail(item.page)
+                                Column(Modifier.weight(1f)) {
+                                    Text(item.title, color = palette.foreground, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                        style = MaterialTheme.typography.bodyMedium)
+                                    Text(item.uploader + if (item.duration > 0) " · " + PlayerGestures.clock(item.duration.toDouble()) else "",
+                                        color = palette.secondary, style = MaterialTheme.typography.labelSmall, maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis)
+                                }
                             }
                             Box {
-                                TextButton(onClick = { actions = true }) { Text("⋮", color = palette.foreground) }
+                                IconButton(onClick = { actions = true }) {
+                                    Icon(Icons.Default.MoreVert, "Options for ${item.title}", tint = palette.foreground)
+                                }
                                 DropdownMenu(expanded = actions, onDismissRequest = { actions = false }) {
                                     DropdownMenuItem(text = { Text("Play next") }, onClick = { actions = false; onQueueEnqueue(entry.id, true) })
                                     DropdownMenuItem(text = { Text("Save to playlist") }, onClick = { actions = false; playlistTarget = item })
@@ -708,11 +730,14 @@ internal fun OnlinePlayerScreen(
                                 }
                             }
                         }
+                        HorizontalDivider(color = palette.edge.copy(alpha = 0.18f))
                     }
                 }
-                if (upcoming.size > visibleCount) {
-                    item(key = "queue-more") {
-                        TextButton(onClick = { visibleCount += 20 }) { Text("Show more (${upcoming.size - visibleCount})") }
+                item(key = "queue-footer") {
+                    OnlineQueuePanelPart(bottom = true) {
+                        if (upcoming.size > visibleCount) {
+                            TextButton(onClick = { visibleCount += 20 }) { Text("Show more (${upcoming.size - visibleCount})") }
+                        }
                     }
                 }
             }
@@ -934,6 +959,54 @@ private fun OnlineBackgroundToggle(checked: Boolean, width: Dp, onCheckedChange:
                 Text(if (checked) "ON" else "OFF", color = tint,
                     style = MaterialTheme.typography.labelSmall, maxLines = 1)
             }
+        }
+    }
+}
+
+/** Icon-only queue controls; active states remain visible and announced by description. */
+@Composable
+private fun OnlineQueueAction(icon: ImageVector, description: String, enabled: Boolean = true,
+    active: Boolean = false, onClick: () -> Unit) {
+    val palette = onlinePlayerPalette()
+    val source = remember { MutableInteractionSource() }
+    IconButton(onClick = onClick, enabled = enabled, interactionSource = source,
+        modifier = Modifier.size(48.dp).settingsPress(source)) {
+        Box(Modifier.size(34.dp).clip(CircleShape)
+            .background(if (active) palette.accent.copy(alpha = 0.18f) else Color.Transparent),
+            contentAlignment = Alignment.Center) {
+            Icon(icon, description, tint = (if (active) palette.accent else palette.foreground)
+                .copy(alpha = if (enabled) 1f else 0.38f), modifier = Modifier.size(21.dp))
+        }
+    }
+}
+
+/** One visual queue panel without retaining offscreen row compositions. */
+@Composable
+private fun OnlineQueuePanelPart(top: Boolean = false, bottom: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit) {
+    val palette = onlinePlayerPalette()
+    val shape = RoundedCornerShape(topStart = if (top) 24.dp else 0.dp,
+        topEnd = if (top) 24.dp else 0.dp, bottomStart = if (bottom) 24.dp else 0.dp,
+        bottomEnd = if (bottom) 24.dp else 0.dp)
+    Column(Modifier.fillMaxWidth().clip(shape).background(palette.flatPanel)
+        .padding(start = 12.dp, end = 8.dp, top = if (top) 12.dp else 0.dp,
+            bottom = if (bottom) 8.dp else 0.dp), content = content)
+}
+
+/** Reuse the existing fixed-host, bounded memory thumbnail loader. */
+@Composable
+private fun OnlineQueueThumbnail(page: String) {
+    val artwork = rememberOnlineThumbnail(page)
+    val palette = onlinePlayerPalette()
+    Box(Modifier.size(width = 80.dp, height = 45.dp).clip(RoundedCornerShape(8.dp))
+        .background(palette.track), contentAlignment = Alignment.Center) {
+        val bitmap = artwork.bitmap
+        if (bitmap != null) {
+            Image(bitmap.asImageBitmap(), contentDescription = null,
+                modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        } else {
+            Icon(Icons.Default.PlayArrow, contentDescription = null, tint = palette.secondary,
+                modifier = Modifier.size(22.dp))
         }
     }
 }
