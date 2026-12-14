@@ -28,10 +28,11 @@ CineTor is an Android-first fork of Torrent Player with a native Rust torrent en
 | 145: NewPipe integration | CI #47 successful; owner reports online playback works; regression tests pending | Pinned extractor, isolated online adapter and HTTPS playback |
 | 146: Online media UI follow-up | CI #48 successful; owner screenshots confirm dock and online page | Four-tab Liquid Glass dock and matching online search components |
 | 147: Advanced Online Player | CI #49 successful; signed APK; device tests pending | Custom controls, quality switching, fullscreen, gestures and audio/scale/speed controls |
-| 148: Video-first Online Player refinement | CI #51 successful; signed APK; owner testing pending | Portrait watch page, persistent controls, glass tiles and playback details |
-| 149 (provisional): Online Queue & Up Next | Isolated Kotlin draft; integration gated on v148 owner testing | Manual queue, related metadata, opt-in autoplay, repeat/shuffle and lifecycle |
-| 150 (provisional): Playlist management & import | Isolated SQLite prototype; integration pending | Local playlists, remote import, pagination, durable storage |
+| 148: Video-first Online Player refinement | CI #51 successful; owner screenshots confirm portrait and landscape playback; broader tests pending | Portrait watch page, persistent controls, glass tiles and playback details |
+| 149 (provisional): Online Queue & Up Next | Isolated provider/controller/player draft; persistence and tests pending | Manual queue, related metadata, opt-in autoplay, repeat/shuffle and lifecycle |
+| 150 (provisional): Playlist management & import | Isolated remote playlist adapter and SQLite prototype; integration pending | Local playlists, remote import, pagination, durable storage |
 | 151 (provisional): Verified extractor updates | Deferred; not implemented | Safe APK-based update pipeline; no remote executable JAR/DEX loading |
+| 152+ (provisional): Fullscreen polish and playback compatibility | Deferred by owner until prior milestones | Transparent cinematic overlay, reposition options, classify unavailable content; sign-in not assumed |
 | F-Droid publishing | Planned; no version assigned | Audit metadata, license/dependencies, reproducibility and disclosures before submitting |
 
 The earlier roadmap was described as 13 milestones. Its full original wording/order is not recoverable from the available chat excerpts; the table reconstructs known work and decisions using Git history and owner instructions, rather than inventing missing milestones.
