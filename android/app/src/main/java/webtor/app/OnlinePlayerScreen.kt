@@ -76,10 +76,11 @@ internal fun OnlinePlayerScreen(
     window: Window, onBack: () -> Unit, onFullscreen: () -> Unit, onQuality: (Int) -> Unit,
     onSpeed: (Float) -> Unit, onFitMode: (Int) -> Unit, onTogglePlay: () -> Unit,
     onAudio: (Tracks.Group?, Int) -> Unit, onRetry: () -> Unit,
-    upcoming: List<Pair<QueueEntry, OnlineResult>>, queueState: OnlineQueueState,
+    upcoming: List<Pair<QueueEntry, OnlineResult>>, queueState: OnlineQueueState, queueSaveFailed: Boolean,
     onQueueSelect: (String) -> Unit, onQueueNext: () -> Unit, onQueuePrevious: () -> Unit,
     onQueueAutoplay: (Boolean) -> Unit, onQueueRepeat: () -> Unit, onQueueShuffle: () -> Unit,
     onQueueRemove: (String) -> Unit, onQueueEnqueue: (String, Boolean) -> Unit,
+    onQueueMove: (String, Int) -> Unit,
 ) {
     val context = LocalContext.current
     val pageMode = !fullscreen && LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE
@@ -443,7 +444,10 @@ internal fun OnlinePlayerScreen(
                 Spacer(Modifier.height(8.dp))
                 if (upcoming.isEmpty()) Text(if (loading) "Loading related videos…" else "No upcoming videos",
                     color = Color(0xFFCCBBDD), style = MaterialTheme.typography.bodySmall)
-                upcoming.take(20).forEach { (entry, item) ->
+                if (queueSaveFailed) Text("Queue could not be saved on this device.",
+                    color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                var visibleCount by remember { mutableIntStateOf(20) }
+                upcoming.take(visibleCount).forEach { (entry, item) ->
                     key(entry.id) {
                         var actions by remember { mutableStateOf(false) }
                         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -456,15 +460,21 @@ internal fun OnlinePlayerScreen(
                             Box {
                                 TextButton(onClick = { actions = true }) { Text("⋮", color = PlayerWhite) }
                                 DropdownMenu(expanded = actions, onDismissRequest = { actions = false }) {
+                                    DropdownMenuItem(text = { Text("Play next") }, onClick = { actions = false; onQueueEnqueue(entry.id, true) })
                                     if (entry.origin == QueueOrigin.RELATED) {
-                                        DropdownMenuItem(text = { Text("Play next") }, onClick = { actions = false; onQueueEnqueue(entry.id, true) })
                                         DropdownMenuItem(text = { Text("Add to queue") }, onClick = { actions = false; onQueueEnqueue(entry.id, false) })
+                                    } else {
+                                        DropdownMenuItem(text = { Text("Move up") }, onClick = { actions = false; onQueueMove(entry.id, -1) })
+                                        DropdownMenuItem(text = { Text("Move down") }, onClick = { actions = false; onQueueMove(entry.id, 1) })
                                     }
                                     DropdownMenuItem(text = { Text("Remove") }, onClick = { actions = false; onQueueRemove(entry.id) })
                                 }
                             }
                         }
                     }
+                }
+                if (upcoming.size > visibleCount) {
+                    TextButton(onClick = { visibleCount += 20 }) { Text("Show more (${upcoming.size - visibleCount})") }
                 }
             }
         }
