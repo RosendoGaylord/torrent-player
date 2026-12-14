@@ -76,6 +76,10 @@ internal fun OnlinePlayerScreen(
     window: Window, onBack: () -> Unit, onFullscreen: () -> Unit, onQuality: (Int) -> Unit,
     onSpeed: (Float) -> Unit, onFitMode: (Int) -> Unit, onTogglePlay: () -> Unit,
     onAudio: (Tracks.Group?, Int) -> Unit, onRetry: () -> Unit,
+    upcoming: List<Pair<QueueEntry, OnlineResult>>, queueState: OnlineQueueState,
+    onQueueSelect: (String) -> Unit, onQueueNext: () -> Unit, onQueuePrevious: () -> Unit,
+    onQueueAutoplay: (Boolean) -> Unit, onQueueRepeat: () -> Unit, onQueueShuffle: () -> Unit,
+    onQueueRemove: (String) -> Unit, onQueueEnqueue: (String, Boolean) -> Unit,
 ) {
     val context = LocalContext.current
     val pageMode = !fullscreen && LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE
@@ -421,6 +425,47 @@ internal fun OnlinePlayerScreen(
                 Spacer(Modifier.height(10.dp))
                 Text("Swipe video: brightness · volume · seek. Double tap to skip 10 seconds.",
                     color = Color(0xFFCCBBDD), style = MaterialTheme.typography.labelSmall)
+            }
+            OnlineGlassPanel(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Up Next", color = PlayerWhite, fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    Text("Autoplay", color = Color(0xFFCCBBDD), style = MaterialTheme.typography.labelMedium)
+                    Spacer(Modifier.width(6.dp))
+                    Switch(checked = queueState.autoplay, onCheckedChange = onQueueAutoplay)
+                }
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OnlineChip("Previous", "Previous video", onClick = onQueuePrevious)
+                    OnlineChip("Next", "Next video", enabled = upcoming.isNotEmpty() || queueState.repeat == QueueRepeat.ALL, onClick = onQueueNext)
+                    OnlineChip(if (queueState.shuffleSeed == null) "Shuffle off" else "Shuffle on", "Shuffle queue", onClick = onQueueShuffle)
+                    OnlineChip("Repeat " + queueState.repeat.name.lowercase(), "Repeat mode", onClick = onQueueRepeat)
+                }
+                Spacer(Modifier.height(8.dp))
+                if (upcoming.isEmpty()) Text(if (loading) "Loading related videos…" else "No upcoming videos",
+                    color = Color(0xFFCCBBDD), style = MaterialTheme.typography.bodySmall)
+                upcoming.take(20).forEach { (entry, item) ->
+                    key(entry.id) {
+                        var actions by remember { mutableStateOf(false) }
+                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { onQueueSelect(entry.id) }.padding(8.dp)) {
+                                Text(item.title, color = PlayerWhite, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                    style = MaterialTheme.typography.bodyMedium)
+                                Text(item.uploader + if (item.duration > 0) " · " + PlayerGestures.clock(item.duration.toDouble()) else "",
+                                    color = Color(0xFFCCBBDD), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                            }
+                            Box {
+                                TextButton(onClick = { actions = true }) { Text("⋮", color = PlayerWhite) }
+                                DropdownMenu(expanded = actions, onDismissRequest = { actions = false }) {
+                                    if (entry.origin == QueueOrigin.RELATED) {
+                                        DropdownMenuItem(text = { Text("Play next") }, onClick = { actions = false; onQueueEnqueue(entry.id, true) })
+                                        DropdownMenuItem(text = { Text("Add to queue") }, onClick = { actions = false; onQueueEnqueue(entry.id, false) })
+                                    }
+                                    DropdownMenuItem(text = { Text("Remove") }, onClick = { actions = false; onQueueRemove(entry.id) })
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }

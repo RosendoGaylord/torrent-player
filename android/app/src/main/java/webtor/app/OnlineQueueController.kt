@@ -34,6 +34,12 @@ internal class OnlineQueueController(initial: OnlineResult, initialItems: List<O
         state = OnlineQueuePolicy.related(state, state.generation, candidates)
         prune()
     }
+    fun enqueueSuggestion(id: String, priority: Boolean) {
+        val suggestion = state.related.firstOrNull { it.id == id } ?: return
+        val media = item(suggestion) ?: return
+        append(media, priority)
+        if (state.explicit.any { it.mediaKey == media.page }) remove(id)
+    }
     fun append(item: OnlineResult, priority: Boolean = false) {
         if (OnlineService.fromPage(item.page) == null) return
         state = OnlineQueuePolicy.append(state, entry(item, QueueOrigin.USER), priority)
