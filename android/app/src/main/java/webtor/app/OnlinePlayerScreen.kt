@@ -1,0 +1,422 @@
+package webtor.app
+
+import android.content.Context
+import android.media.AudioManager
+import android.view.Window
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Forward10
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.FullscreenExit
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Replay10
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.C
+import androidx.media3.common.Player
+import androidx.media3.common.Tracks
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import kotlinx.coroutines.delay
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+private val PlayerPurple = Color(0xFFC084FC)
+private val PlayerWhite = Color(0xFFF6F1FF)
+
+private enum class OnlineMenu { Quality, Speed, Audio, Scale }
+
+/** Dark glass overlays rather than an opaque default Media3 controller. */
+@androidx.annotation.OptIn(UnstableApi::class)
+@Composable
+internal fun OnlinePlayerScreen(
+    player: ExoPlayer?, title: String, loading: Boolean, error: String?,
+    fullscreen: Boolean, requestedQuality: Int, autoCap: Int, qualities: List<Int>,
+    adaptive: Boolean, tracks: Tracks, audioOnly: Boolean, speed: Float, fitMode: Int,
+    window: Window, onBack: () -> Unit, onFullscreen: () -> Unit, onQuality: (Int) -> Unit,
+    onSpeed: (Float) -> Unit, onFitMode: (Int) -> Unit, onTogglePlay: () -> Unit,
+    onAudio: (Tracks.Group?, Int) -> Unit, onRetry: () -> Unit,
+) {
+    val context = LocalContext.current
+    val audio = remember(context) { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
+    val currentPlayer by rememberUpdatedState(player)
+    val currentToggle by rememberUpdatedState(onTogglePlay)
+    var controls by remember { mutableStateOf(true) }
+    var menu by remember { mutableStateOf<OnlineMenu?>(null) }
+    var interactionEpoch by remember { mutableIntStateOf(0) }
+    var position by remember { mutableLongStateOf(0L) }
+    var duration by remember { mutableLongStateOf(0L) }
+    var buffered by remember { mutableLongStateOf(0L) }
+    var playing by remember { mutableStateOf(false) }
+    var wantsPlay by remember { mutableStateOf(false) }
+    var seekable by remember { mutableStateOf(false) }
+    var actualHeight by remember { mutableIntStateOf(0) }
+    var scrub by remember { mutableStateOf<Float?>(null) }
+    var gestureActive by remember { mutableStateOf(false) }
+    var gestureText by remember { mutableStateOf<String?>(null) }
+    fun showControls() { controls = true; interactionEpoch++ }
+    fun seekBy(delta: Long) {
+        val p = currentPlayer ?: return
+        if (!p.isCurrentMediaItemSeekable || p.duration <= 0L || p.duration == C.TIME_UNSET) return
+        p.seekTo((p.currentPosition + delta).coerceIn(0L, p.duration))
+        gestureText = if (delta > 0) "+10 s" else "−10 s"
+        showControls()
+    }
+
+    LaunchedEffect(player) {
+        controls = true
+        scrub = null
+        gestureActive = false
+        if (player == null) {
+            playing = false
+            wantsPlay = false
+            seekable = false
+            actualHeight = 0
+        } else {
+            while (currentPlayer === player) {
+                position = player.currentPosition.coerceAtLeast(0L)
+                duration = player.duration.takeIf { it > 0L && it != C.TIME_UNSET } ?: 0L
+                buffered = player.bufferedPosition.coerceAtLeast(0L)
+                playing = player.isPlaying
+                wantsPlay = player.playWhenReady && player.playbackState != Player.STATE_ENDED
+                seekable = player.isCurrentMediaItemSeekable && duration > 0
+                actualHeight = player.videoSize.height.coerceAtLeast(0)
+                delay(200)
+            }
+        }
+    }
+    LaunchedEffect(controls, playing, loading, menu, scrub, gestureActive, interactionEpoch) {
+        if (controls && playing && !loading && menu == null && scrub == null && !gestureActive) {
+            delay(3500)
+            controls = false
+        }
+    }
+    LaunchedEffect(playing, error) { if (!playing || error != null) controls = true }
+    LaunchedEffect(gestureText, gestureActive) {
+        if (gestureText != null && !gestureActive) { delay(850); gestureText = null }
+    }
+
+    val scaleNames = listOf("Fit", "Fill", "Zoom")
+    val mode = when (fitMode) {
+        1 -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+        2 -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+        else -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+    }
+    val displayPosition = scrub?.let { (it * duration).toLong() } ?: position
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        AndroidView(
+            factory = { ctx ->
+                PlayerView(ctx).apply {
+                    useController = false
+                    setShutterBackgroundColor(android.graphics.Color.BLACK)
+                    keepScreenOn = true
+                }
+            },
+            update = { view ->
+                if (view.player !== player) view.player = player
+                view.resizeMode = mode
+            },
+            modifier = Modifier.fillMaxSize(),
+        )
+
+        // Only the video touch layer receives gestures; the controls above it consume their own input.
+        Box(Modifier.fillMaxSize()
+            .pointerInput(player) {
+                detectTapGestures(
+                    onTap = { if (controls) controls = false else showControls() },
+                    onDoubleTap = { point ->
+                        when (PlayerGestures.side(point.x, size.width.toFloat())) {
+                            -1 -> seekBy(-10_000L)
+                            1 -> seekBy(10_000L)
+                            else -> { currentToggle(); showControls() }
+                        }
+                    },
+                )
+            }
+            .pointerInput(player) {
+                var dx = 0f
+                var dy = 0f
+                var startX = 0f
+                var startPos = 0L
+                var startBrightness = 0.5f
+                var startVolume = 0f
+                var target = 0L
+                var drag = PlayerGestures.Drag.NONE
+                detectDragGestures(
+                    onDragStart = { start ->
+                        dx = 0f; dy = 0f; startX = start.x
+                        startPos = currentPlayer?.currentPosition ?: 0L
+                        startBrightness = window.attributes.screenBrightness.takeIf { it >= 0f } ?: 0.5f
+                        val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+                        startVolume = audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / max
+                        drag = PlayerGestures.Drag.NONE
+                        target = startPos
+                        gestureActive = true
+                        showControls()
+                    },
+                    onDragEnd = {
+                        val p = currentPlayer
+                        if (drag == PlayerGestures.Drag.SEEK && p != null && p.isCurrentMediaItemSeekable && p.duration > 0L)
+                            p.seekTo(target.coerceIn(0L, p.duration))
+                        gestureActive = false
+                        interactionEpoch++
+                    },
+                    onDragCancel = { gestureActive = false; interactionEpoch++ },
+                ) { change, amount ->
+                    change.consume()
+                    dx += amount.x
+                    dy += amount.y
+                    if (drag == PlayerGestures.Drag.NONE && (abs(dx) > 12f || abs(dy) > 12f)) {
+                        drag = if (abs(dx) > abs(dy) * 1.4f) PlayerGestures.Drag.SEEK
+                            else if (abs(dy) > abs(dx)) {
+                                if (startX < size.width / 2f) PlayerGestures.Drag.BRIGHTNESS else PlayerGestures.Drag.VOLUME
+                            } else PlayerGestures.Drag.NONE
+                    }
+                    when (drag) {
+                        PlayerGestures.Drag.BRIGHTNESS -> {
+                            val value = PlayerGestures.level(startBrightness, dy, size.height.coerceAtLeast(1).toFloat()).coerceAtLeast(0.02f)
+                            window.attributes = window.attributes.apply { screenBrightness = value }
+                            gestureText = "Brightness ${(value * 100).roundToInt()}%"
+                        }
+                        PlayerGestures.Drag.VOLUME -> {
+                            val value = PlayerGestures.level(startVolume, dy, size.height.coerceAtLeast(1).toFloat())
+                            val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+                            val level = (value * max).roundToInt()
+                            runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, level, 0) }
+                            gestureText = "Volume ${(level * 100f / max).roundToInt()}%"
+                        }
+                        PlayerGestures.Drag.SEEK -> {
+                            val p = currentPlayer
+                            if (p != null && p.isCurrentMediaItemSeekable && p.duration > 0L) {
+                                target = (startPos + (dx / size.width.coerceAtLeast(1) * 120_000f).toLong()).coerceIn(0L, p.duration)
+                                gestureText = PlayerGestures.clock(target / 1000.0)
+                            }
+                        }
+                        else -> Unit
+                    }
+                }
+            })
+
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 12.dp, vertical = 8.dp)) {
+            val show = controls || error != null || loading
+            AnimatedVisibility(visible = show, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.TopCenter)) {
+                OnlineGlassPanel(Modifier.widthIn(max = 720.dp).fillMaxWidth()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OnlineIcon(Icons.Default.ArrowBack, "Back", onBack, size = 42.dp)
+                        Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
+                            Text(title, color = PlayerWhite, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Text(if (audioOnly) "Online audio" else if (actualHeight > 0) "Online video · ${actualHeight}p" else "Online video",
+                                color = Color(0xFFCCBBDD), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                        }
+                        OnlineIcon(if (fullscreen) Icons.Default.FullscreenExit else Icons.Default.Fullscreen,
+                            if (fullscreen) "Exit fullscreen" else "Fullscreen", onFullscreen, size = 42.dp)
+                    }
+                }
+            }
+
+            if (loading && error == null) {
+                CircularProgressIndicator(Modifier.align(Alignment.Center).size(40.dp), color = PlayerPurple, strokeWidth = 3.dp)
+            } else if (error == null) {
+                AnimatedVisibility(visible = controls, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.Center)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                        OnlineIcon(Icons.Default.Replay10, "Back 10 seconds", { seekBy(-10_000L) }, enabled = seekable, size = 52.dp)
+                        OnlineIcon(if (wantsPlay) Icons.Default.Pause else Icons.Default.PlayArrow,
+                            if (wantsPlay) "Pause" else "Play", { onTogglePlay(); showControls() },
+                            enabled = player != null, selected = true, size = 68.dp)
+                        OnlineIcon(Icons.Default.Forward10, "Forward 10 seconds", { seekBy(10_000L) }, enabled = seekable, size = 52.dp)
+                    }
+                }
+            }
+
+            error?.let { message ->
+                OnlineGlassPanel(Modifier.align(Alignment.Center).widthIn(max = 440.dp).fillMaxWidth()) {
+                    Text(message, color = PlayerWhite, style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.height(10.dp))
+                    SettingsButton(onClick = { showControls(); onRetry() }, modifier = Modifier.fillMaxWidth()) { Text("Retry playback") }
+                }
+            }
+
+            gestureText?.let { value ->
+                OnlineGlassPanel(Modifier.align(Alignment.CenterEnd).padding(end = 6.dp)) {
+                    Text(value, color = PlayerWhite, style = MaterialTheme.typography.labelLarge)
+                }
+            }
+
+            AnimatedVisibility(visible = show, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.BottomCenter)) {
+                OnlineGlassPanel(Modifier.widthIn(max = 720.dp).fillMaxWidth()) {
+                    if (duration > 0L) {
+                        val playedFraction = (displayPosition.toDouble() / duration).toFloat().coerceIn(0f, 1f)
+                        val bufferFraction = (buffered.toDouble() / duration).toFloat().coerceIn(0f, 1f)
+                        Box(Modifier.fillMaxWidth().height(44.dp)) {
+                            // A separate buffered layer remains visible behind the interactive seek bar.
+                            Box(Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 12.dp)
+                                .height(8.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f))) {
+                                Box(Modifier.fillMaxHeight().fillMaxWidth(bufferFraction).background(Color(0xFF9F8CB6)))
+                            }
+                            Slider(
+                                value = playedFraction,
+                                onValueChange = { value -> scrub = value; showControls() },
+                                onValueChangeFinished = {
+                                    val value = scrub
+                                    val p = currentPlayer
+                                    if (value != null && p != null && p.isCurrentMediaItemSeekable && p.duration > 0L)
+                                        p.seekTo((value * p.duration).toLong().coerceIn(0L, p.duration))
+                                    scrub = null
+                                    showControls()
+                                },
+                                enabled = seekable,
+                                colors = SliderDefaults.colors(thumbColor = PlayerWhite, activeTrackColor = PlayerPurple,
+                                    inactiveTrackColor = Color.Transparent, disabledInactiveTrackColor = Color.Transparent),
+                                modifier = Modifier.align(Alignment.Center).fillMaxWidth(),
+                            )
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(PlayerGestures.clock(displayPosition / 1000.0), color = PlayerWhite, style = MaterialTheme.typography.labelMedium)
+                            Text(PlayerGestures.clock(duration / 1000.0), color = Color(0xFFCCBBDD), style = MaterialTheme.typography.labelMedium)
+                        }
+                    } else if (player != null && player.isCurrentMediaItemLive) {
+                        Text("LIVE", color = PlayerPurple, style = MaterialTheme.typography.labelLarge)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (!audioOnly) OnlineChip(if (requestedQuality == 0) "Auto" else "${requestedQuality}p", "Video quality", enabled = qualities.isNotEmpty() || requestedQuality != 0) {
+                            menu = OnlineMenu.Quality; showControls()
+                        }
+                        OnlineChip("${speed}×", "Playback speed") { menu = OnlineMenu.Speed; showControls() }
+                        OnlineChip("Audio", "Audio tracks", enabled = tracks.groups.any { it.type == C.TRACK_TYPE_AUDIO }) { menu = OnlineMenu.Audio; showControls() }
+                        if (!audioOnly) OnlineChip(scaleNames.getOrElse(fitMode) { "Fit" }, "Video scaling") { menu = OnlineMenu.Scale; showControls() }
+                    }
+                }
+            }
+        }
+    }
+
+    menu?.let { type ->
+        AlertDialog(
+            onDismissRequest = { menu = null; showControls() },
+            title = { Text(when (type) {
+                OnlineMenu.Quality -> "Video quality"
+                OnlineMenu.Speed -> "Playback speed"
+                OnlineMenu.Audio -> "Audio tracks"
+                OnlineMenu.Scale -> "Video scaling"
+            }) },
+            text = {
+                Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    when (type) {
+                        OnlineMenu.Quality -> {
+                            Text(if (adaptive) "Adaptive streaming available" else "Direct streams may briefly buffer when switched.",
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            OnlineChoice("Auto · up to ${autoCap}p", requestedQuality == 0) { onQuality(0); menu = null; showControls() }
+                            qualities.forEach { height ->
+                                OnlineChoice("${height}p" + if (height == actualHeight) " · playing" else "", requestedQuality == height) {
+                                    onQuality(height); menu = null; showControls()
+                                }
+                            }
+                        }
+                        OnlineMenu.Speed -> listOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f).forEach { value ->
+                            OnlineChoice(if (value == 1f) "Normal (1×)" else "${value}×", speed == value) {
+                                onSpeed(value); menu = null; showControls()
+                            }
+                        }
+                        OnlineMenu.Audio -> {
+                            OnlineChoice("Auto", false) { onAudio(null, 0); menu = null; showControls() }
+                            var number = 0
+                            tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }.forEach { group ->
+                                for (index in 0 until group.length) {
+                                    if (!group.isTrackSupported(index)) continue
+                                    val format = group.getTrackFormat(index)
+                                    number++
+                                    val label = format.label ?: format.language ?: "Track $number"
+                                    val bitrate = if (format.bitrate > 0) " · ${format.bitrate / 1000} kbps" else ""
+                                    OnlineChoice(label + bitrate, group.isTrackSelected(index)) {
+                                        onAudio(group, index); menu = null; showControls()
+                                    }
+                                }
+                            }
+                        }
+                        OnlineMenu.Scale -> scaleNames.forEachIndexed { index, label ->
+                            OnlineChoice(label, fitMode == index) { onFitMode(index); menu = null; showControls() }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { menu = null; showControls() }) { Text("Close") } },
+        )
+    }
+}
+
+@Composable
+private fun OnlineGlassPanel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(24.dp)
+    val reduced = LocalReducedEffects.current
+    Column(modifier.clip(shape)
+        .background(if (reduced) Brush.verticalGradient(listOf(Color(0xFF1D1727), Color(0xFF1D1727)))
+            else Brush.verticalGradient(listOf(Color(0xE8382B4B), Color(0xE6120F1C))))
+        .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.55f), Color(0xFF8B5CF6).copy(alpha = 0.35f))), shape)
+        .padding(12.dp), content = content)
+}
+
+@Composable
+private fun OnlineIcon(icon: ImageVector, description: String, onClick: () -> Unit,
+    enabled: Boolean = true, selected: Boolean = false, size: Dp = 48.dp) {
+    val source = remember { MutableInteractionSource() }
+    IconButton(onClick = onClick, enabled = enabled, interactionSource = source,
+        modifier = Modifier.size(size).settingsPress(source).clip(CircleShape)
+            .background(Brush.verticalGradient(if (selected) listOf(Color(0xFF8B5CF6), Color(0xFF6330B5))
+                else listOf(Color(0xD93F3350), Color(0xB51C1528))))
+            .border(1.dp, Color.White.copy(alpha = if (selected) 0.6f else 0.25f), CircleShape)) {
+        Icon(icon, description, tint = PlayerWhite.copy(alpha = if (enabled) 1f else 0.35f),
+            modifier = Modifier.size(if (selected) 34.dp else 25.dp))
+    }
+}
+
+@Composable
+private fun OnlineChip(label: String, description: String, enabled: Boolean = true, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    Box(Modifier.heightIn(min = 44.dp).settingsPress(source).clip(CircleShape)
+        .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.15f), Color.White.copy(alpha = 0.05f))))
+        .border(1.dp, Color.White.copy(alpha = 0.24f), CircleShape)
+        .clickable(enabled = enabled, onClickLabel = description, interactionSource = source, indication = null, onClick = onClick)
+        .padding(horizontal = 16.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
+        Text(label, color = PlayerWhite.copy(alpha = if (enabled) 1f else 0.4f), style = MaterialTheme.typography.labelLarge,
+            maxLines = 1)
+    }
+}
+
+@Composable
+private fun OnlineChoice(label: String, selected: Boolean, onClick: () -> Unit) {
+    if (selected) SettingsButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) { Text(label) }
+    else SettingsOutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) { Text(label) }
+}

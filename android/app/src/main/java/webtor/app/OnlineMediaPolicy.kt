@@ -38,13 +38,25 @@ internal enum class OnlineDelivery { Progressive, Hls, Dash }
 internal data class OnlineTrack(val url: String, val delivery: OnlineDelivery, val height: Int = 0,
     val bitrate: Int = 0, val codec: String = "")
 internal data class OnlineCandidate(val video: OnlineTrack, val audio: OnlineTrack? = null)
-internal data class OnlineResolved(val title: String, val live: Boolean, val candidates: List<OnlineCandidate>)
+internal data class OnlineResolved(
+    val title: String, val live: Boolean, val candidates: List<OnlineCandidate>,
+    val qualityCandidates: List<OnlineCandidate> = candidates, val audioOnly: Boolean = false,
+)
+
+/** Manual switching is exact for direct files; manifest tracks are selected by Media3. */
+internal fun onlineQualityQueue(result: OnlineResolved, height: Int): List<OnlineCandidate> {
+    if (height <= 0 || result.audioOnly) return result.candidates
+    val exact = result.qualityCandidates.filter { it.video.height == height }
+    return (exact.ifEmpty {
+        result.qualityCandidates.filter { it.video.height == 0 && it.video.delivery != OnlineDelivery.Progressive }
+    }).take(6)
+}
 
 /** Prefer resolution within the user's cap, then compatible AVC/AAC where
  * available; keep a few fallbacks. Do not pair separate manifest periods. */
 internal fun onlineCandidates(muxed: List<OnlineTrack>, videoOnly: List<OnlineTrack>,
     audio: List<OnlineTrack>, manifests: List<OnlineTrack>, audioOnly: Boolean,
-    live: Boolean, maxHeight: Int): List<OnlineCandidate> {
+    live: Boolean, maxHeight: Int, limit: Int = 6): List<OnlineCandidate> {
     fun usable(t: OnlineTrack) = isOnlineMediaUrl(t.url)
     val progressiveAudio = audio.filter { usable(it) && it.delivery == OnlineDelivery.Progressive }
         .sortedWith(compareByDescending<OnlineTrack> { it.codec.startsWith("mp4a", true) }
@@ -65,5 +77,5 @@ internal fun onlineCandidates(muxed: List<OnlineTrack>, videoOnly: List<OnlineTr
     val primary = choices.distinctBy { it.video.height }
     val alternate = choices.filterNot { it in primary }
     val ordered = if (live) manifestChoices + primary + alternate else primary + manifestChoices + alternate
-    return ordered.distinctBy { it.video.url to it.audio?.url }.take(6)
+    return ordered.distinctBy { it.video.url to it.audio?.url }.take(limit.coerceAtLeast(1))
 }

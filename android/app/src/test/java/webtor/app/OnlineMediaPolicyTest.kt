@@ -26,6 +26,20 @@ class OnlineMediaPolicyTest {
         assertEquals(low, chosen.last().video)
         assertTrue(onlineCandidates(emptyList(), listOf(hd), emptyList(), emptyList(), false, false, 1080).isEmpty())
     }
+    @Test fun manualQualityCatalogAndQueue() {
+        fun track(n: String, h: Int) = OnlineTrack("https://cdn.example.com/$n", OnlineDelivery.Progressive, h)
+        val low = track("360", 360)
+        val high = track("2160", 2160)
+        val manifest = OnlineTrack("https://cdn.example.com/master", OnlineDelivery.Hls)
+        val initial = onlineCandidates(listOf(low, high), emptyList(), emptyList(), listOf(manifest), false, false, 1080)
+        val catalog = onlineCandidates(listOf(low, high), emptyList(), emptyList(), listOf(manifest), false, false, Int.MAX_VALUE, limit = 64)
+        val result = OnlineResolved("video", false, initial, catalog)
+        assertFalse(initial.any { it.video == high })
+        assertEquals(high, onlineQualityQueue(result, 2160).first().video)
+        assertEquals(initial, onlineQualityQueue(result, 0))
+        assertEquals(manifest, onlineQualityQueue(result, 720).first().video)
+        assertTrue(onlineQualityQueue(OnlineResolved("video", false, listOf(OnlineCandidate(low))), 2160).isEmpty())
+    }
     @Test fun manifestPreferredForLive() {
         val hls = OnlineTrack("https://cdn.example.com/live", OnlineDelivery.Hls)
         val file = OnlineTrack("https://cdn.example.com/video", OnlineDelivery.Progressive, 720)

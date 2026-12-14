@@ -72,10 +72,13 @@ internal object NewPipeMediaProvider : OnlineMediaProvider {
             val manifests = listOfNotNull(
                 info.hlsUrl?.takeIf(::isOnlineMediaUrl)?.let { OnlineTrack(it, OnlineDelivery.Hls) },
                 info.dashMpdUrl?.takeIf(::isOnlineMediaUrl)?.let { OnlineTrack(it, OnlineDelivery.Dash) })
-            val candidates = onlineCandidates(info.videoStreams.mapNotNull(::video), info.videoOnlyStreams.mapNotNull(::video),
-                info.audioStreams.mapNotNull(::sound), manifests, audioOnly, live, maxHeight)
+            val muxed = info.videoStreams.mapNotNull(::video)
+            val videoOnly = info.videoOnlyStreams.mapNotNull(::video)
+            val audio = info.audioStreams.mapNotNull(::sound)
+            val candidates = onlineCandidates(muxed, videoOnly, audio, manifests, audioOnly, live, maxHeight)
+            val catalog = onlineCandidates(muxed, videoOnly, audio, manifests, audioOnly, live, Int.MAX_VALUE, limit = 64)
             if (candidates.isEmpty()) throw IOException("No supported HTTPS stream is available")
-            OnlineResolved(info.name, live, candidates)
+            OnlineResolved(info.name, live, candidates, catalog, audioOnly)
         }
     }
 }

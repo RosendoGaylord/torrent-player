@@ -1,46 +1,59 @@
 package webtor.app
 
+import android.content.pm.ActivityInfo
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.MergingMediaSource
-import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-/** Independent HTTPS player. Re-resolve the page instead of persisting expiring CDN URLs. */
+/** Independent HTTPS player. Keep the existing extractor, DNS and bounded recovery path. */
 @androidx.annotation.OptIn(UnstableApi::class)
 class OnlinePlaybackActivity : ComponentActivity() {
     private var player by mutableStateOf<ExoPlayer?>(null)
     private var title by mutableStateOf("Online media")
     private var loading by mutableStateOf(false)
     private var error by mutableStateOf<String?>(null)
+    private var fullscreen by mutableStateOf(false)
+    private var quality by mutableIntStateOf(0)
+    private var speed by mutableFloatStateOf(1f)
+    private var fitMode by mutableIntStateOf(0)
+    private var qualities by mutableStateOf<List<Int>>(emptyList())
+    private var tracks by mutableStateOf(Tracks.EMPTY)
+    private var audioOnly by mutableStateOf(false)
+    private var adaptive by mutableStateOf(false)
     private var page = ""
     private var maxHeight = 1080
     private var job: Job? = null
     private var generation = 0
     private var resolved: OnlineResolved? = null
+    private var queue = emptyList<OnlineCandidate>()
     private var candidateIndex = 0
     private var refreshed = false
     private var resumeAt = 0L
     private var foreground = false
+    private var desiredPlay = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,32 +61,71 @@ class OnlinePlaybackActivity : ComponentActivity() {
         if (OnlineService.fromPage(page) == null) { finish(); return }
         maxHeight = intent.getIntExtra("maxHeight", 1080).coerceIn(360, 2160)
         resumeAt = savedInstanceState?.getLong("position") ?: 0L
-        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        quality = savedInstanceState?.getInt("quality") ?: 0
+        speed = savedInstanceState?.getFloat("speed", 1f) ?: 1f
+        fitMode = savedInstanceState?.getInt("fitMode") ?: 0
+        desiredPlay = savedInstanceState?.getBoolean("play", true) ?: true
+        fullscreen = savedInstanceState?.getBoolean("fullscreen") ?: false
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        volumeControlStream = android.media.AudioManager.STREAM_MUSIC
+        if (fullscreen) setFullscreenMode(true)
         setContent {
             val state by (application as WebtorApp).session.ui.collectAsState()
-            GaleTheme(dark = state.darkTheme, theme = state.appTheme, reducedEffects = state.reducedEffects,
-                dynamicColors = state.dynamicColors) {
-                Column(Modifier.fillMaxSize().padding(8.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = { finish() }) { Text("Back") }
-                        Text(title, modifier = Modifier.weight(1f).padding(top = 10.dp), maxLines = 2)
-                    }
-                    if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-                    AndroidView(factory = { ctx -> PlayerView(ctx).apply { useController = true } },
-                        update = { view -> view.player = player }, modifier = Modifier.fillMaxWidth().weight(1f))
-                    error?.let {
-                        Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(8.dp))
-                        Button(onClick = { refreshed = false; resolve(resumeAt) }) { Text("Retry with fresh stream") }
+            // Cinema controls stay legible on the black video surface in either app theme.
+            GaleTheme(dark = true, theme = AppTheme.LIQUID_GLASS, reducedEffects = state.reducedEffects,
+                dynamicColors = false, glassRendering = state.glassRendering,
+                glassRefraction = state.glassRefraction, glassBlur = state.glassBlur,
+                glassReflection = state.glassReflection, glassTransparency = state.glassTransparency) {
+                BackHandler(enabled = fullscreen) { setFullscreenMode(false) }
+                LaunchedEffect(fullscreen) {
+                    WindowInsetsControllerCompat(window, window.decorView).apply {
+                        systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                        if (fullscreen) hide(WindowInsetsCompat.Type.systemBars()) else show(WindowInsetsCompat.Type.systemBars())
                     }
                 }
+                OnlinePlayerScreen(
+                    player = player, title = title, loading = loading, error = error,
+                    fullscreen = fullscreen, requestedQuality = quality, autoCap = maxHeight,
+                    qualities = qualities, adaptive = adaptive, tracks = tracks, audioOnly = audioOnly,
+                    speed = speed, fitMode = fitMode, window = window,
+                    onBack = { if (fullscreen) setFullscreenMode(false) else finish() },
+                    onFullscreen = { setFullscreenMode(!fullscreen) },
+                    onQuality = ::selectQuality,
+                    onSpeed = { value -> speed = value; player?.setPlaybackSpeed(value) },
+                    onFitMode = { fitMode = it },
+                    onTogglePlay = { player?.let { p ->
+                        if (p.playbackState == Player.STATE_ENDED) {
+                            p.seekToDefaultPosition()
+                            desiredPlay = true
+                        } else desiredPlay = !p.playWhenReady
+                        p.playWhenReady = desiredPlay
+                    } },
+                    onAudio = ::selectAudio,
+                    onRetry = { rememberPlayback(); refreshed = false; resolve(resumeAt) },
+                )
             }
         }
+    }
+
+    private fun setFullscreenMode(enabled: Boolean) {
+        fullscreen = enabled
+        requestedOrientation = if (enabled) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
     }
 
     override fun onStart() {
         super.onStart()
         foreground = true
         if (OnlineService.fromPage(page) != null && player == null && job?.isActive != true) resolve(resumeAt)
+    }
+
+    private fun rememberPlayback() {
+        player?.let { p ->
+            if (p.playbackState == Player.STATE_READY || p.playbackState == Player.STATE_ENDED || p.currentPosition > 0L)
+                resumeAt = p.currentPosition.coerceAtLeast(0L)
+            desiredPlay = p.playWhenReady
+        }
     }
 
     private fun resolve(position: Long) {
@@ -87,10 +139,15 @@ class OnlinePlaybackActivity : ComponentActivity() {
         job = lifecycleScope.launch {
             try {
                 val result = NewPipeMediaProvider.resolve(page, maxHeight)
-                if (token != generation || isFinishing) return@launch
+                if (token != generation || isFinishing || !foreground) return@launch
                 resolved = result
                 title = result.title
+                audioOnly = result.audioOnly
+                queue = onlineQualityQueue(result, quality)
+                // A changed service may no longer offer the previous manual quality.
+                if (queue.isEmpty()) { quality = 0; queue = result.candidates }
                 candidateIndex = 0
+                updateQualities(Tracks.EMPTY)
                 openCandidate()
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) {
@@ -101,12 +158,84 @@ class OnlinePlaybackActivity : ComponentActivity() {
         }
     }
 
+    private fun currentManifest(): Boolean =
+        queue.getOrNull(candidateIndex)?.video?.delivery?.let { it != OnlineDelivery.Progressive } == true
+
+    private fun updateQualities(current: Tracks) {
+        tracks = current
+        val videoGroups = current.groups.filter { it.type == C.TRACK_TYPE_VIDEO }
+        val direct = resolved?.qualityCandidates.orEmpty().map { it.video.height }.filter { it > 0 }
+        val manifestHeights = if (currentManifest()) videoGroups.flatMap { g ->
+            (0 until g.length).filter { g.isTrackSupported(it) }.map { g.getTrackFormat(it).height }.filter { it > 0 }
+        } else emptyList()
+        qualities = if (audioOnly) emptyList() else (direct + manifestHeights).distinct().sortedDescending()
+        adaptive = currentManifest() && videoGroups.any { it.isAdaptiveSupported }
+    }
+
+    private fun videoOverride(p: ExoPlayer, height: Int): TrackSelectionOverride? {
+        if (!currentManifest() || height <= 0) return null
+        for (group in p.currentTracks.groups) {
+            if (group.type != C.TRACK_TYPE_VIDEO) continue
+            val indexes = (0 until group.length).filter { group.isTrackSupported(it) && group.getTrackFormat(it).height == height }
+            if (indexes.isNotEmpty()) return TrackSelectionOverride(group.mediaTrackGroup, indexes.first())
+        }
+        return null
+    }
+
+    private fun applyVideoPreference(p: ExoPlayer) {
+        val builder = p.trackSelectionParameters.buildUpon().clearOverridesOfType(C.TRACK_TYPE_VIDEO)
+            .setMaxVideoSize(Int.MAX_VALUE, if (quality > 0) quality else maxHeight)
+        videoOverride(p, quality)?.let { builder.setOverrideForType(it) }
+        val next = builder.build()
+        if (p.trackSelectionParameters != next) p.trackSelectionParameters = next
+    }
+
+    private fun selectQuality(height: Int) {
+        if (height < 0 || (height > 0 && height !in qualities) || height == quality) return
+        val p = player
+        val result = resolved
+        if (p != null && currentManifest() && (height == 0 || videoOverride(p, height) != null)) {
+            quality = height
+            refreshed = false
+            applyVideoPreference(p)
+            return
+        }
+        val next = result?.let { onlineQualityQueue(it, height) }.orEmpty()
+        if (next.isEmpty()) {
+            // A previous resolution may have failed; allow Auto to re-resolve.
+            if (height == 0) { rememberPlayback(); quality = 0; refreshed = false; resolve(resumeAt) }
+            return
+        }
+        rememberPlayback()
+        quality = height
+        refreshed = false
+        queue = next
+        candidateIndex = 0
+        error = null
+        openCandidate()
+    }
+
+    private fun selectAudio(group: Tracks.Group?, index: Int) {
+        val p = player ?: return
+        val builder = p.trackSelectionParameters.buildUpon().clearOverridesOfType(C.TRACK_TYPE_AUDIO)
+        if (group != null) {
+            if (group !in p.currentTracks.groups || index !in 0 until group.length || !group.isTrackSupported(index)) return
+            builder.setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, index))
+        }
+        p.trackSelectionParameters = builder.build()
+    }
+
     private fun openCandidate() {
         val result = resolved ?: return
-        val candidate = result.candidates.getOrNull(candidateIndex) ?: run {
-            error = "Playback unavailable. Try again with a fresh stream or lower quality."; loading = false; return
+        val candidate = queue.getOrNull(candidateIndex) ?: run {
+            releasePlayer()
+            error = "Playback unavailable. Try again with a fresh stream or another quality."
+            loading = false
+            return
         }
         releasePlayer()
+        updateQualities(Tracks.EMPTY)
+        loading = true
         try {
             val client = AppDns.onlineClient()
             val factory = OkHttpDataSource.Factory(client).setUserAgent(ONLINE_USER_AGENT)
@@ -125,15 +254,21 @@ class OnlinePlaybackActivity : ComponentActivity() {
             val media = candidate.audio?.let { MergingMediaSource(primary, source(it)) } ?: primary
             val p = ExoPlayer.Builder(this).build()
             player = p
-            p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setMaxVideoSize(Int.MAX_VALUE, maxHeight).build()
+            applyVideoPreference(p)
+            p.setPlaybackSpeed(speed)
             p.addListener(object : Player.Listener {
+                override fun onTracksChanged(newTracks: Tracks) {
+                    if (player !== p) return
+                    updateQualities(newTracks)
+                    applyVideoPreference(p)
+                }
                 override fun onPlaybackStateChanged(state: Int) {
                     if (player !== p) return
                     loading = state == Player.STATE_BUFFERING || state == Player.STATE_IDLE
                 }
                 override fun onPlayerError(failure: PlaybackException) {
                     if (player !== p || isFinishing) return
-                    if (p.currentPosition > 0) resumeAt = p.currentPosition
+                    rememberPlayback()
                     // Do not release a player from inside its own listener.
                     lifecycleScope.launch {
                         kotlinx.coroutines.yield()
@@ -146,11 +281,11 @@ class OnlinePlaybackActivity : ComponentActivity() {
             p.setMediaSource(media)
             if (!result.live && resumeAt > 0) p.seekTo(resumeAt)
             p.prepare()
-            p.playWhenReady = foreground
+            p.playWhenReady = foreground && desiredPlay
         } catch (_: Exception) {
             releasePlayer()
             candidateIndex++
-            if (candidateIndex < result.candidates.size) openCandidate()
+            if (candidateIndex < queue.size) openCandidate()
             else { error = "No compatible stream could be opened."; loading = false }
         }
     }
@@ -158,24 +293,35 @@ class OnlinePlaybackActivity : ComponentActivity() {
     private fun releasePlayer() {
         val old = player
         player = null
+        tracks = Tracks.EMPTY
+        adaptive = false
         old?.release()
     }
 
     override fun onStop() {
         foreground = false
-        player?.let { if (it.currentPosition > 0) resumeAt = it.currentPosition }
+        rememberPlayback()
         generation++
         job?.cancel()
         job = null
         resolved = null
+        queue = emptyList()
         releasePlayer()
         refreshed = false
         super.onStop()
     }
+
     override fun onSaveInstanceState(outState: Bundle) {
-        outState.putLong("position", player?.currentPosition ?: resumeAt)
+        rememberPlayback()
+        outState.putLong("position", resumeAt)
+        outState.putInt("quality", quality)
+        outState.putFloat("speed", speed)
+        outState.putInt("fitMode", fitMode)
+        outState.putBoolean("play", desiredPlay)
+        outState.putBoolean("fullscreen", fullscreen)
         super.onSaveInstanceState(outState)
     }
+
     override fun onDestroy() {
         generation++
         job?.cancel()
