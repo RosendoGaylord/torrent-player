@@ -933,13 +933,13 @@ private fun AboutSection() {
         GroupDivider()
         SettingRow(
             title = "Source code",
-            supporting = "Free and open source.",
+            supporting = "CineTor source and build instructions.",
             onClick = { runCatching { uri.openUri(SOURCE_CODE_URL) } },
         )
         GroupDivider()
         SettingRow(
             title = "Open source licenses",
-            supporting = "Licenses of the libraries the app is built with.",
+            supporting = "© Torrent Player and CineTor contributors; NewPipeExtractor © Team NewPipe contributors. The combined Full edition is distributed under GNU GPL v3 or later. You may redistribute and modify it under that license. No warranty, to the extent permitted by law. Tap to view the license and component notices.",
             onClick = { runCatching { uri.openUri(NOTICES_URL) } },
         )
         GroupDivider()
@@ -1180,8 +1180,8 @@ private fun ValueBadge(text: String) {
 }
 
 private const val PRIVACY_POLICY_URL = "https://github.com/RosendoGaylord/torrent-player/blob/karmugilen/rust-engine/PRIVACY.md"
-private const val SOURCE_CODE_URL = "https://github.com/karmugilen/torrent-player"
-private const val NOTICES_URL = "https://github.com/karmugilen/torrent-player/blob/v2.4.4/NOTICE.md"
+private const val SOURCE_CODE_URL = "https://github.com/RosendoGaylord/torrent-player"
+private const val NOTICES_URL = "https://github.com/RosendoGaylord/torrent-player/blob/karmugilen/rust-engine/NOTICE.md"
 
 @Composable
 internal fun LiquidGlassSwitch(checked: Boolean) {
