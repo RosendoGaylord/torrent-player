@@ -3,18 +3,19 @@ package webtor.app
 import java.util.UUID
 
 /** Metadata only: never retain expiring media URLs in a queue. */
-internal class OnlineQueueController(initial: OnlineResult, initialItems: List<OnlineResult> = emptyList()) {
+internal class OnlineQueueController(initial: OnlineResult, initialItems: List<OnlineResult> = emptyList(), playlist: Boolean = false) {
     private val metadata = LinkedHashMap<String, OnlineResult>()
     private fun entry(item: OnlineResult, origin: QueueOrigin): QueueEntry {
         val key = item.page
         metadata[key] = item
         return QueueEntry(UUID.randomUUID().toString(), key, origin)
     }
-    private val start = entry(initial, QueueOrigin.USER)
-    var state = OnlineQueuePolicy.start(listOf(start) + initialItems.asSequence()
-        .filter { it.page != initial.page && OnlineService.fromPage(it.page) != null }
-        .distinctBy { it.page }.take(OnlineQueuePolicy.MAX_ENTRIES - 1)
-        .map { entry(it, QueueOrigin.USER) }.toList(), start.id)
+    private val origin = if (playlist) QueueOrigin.PLAYLIST else QueueOrigin.USER
+    private val start = entry(initial, origin)
+    private val validTail = initialItems.asSequence().filter { OnlineService.fromPage(it.page) != null }
+    var state = OnlineQueuePolicy.start(listOf(start) + (if (playlist) validTail else
+        validTail.filter { it.page != initial.page }.distinctBy { it.page })
+        .take(OnlineQueuePolicy.MAX_ENTRIES - 1).map { entry(it, origin) }.toList(), start.id)
         private set
 
     fun snapshot(): OnlineQueueSnapshot {

@@ -8,17 +8,17 @@ import java.util.UUID
 /** One bounded, app-private active queue. Named playlists use separate storage in v150. */
 internal object OnlineQueueSessions {
     private const val LIMIT = 1_500_000
-    private data class Launch(val id: String, val item: OnlineResult, val tail: List<OnlineResult>)
+    private data class Launch(val id: String, val item: OnlineResult, val tail: List<OnlineResult>, val playlist: Boolean)
     private var pending: Launch? = null
-    fun prepare(item: OnlineResult, tail: List<OnlineResult>): String {
+    fun prepare(item: OnlineResult, tail: List<OnlineResult>, playlist: Boolean = false): String {
         val id = UUID.randomUUID().toString()
-        pending = Launch(id, item, tail.take(OnlineQueuePolicy.MAX_ENTRIES - 1))
+        pending = Launch(id, item, tail.take(OnlineQueuePolicy.MAX_ENTRIES - 1), playlist)
         return id
     }
     fun consume(id: String?): OnlineQueueController? {
         val launch = pending?.takeIf { it.id == id } ?: return null
         pending = null
-        return OnlineQueueController(launch.item, launch.tail)
+        return OnlineQueueController(launch.item, launch.tail, launch.playlist)
     }
     private fun prefs(context: Context) = context.getSharedPreferences("online_active_queue", Context.MODE_PRIVATE)
     data class Saved(val id: String, val queue: OnlineQueueController, val position: Long, val maxHeight: Int)

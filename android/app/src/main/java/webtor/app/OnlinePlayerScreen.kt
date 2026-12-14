@@ -119,6 +119,7 @@ internal fun OnlinePlayerScreen(
     onSpeed: (Float) -> Unit, onFitMode: (Int) -> Unit, onTogglePlay: () -> Unit,
     onAudio: (Tracks.Group?, Int) -> Unit, onRetry: () -> Unit,
     backgroundPlayback: Boolean, onBackgroundPlayback: (Boolean) -> Unit,
+    currentItem: OnlineResult?,
     upcoming: List<Pair<QueueEntry, OnlineResult>>, queueState: OnlineQueueState, queueSaveFailed: Boolean,
     onQueueSelect: (String) -> Unit, onQueueNext: () -> Unit, onQueuePrevious: () -> Unit,
     onQueueAutoplay: (Boolean) -> Unit, onQueueRepeat: () -> Unit, onQueueShuffle: () -> Unit,
@@ -137,6 +138,7 @@ internal fun OnlinePlayerScreen(
     var locked by remember { mutableStateOf(false) }
     val currentFullscreen by rememberUpdatedState(onFullscreen)
     var menu by remember { mutableStateOf<OnlineMenu?>(null) }
+    var playlistTarget by remember { mutableStateOf<OnlineResult?>(null) }
     var interactionEpoch by remember { mutableIntStateOf(0) }
     var position by remember { mutableLongStateOf(0L) }
     var duration by remember { mutableLongStateOf(0L) }
@@ -566,6 +568,7 @@ internal fun OnlinePlayerScreen(
                     OnlineChip(if (queueState.shuffleSeed == null) "Shuffle off" else "Shuffle on", "Shuffle queue", onClick = onQueueShuffle)
                     OnlineChip("Repeat " + queueState.repeat.name.lowercase(), "Repeat mode", onClick = onQueueRepeat)
                 }
+                if (currentItem != null) OnlineChip("Save to playlist", "Save current video to playlist") { playlistTarget = currentItem }
                 Spacer(Modifier.height(8.dp))
                 if (upcoming.isEmpty()) Text(if (loading) "Loading related videos…" else "No upcoming videos",
                     color = palette.secondary, style = MaterialTheme.typography.bodySmall)
@@ -586,6 +589,7 @@ internal fun OnlinePlayerScreen(
                                 TextButton(onClick = { actions = true }) { Text("⋮", color = palette.foreground) }
                                 DropdownMenu(expanded = actions, onDismissRequest = { actions = false }) {
                                     DropdownMenuItem(text = { Text("Play next") }, onClick = { actions = false; onQueueEnqueue(entry.id, true) })
+                                    DropdownMenuItem(text = { Text("Save to playlist") }, onClick = { actions = false; playlistTarget = item })
                                     if (entry.origin == QueueOrigin.RELATED) {
                                         DropdownMenuItem(text = { Text("Add to queue") }, onClick = { actions = false; onQueueEnqueue(entry.id, false) })
                                     } else {
@@ -605,6 +609,9 @@ internal fun OnlinePlayerScreen(
         }
     }
 
+    playlistTarget?.let { item ->
+        OnlinePlaylistsDialog(onDismiss = { playlistTarget = null; showControls() }, saveItem = item)
+    }
     if (menu == OnlineMenu.Diagnostics) {
         OnlineDiagnosticsDialog(diagnostics, onDismiss = { menu = null; showControls() })
     } else menu?.let { type ->
@@ -672,6 +679,9 @@ internal fun OnlinePlayerScreen(
                             if (hasAudio) OnlineChoice("Audio tracks", false) { menu = OnlineMenu.Audio }
                             OnlineChoice("Up Next", false) { menu = OnlineMenu.Queue }
                             OnlineChoice("Playback diagnostics", false) { menu = OnlineMenu.Diagnostics }
+                            if (currentItem != null) OnlineChoice("Save to playlist", false) {
+                                menu = null; playlistTarget = currentItem
+                            }
                         }
                         OnlineMenu.Diagnostics -> Unit // The dedicated live dialog is shown above.
                         OnlineMenu.Queue -> {

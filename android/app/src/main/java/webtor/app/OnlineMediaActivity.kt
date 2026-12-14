@@ -32,6 +32,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.PlaylistAdd
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -82,6 +83,9 @@ internal fun OnlineMediaContent(modifier: Modifier = Modifier, bottomContentPadd
     var busy by remember { mutableStateOf(false) }
     var job by remember { mutableStateOf<Job?>(null) }
     var generation by remember { mutableIntStateOf(0) }
+    var playlists by remember { mutableStateOf(false) }
+    var saveTarget by remember { mutableStateOf<OnlineResult?>(null) }
+    var importUrl by remember { mutableStateOf<String?>(null) }
     fun play(page: String, selected: OnlineResult? = null) {
         val initial = selected ?: OnlineResult(page, "Online media", "", 0)
         val tail = if (selected != null) results.dropWhile { it.page != selected.page }.drop(1) else emptyList()
@@ -108,7 +112,10 @@ internal fun OnlineMediaContent(modifier: Modifier = Modifier, bottomContentPadd
         error = null
         busy = false
         if (term.contains("://")) {
-            if (OnlineService.fromPage(term) != null) play(term)
+            if (OnlineService.fromPage(term) == OnlineService.YouTube &&
+                java.net.URI(term).path == "/playlist" && OnlinePlaylistPolicy.youtubePlaylist(term) != null) {
+                importUrl = term; playlists = true
+            } else if (OnlineService.fromPage(term) != null) play(term)
             else error = "Paste a supported HTTPS video or audio page."
             return
         }
@@ -259,8 +266,11 @@ internal fun OnlineMediaContent(modifier: Modifier = Modifier, bottomContentPadd
                 }
             }
         }
-        SettingsButton(onClick = { submit() }, enabled = query.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
-            Text("Search / Open")
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SettingsButton(onClick = { submit() }, enabled = query.isNotBlank(), modifier = Modifier.weight(1f)) {
+                Text("Search / Open")
+            }
+            SettingsOutlinedButton(onClick = { importUrl = null; playlists = true }) { Text("Playlists") }
         }
         savedQueue?.let { saved ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -285,12 +295,22 @@ internal fun OnlineMediaContent(modifier: Modifier = Modifier, bottomContentPadd
                 ThemedCard(modifier = Modifier.fillMaxWidth().clip(shape).clickable { play(item.page, item) },
                     shape = shape) {
                     Column(Modifier.fillMaxWidth().advancedGlassSurface(radiusDp = 22f, style = 1f).padding(14.dp)) {
-                        Text(item.title, style = MaterialTheme.typography.titleMedium)
-                        Text(item.uploader + if (item.duration > 0) " · ${playbackTime(item.duration * 1000)}" else "",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(item.title, style = MaterialTheme.typography.titleMedium)
+                                Text(item.uploader + if (item.duration > 0) " · ${playbackTime(item.duration * 1000)}" else "",
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            IconButton(onClick = { saveTarget = item }) {
+                                Icon(Icons.Default.PlaylistAdd, "Save to playlist", tint = onlineAccent)
+                            }
+                        }
                     }
                 }
             }
         }
     }
+    if (playlists) OnlinePlaylistsDialog(onDismiss = { playlists = false; importUrl = null }, initialImport = importUrl,
+        onPlay = { items -> playlists = false; playOnlinePlaylist(context, items, maxHeight) })
+    saveTarget?.let { item -> OnlinePlaylistsDialog(onDismiss = { saveTarget = null }, saveItem = item) }
 }

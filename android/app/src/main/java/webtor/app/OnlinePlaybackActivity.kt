@@ -74,6 +74,7 @@ class OnlinePlaybackActivity : ComponentActivity() {
                     onAudio = controller::selectAudio,
                     onRetry = controller::retry,
                     backgroundPlayback = backgroundPlayback, onBackgroundPlayback = controller::setBackground,
+                    currentItem = mediaQueue.item(),
                     upcoming = upcoming, queueState = queueState, queueSaveFailed = persistError,
                     onQueueSelect = { id -> transition(mediaQueue.select(id)) },
                     onQueueNext = controller::next,

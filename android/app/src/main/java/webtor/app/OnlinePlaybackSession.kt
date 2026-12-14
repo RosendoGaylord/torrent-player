@@ -106,7 +106,7 @@ internal class OnlinePlaybackSession(private val context: Context) {
         sessionId = requestedId ?: java.util.UUID.randomUUID().toString()
         mediaQueue = stored?.queue ?: OnlineQueueSessions.consume(requestedId)
             ?: OnlineQueueController(OnlineResult(page, intent.getStringExtra("title") ?: "Online media", "", 0))
-        if (stored == null) mediaQueue.autoplay(queuePrefs.getBoolean("autoplay", false))
+        if (stored == null) mediaQueue.autoplay(intent.getBooleanExtra("playlistPlayback", false) || queuePrefs.getBoolean("autoplay", false))
         title = mediaQueue.item()?.title ?: "Online media"
         maxHeight = stored?.maxHeight ?: intent.getIntExtra("maxHeight", 1080).coerceIn(360, 2160)
         resumeAt = stored?.position ?: savedInstanceState?.getLong("position") ?: 0L
