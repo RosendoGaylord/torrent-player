@@ -3,6 +3,7 @@ package webtor.app
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.SkipPrevious
@@ -104,13 +105,13 @@ private fun onlinePlayerPalette(): OnlinePlayerPalette {
     }
 }
 
-private enum class OnlineMenu { Quality, Speed, Audio, Scale, Queue, More }
+private enum class OnlineMenu { Quality, Speed, Audio, Scale, Queue, More, Diagnostics }
 
 /** Dark glass overlays rather than an opaque default Media3 controller. */
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 internal fun OnlinePlayerScreen(
-    player: ExoPlayer?, title: String, loading: Boolean, error: String?,
+    player: ExoPlayer?, diagnostics: OnlinePlaybackDiagnostics?, title: String, loading: Boolean, error: String?,
     fullscreen: Boolean, requestedQuality: Int, autoCap: Int, qualities: List<Int>,
     adaptive: Boolean, tracks: Tracks, audioOnly: Boolean, speed: Float, fitMode: Int,
     window: Window, onBack: () -> Unit, onFullscreen: () -> Unit, onQuality: (Int) -> Unit,
@@ -390,6 +391,7 @@ internal fun OnlinePlayerScreen(
                         if (!audioOnly) OnlineFullscreenChip(
                             if (requestedQuality > 0) "${requestedQuality}p" else if (actualHeight > 0) "${actualHeight}p" else "Auto",
                             "Video quality", enabled = qualityEnabled) { menu = OnlineMenu.Quality; showControls() }
+                        if (!compactCinema) OnlineFullscreenIcon(Icons.Default.Info, "Playback diagnostics", { menu = OnlineMenu.Diagnostics; showControls() })
                         if (!compactCinema) OnlineFullscreenIcon(Icons.Default.Headphones, "Audio tracks", { menu = OnlineMenu.Audio; showControls() }, enabled = hasAudio)
                         if (!compactCinema) OnlineFullscreenIcon(Icons.Default.QueueMusic, "Up Next queue", { menu = OnlineMenu.Queue; showControls() })
                         OnlineFullscreenIcon(Icons.Default.LockOpen, "Lock screen", {
@@ -496,8 +498,13 @@ internal fun OnlinePlayerScreen(
                 }
             }
             OnlineGlassPanel(Modifier.fillMaxWidth()) {
-                Text("Playback details", color = palette.foreground, fontWeight = FontWeight.SemiBold,
-                    style = MaterialTheme.typography.titleSmall)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Playback details", color = palette.foreground, fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    IconButton(onClick = { menu = OnlineMenu.Diagnostics; showControls() }) {
+                        Icon(Icons.Default.Info, "Playback diagnostics", tint = palette.accent)
+                    }
+                }
                 Spacer(Modifier.height(8.dp))
                 val bufferLabel = if (duration > 0L)
                     "${(buffered.toDouble() / duration * 100).roundToInt().coerceIn(0, 100)}%" else "—"
@@ -568,7 +575,9 @@ internal fun OnlinePlayerScreen(
         }
     }
 
-    menu?.let { type ->
+    if (menu == OnlineMenu.Diagnostics) {
+        OnlineDiagnosticsDialog(diagnostics, onDismiss = { menu = null; showControls() })
+    } else menu?.let { type ->
         var queueVisible by remember(type) { mutableIntStateOf(20) }
         val menuHeight = (LocalConfiguration.current.screenHeightDp - 150).coerceIn(80, 320).dp
         AlertDialog(
@@ -580,6 +589,7 @@ internal fun OnlinePlayerScreen(
                 OnlineMenu.Scale -> "Video scaling"
                 OnlineMenu.Queue -> "Up Next"
                 OnlineMenu.More -> "Playback options"
+                OnlineMenu.Diagnostics -> "Playback diagnostics"
             }) },
             text = {
                 Column(Modifier.heightIn(max = menuHeight).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -623,7 +633,9 @@ internal fun OnlinePlayerScreen(
                             OnlineChoice("Playback speed", false) { menu = OnlineMenu.Speed }
                             if (hasAudio) OnlineChoice("Audio tracks", false) { menu = OnlineMenu.Audio }
                             OnlineChoice("Up Next", false) { menu = OnlineMenu.Queue }
+                            OnlineChoice("Playback diagnostics", false) { menu = OnlineMenu.Diagnostics }
                         }
+                        OnlineMenu.Diagnostics -> Unit // The dedicated live dialog is shown above.
                         OnlineMenu.Queue -> {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text("Autoplay", modifier = Modifier.weight(1f))

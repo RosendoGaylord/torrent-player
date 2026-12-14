@@ -40,6 +40,7 @@ import kotlinx.coroutines.launch
 @androidx.annotation.OptIn(UnstableApi::class)
 class OnlinePlaybackActivity : ComponentActivity() {
     private var player by mutableStateOf<ExoPlayer?>(null)
+    private var diagnostics by mutableStateOf<OnlinePlaybackDiagnostics?>(null)
     private var title by mutableStateOf("Online media")
     private var loading by mutableStateOf(false)
     private var error by mutableStateOf<String?>(null)
@@ -133,7 +134,7 @@ class OnlinePlaybackActivity : ComponentActivity() {
                 val upcoming = remember(queueVersion) { mediaQueue.upcoming() }
                 val queueState = remember(queueVersion) { mediaQueue.state }
                 OnlinePlayerScreen(
-                    player = player, title = title, loading = loading, error = error,
+                    player = player, diagnostics = diagnostics, title = title, loading = loading, error = error,
                     fullscreen = fullscreen, requestedQuality = quality, autoCap = maxHeight,
                     qualities = qualities, adaptive = adaptive, tracks = tracks, audioOnly = audioOnly,
                     speed = speed, fitMode = fitMode, window = window,
@@ -371,6 +372,12 @@ class OnlinePlaybackActivity : ComponentActivity() {
             }
             val p = builder.build()
             player = p
+            // A diagnostics attachment failure must never prevent normal playback.
+            diagnostics = try {
+                OnlinePlaybackDiagnostics(p,
+                    if (usingSegmented) "DASH (segmented)" else candidate.video.delivery.name,
+                    candidate.audio != null, foreground && desiredPlay)
+            } catch (_: Exception) { null }
             applyVideoPreference(p)
             p.setPlaybackSpeed(speed)
             p.addListener(object : Player.Listener {
@@ -456,6 +463,8 @@ class OnlinePlaybackActivity : ComponentActivity() {
         startupWatch?.cancel()
         startupWatch = null
         val old = player
+        try { diagnostics?.close() } catch (_: Exception) { /* Observation only. */ }
+        diagnostics = null
         player = null
         tracks = Tracks.EMPTY
         adaptive = false
