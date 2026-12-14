@@ -5,14 +5,23 @@ import org.junit.Test
 
 class OnlineBackgroundPolicyTest {
     private val mib = 1_048_576L
-    @Test fun bufferThresholdsAreBounded() {
+    @Test fun standardTrackAllocationUnlessConstrained() {
         val p = OnlineBackgroundPolicy
-        assertEquals(60_000, p.BUFFER_MS)
-        assertEquals((128 * mib).toInt(), p.targetBytes(256 * mib, 4096 * mib))
-        assertEquals((192 * mib).toInt(), p.targetBytes(512 * mib, 4096 * mib))
-        assertEquals((32 * mib).toInt(), p.targetBytes(512 * mib, 256 * mib))
-        assertEquals((16 * mib).toInt(), p.targetBytes(32 * mib, 8 * mib))
-        assertEquals((64 * mib).toInt(), p.targetBytes(192 * mib, 0L))
+        assertEquals(50_000, p.BUFFER_MS)
+        assertNull(p.constrainedTargetBytes(256 * mib, 4096 * mib, false))
+        assertNull(p.constrainedTargetBytes(512 * mib, 4096 * mib, false))
+        assertNull(p.constrainedTargetBytes(192 * mib, 0L, false))
+        assertEquals((32 * mib).toInt(), p.constrainedTargetBytes(512 * mib, 256 * mib, false))
+        assertEquals((8 * mib).toInt(), p.constrainedTargetBytes(32 * mib, 8 * mib, true))
+        assertEquals((48 * mib).toInt(), p.constrainedTargetBytes(128 * mib, 4096 * mib, false))
+        assertEquals((48 * mib).toInt(), p.constrainedTargetBytes(512 * mib, 4096 * mib, true))
+    }
+    @Test fun disableVideoOnlyForHiddenAudioCapableBackgroundPlayback() {
+        val p = OnlineBackgroundPolicy
+        assertTrue(p.disableVideo(false, true, true))
+        assertFalse(p.disableVideo(true, true, true))
+        assertFalse(p.disableVideo(false, false, true))
+        assertFalse(p.disableVideo(false, true, false))
     }
     @Test fun pausedRetentionAndForegroundServiceAreSeparate() {
         val p = OnlineBackgroundPolicy

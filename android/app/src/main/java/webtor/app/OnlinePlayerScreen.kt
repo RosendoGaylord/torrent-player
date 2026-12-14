@@ -67,6 +67,9 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -161,6 +164,9 @@ internal fun OnlinePlayerScreen(
         showControls()
     }
 
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val timelineVisible = ((pageMode || controls) && menu == null && !locked) ||
+        scrub != null || gestureActive
     LaunchedEffect(player) {
         controls = true
         scrub = null
@@ -170,16 +176,25 @@ internal fun OnlinePlayerScreen(
             wantsPlay = false
             seekable = false
             actualHeight = 0
-        } else {
-            while (currentPlayer === player) {
-                position = player.currentPosition.coerceAtLeast(0L)
-                duration = player.duration.takeIf { it > 0L && it != C.TIME_UNSET } ?: 0L
-                buffered = player.bufferedPosition.coerceAtLeast(0L)
-                playing = player.isPlaying
-                wantsPlay = player.playWhenReady && player.playbackState != Player.STATE_ENDED
-                seekable = player.isCurrentMediaItemSeekable && duration > 0
-                actualHeight = player.videoSize.height.coerceAtLeast(0)
-                delay(200)
+        }
+    }
+    // Do not invalidate the full Compose player five times a second when its timeline
+    // is hidden or a diagnostics dialog is being scrolled. Stop all UI polling on pause.
+    LaunchedEffect(player, lifecycle, timelineVisible) {
+        val p = player ?: return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (currentPlayer === p) {
+                val length = p.duration.takeIf { it > 0L && it != C.TIME_UNSET } ?: 0L
+                if (timelineVisible) {
+                    position = p.currentPosition.coerceAtLeast(0L)
+                    duration = length
+                    buffered = p.bufferedPosition.coerceAtLeast(0L)
+                }
+                playing = p.isPlaying
+                wantsPlay = p.playWhenReady && p.playbackState != Player.STATE_ENDED
+                seekable = p.isCurrentMediaItemSeekable && length > 0L
+                actualHeight = p.videoSize.height.coerceAtLeast(0)
+                delay(if (timelineVisible) 200L else 750L)
             }
         }
     }

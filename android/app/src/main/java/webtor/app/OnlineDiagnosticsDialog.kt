@@ -10,6 +10,10 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -20,17 +24,21 @@ internal fun OnlineDiagnosticsDialog(diagnostics: OnlinePlaybackDiagnostics?, on
     val context = LocalContext.current.applicationContext
     var sample by remember(diagnostics) { mutableStateOf<OnlineDiagnosticSnapshot?>(null) }
     var system by remember(diagnostics) { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
-    LaunchedEffect(diagnostics, context) {
-        val device = OnlineDeviceDiagnostics(context)
-        while (true) {
-            // Player reads stay on its application thread. OS queries do not.
-            val current = runCatching { diagnostics?.snapshot() }.getOrNull()
-            sample = current
-            system = withContext(Dispatchers.IO) {
-                try { device.sample(current?.decoderName) }
-                catch (_: Exception) { listOf("Device metrics" to "Unavailable") }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(diagnostics, context, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            val device = OnlineDeviceDiagnostics(context)
+            while (true) {
+                // Player reads stay on its application thread. OS queries do not.
+                val current = runCatching { diagnostics?.snapshot() }.getOrNull()
+                sample = current
+                system = withContext(Dispatchers.IO) {
+                    try { device.sample(current?.decoderName) }
+                    catch (e: CancellationException) { throw e }
+                    catch (_: Exception) { listOf("Device metrics" to "Unavailable") }
+                }
+                delay(1000)
             }
-            delay(1000)
         }
     }
     val height = (LocalConfiguration.current.screenHeightDp - 145).coerceIn(80, 560).dp

@@ -117,11 +117,12 @@ internal class OnlinePlaybackSession(private val context: Context) {
         return true
     }
 
-    private fun bufferBytes(): Int {
+    private fun constrainedBufferBytes(): Int? {
         val manager = context.getSystemService(ActivityManager::class.java)
         val memory = ActivityManager.MemoryInfo()
         manager?.getMemoryInfo(memory)
-        return OnlineBackgroundPolicy.targetBytes(Runtime.getRuntime().maxMemory(), memory.availMem)
+        return OnlineBackgroundPolicy.constrainedTargetBytes(
+            Runtime.getRuntime().maxMemory(), memory.availMem, memory.lowMemory)
     }
 
     fun attach(token: Any) {
@@ -146,6 +147,8 @@ internal class OnlinePlaybackSession(private val context: Context) {
             if (p.playerError != null) resolve(resumeAt)
             else if (p.playbackState == Player.STATE_ENDED && desiredPlay) finishEnded(p, activeQueueGeneration)
             else {
+                // Re-enable video on the existing player before resuming the foreground UI.
+                applyVideoPreference(p)
                 p.playWhenReady = desiredPlay && p.playbackState != Player.STATE_ENDED
                 if (!startupRecoveryUsed && resolved?.live == false && p.currentPosition <= 12_000L) watchStartup(p)
             }
@@ -157,7 +160,8 @@ internal class OnlinePlaybackSession(private val context: Context) {
         rememberPlayback()
         visible = false
         if (OnlineBackgroundPolicy.keepPlaying(backgroundPlayback, serviceReady, serviceRequested)) {
-            // Service starts only from visible UI; its failure path pauses and retains.
+            // Keep the same queue/player and audio position, but stop selecting video when audio exists.
+            player?.let { applyVideoPreference(it) }
             persistQueue()
             return
         }
@@ -255,7 +259,10 @@ internal class OnlinePlaybackSession(private val context: Context) {
         foreground = true
         mediaQueue.foreground(true)
         activeQueueGeneration = mediaQueue.state.generation
-        player?.setWakeMode(C.WAKE_MODE_LOCAL)
+        player?.let {
+            it.setWakeMode(C.WAKE_MODE_LOCAL)
+            applyVideoPreference(it)
+        }
         if (desiredPlay && player == null && job?.isActive != true) resolve(resumeAt)
     }
 
@@ -412,9 +419,17 @@ internal class OnlinePlaybackSession(private val context: Context) {
     }
 
     private fun applyVideoPreference(p: ExoPlayer) {
+        val hasAudio = queue.getOrNull(candidateIndex)?.audio != null ||
+            p.currentTracks.groups.any { group ->
+                group.type == C.TRACK_TYPE_AUDIO && (0 until group.length).any { group.isTrackSupported(it) }
+            }
+        val disableVideo = OnlineBackgroundPolicy.disableVideo(visible,
+            foreground && OnlineBackgroundPolicy.keepPlaying(backgroundPlayback, serviceReady, serviceRequested),
+            hasAudio)
         val builder = p.trackSelectionParameters.buildUpon().clearOverridesOfType(C.TRACK_TYPE_VIDEO)
+            .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, disableVideo)
             .setMaxVideoSize(Int.MAX_VALUE, if (quality > 0) quality else maxHeight)
-        videoOverride(p, quality)?.let { builder.setOverrideForType(it) }
+        if (!disableVideo) videoOverride(p, quality)?.let { builder.setOverrideForType(it) }
         val next = builder.build()
         if (p.trackSelectionParameters != next) p.trackSelectionParameters = next
     }
@@ -505,17 +520,19 @@ internal class OnlinePlaybackSession(private val context: Context) {
             mediaQueue.newAttempt()
             activeQueueGeneration = mediaQueue.state.generation
             val builder = ExoPlayer.Builder(context)
-            // Keep the v151 startup/rebuffer thresholds; extend the VOD ahead target.
-            // The selected byte target is a soft allocator threshold, not a hard memory limit.
+            // NewPipe-style DefaultLoadControl: automatic selected-track byte targets and
+            // 50-second default VOD duration. Preserve the proven paired-progressive startup
+            // thresholds. No disk media cache; only constrained devices get a byte override.
             if (!result.live) {
                 val pairedProgressive = !usingSegmented && candidate.audio != null &&
                     candidate.video.delivery == OnlineDelivery.Progressive
-                builder.setLoadControl(DefaultLoadControl.Builder()
+                val load = DefaultLoadControl.Builder()
                     .setBufferDurationsMs(OnlineBackgroundPolicy.BUFFER_MS, OnlineBackgroundPolicy.BUFFER_MS,
                         if (pairedProgressive) 4_500 else 1_000,
                         if (pairedProgressive) 3_000 else 2_000)
-                    .setTargetBufferBytes(bufferBytes())
-                    .setPrioritizeTimeOverSizeThresholds(false).build())
+                    .setPrioritizeTimeOverSizeThresholds(false)
+                constrainedBufferBytes()?.let { load.setTargetBufferBytes(it) }
+                builder.setLoadControl(load.build())
             }
             builder.setAudioAttributes(androidx.media3.common.AudioAttributes.DEFAULT, true)
                 .setHandleAudioBecomingNoisy(true)
