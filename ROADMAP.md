@@ -29,7 +29,9 @@ CineTor is an Android-first fork of Torrent Player with a native Rust torrent en
 | 146: Online media UI follow-up | CI #48 successful; owner screenshots confirm dock and online page | Four-tab Liquid Glass dock and matching online search components |
 | 147: Advanced Online Player | CI #49 successful; signed APK; device tests pending | Custom controls, quality switching, fullscreen, gestures and audio/scale/speed controls |
 | 148: Video-first Online Player refinement | Owner-approved; code pushed; CI/device checks pending | Portrait watch page, persistent controls, glass tiles and playback details |
-| 149 (provisional): Verified extractor updates | Deferred; not implemented | Safe APK-based update pipeline; no remote executable JAR/DEX loading |
+| 149 (provisional): Online Queue & Up Next | Planned; blocked on v148 owner testing | Manual queue, related metadata, opt-in autoplay, repeat/shuffle and lifecycle |
+| 150 (provisional): Playlist management & import | Planned | Local playlists, remote import, pagination, durable storage |
+| 151 (provisional): Verified extractor updates | Deferred; not implemented | Safe APK-based update pipeline; no remote executable JAR/DEX loading |
 | F-Droid publishing | Planned; no version assigned | Audit metadata, license/dependencies, reproducibility and disclosures before submitting |
 
 The earlier roadmap was described as 13 milestones. Its full original wording/order is not recoverable from the available chat excerpts; the table reconstructs known work and decisions using Git history and owner instructions, rather than inventing missing milestones.
@@ -38,7 +40,7 @@ The earlier roadmap was described as 13 milestones. Its full original wording/or
 
 1. CI #47 completed successfully, including original-certificate signing. Preserve this build; proceed with in-place update and playback tests.
 2. Verify signed CI APK, then device-test the existing torrent paths and the separate online search/playback paths.
-3. Verify v148 watch-page refinement and baseline regression checks, then implement the verified extractor update pipeline (provisionally v149). Design pinned dependency updates, review, tests, signing and rollback; do not dynamically load code from the network.
+3. Verify v148 watch-page refinement and baseline regression checks, then implement [Online Queue & Up Next, followed by Playlist management](docs/ONLINE_QUEUE_PLAN.md) (provisionally v149–150). Review UI with owner before implementation. Then implement the deferred verified extractor update pipeline (provisionally v151). Design pinned dependency updates, review, tests, signing and rollback; do not dynamically load code from the network.
 4. Prepare Full release when the owner approves and verification is complete.
 5. F-Droid readiness review and publishing when requested.
 

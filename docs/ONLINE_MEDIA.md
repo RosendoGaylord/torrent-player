@@ -18,7 +18,7 @@ re-resolves the original page once on a player error, then tries a bounded list
 of alternative candidates. No signed CDN URL is saved. Online player releases the media pipeline on
 leaving the foreground, retaining position only; it resolves again on return. The existing torrent policy and MPV code remain untouched.
 
-Future verified extractor update milestone (provisionally v149): check official stable releases, pin exact reviewed version, build and
+Future verified extractor update milestone (provisionally v151): check official stable releases, pin exact reviewed version, build and
 run unit/integration checks in CI, then use CineTor's existing signature-checked
 APK update path. Never silently install remote executable JAR/DEX or unreviewed
 snapshot. Failed build or extraction regression must not promote the candidate.
@@ -34,6 +34,10 @@ Auto quality retains the chosen search-page cap and supports adaptive HLS/DASH w
 ## v148 video-first watch page
 
 Owner screenshot confirms v147 portrait player renders and plays at 1080p. Owner approved video-first mockup, then delegated implementation of its Online Player layout. v148 retains one Media3 PlayerView and existing playback callbacks; portrait video is top 16:9, followed by expandable title, real resolution/duration, persistent seek/transport controls, Quality/Speed/Audio/Fit/Fullscreen tiles and live playback details. Fullscreen/landscape retains immersive controls and gestures. Rounded buffered seek bar and dark purple glass panels. No mock playlist, autoplay, captions or related results; these require separate implementation. Static source/diff review only; Android SDK unavailable locally. CI and real-device visual/gesture/rotation/quality checks pending. Torrent engine, other UI, dependencies, signing and updater untouched.
+
+## Planned Playlist and Up Next
+
+See [backend and delivery plan](ONLINE_QUEUE_PLAN.md). Design only until v148 owner testing. No functionality added yet.
 
 ## Licensing
 

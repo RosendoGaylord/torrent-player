@@ -42,7 +42,7 @@ Documentation changes do not constitute a new app build.
 2. Test an in-place v144 to v145 update on a device, preserving settings/library data; verify live extraction and playback. CI success does not establish device compatibility.
 3. Regression-test Classic behaviors: torrent add/search/download, Direct Play, seeking, cache pressure, playback/resume, external player, settings and upgrade compatibility.
 4. Test online search, direct URL resolution, quality/track selection, supported HLS/DASH/HTTPS paths, expiry refresh, error handling, cancellation, DNS, and isolation from torrent playback. These are planned acceptance checks, not claims that all features already work.
-5. Update these handoff documents with exact commit, workflow, outcome, owner decisions and next action. The owner prioritized the v148 video-first Online Player refinement; defer verified extractor updates to a later build (provisionally v149), after baseline and player regression checks.
+5. Update these handoff documents with exact commit, workflow, outcome, owner decisions and next action. The owner prioritized the v148 video-first Online Player refinement; plan Queue & Up Next (provisionally v149) and Playlist management (v150) after owner v148 testing; defer verified extractor updates (provisionally v151).
 
 ## Signing and updater audit (2026-12-14)
 
@@ -79,3 +79,8 @@ This handoff is reconstructed from the available earlier conversation and Git hi
 
 - Owner screenshot confirms v147 portrait player renders and plays at 1080p. Owner approved video-first mockup, then delegated implementation of its Online Player layout. v148 retains one Media3 PlayerView and existing playback callbacks; portrait video is top 16:9, followed by expandable title, real resolution/duration, persistent seek/transport controls, Quality/Speed/Audio/Fit/Fullscreen tiles and live playback details. Fullscreen/landscape retains immersive controls and gestures. Rounded buffered seek bar and dark purple glass panels. No mock playlist, autoplay, captions or related results; these require separate implementation. Static source/diff review only; Android SDK unavailable locally. CI and real-device visual/gesture/rotation/quality checks pending. Torrent engine, other UI, dependencies, signing and updater untouched.
 - [Source commit](https://github.com/RosendoGaylord/torrent-player/commit/6cf9061f3156f42be13300f29e5112ec7bc5bddb); [CI #50](https://github.com/RosendoGaylord/torrent-player/actions/runs/49253393629). Next: verify CI/signing then test narrow and tall portrait layout, video gesture vs page scroll, fullscreen/back without playback reset, buffering/seek slider and options.
+
+## Next milestone preparation (design only)
+
+- Owner requested backend analysis and a plan for Playlist and Up Next, with implementation only after v148 testing. [Detailed source-grounded design](docs/ONLINE_QUEUE_PLAN.md) records exact pinned APIs, persistence schema, lifecycle, pagination, queue semantics, security and acceptance tests.
+- v149 queue/related foundation, v150 local/remote playlist support, v151 deferred verified extractor updates are provisional. No app code, version or signing changes in this planning session. Existing UI approval boundaries remain. v148 CI #50 observed in_progress; device acceptance still pending.
