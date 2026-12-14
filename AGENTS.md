@@ -65,3 +65,5 @@ The following existing operational notes are retained for reference. Local paths
 - **Checks:** `.githooks/pre-commit` compiles the side you staged (Kotlin and/or Rust); enable it once per clone with `git config core.hooksPath .githooks`. Tests are not in the hook yet: 4 fail on this code (`RamCachePolicyTest` x2, `DownloadEntryTest`, Rust `test_cache_shrink_preserves_dirty_download_bytes`).
 
 - Owner priority: complete Queue & Up Next, Playlist management and verified extractor updates before fullscreen polish and unavailable-video investigation. Owner has supplied partial v148 playback screenshots. Do not treat screenshots as a full regression pass. Continue isolated preparation; merge/build only after appropriate integration preflight. Do not introduce YouTube account sign-in or unrelated UI without owner approval.
+
+- v149 integration is now on default branch. Verify exact CI/signing and owner device tests before integrating v150. Active queue uses bounded private JSON snapshot; named playlists retain separate SQLite plan. Do not change fullscreen appearance or investigate login as part of v149.

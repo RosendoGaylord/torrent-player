@@ -6,6 +6,7 @@ Last reconciled: 2026-12-14. Build numbers refer to Android versionCode, not ver
 
 | Build | Verification |
 | --- | --- |
+| 149 | [dee78e8](https://github.com/RosendoGaylord/torrent-player/commit/dee78e83f8e520ffbe8ec986c70d789331d7dbca); [CI #52](https://github.com/RosendoGaylord/torrent-player/actions/runs/49262402511) in_progress; 43 host Kotlin checks passed; device tests pending. |
 | 148 (fix) | [5ee8edd](https://github.com/RosendoGaylord/torrent-player/commit/5ee8edd7a5453ff5765ea996dc70e4daa0cde405); [CI #51](https://github.com/RosendoGaylord/torrent-player/actions/runs/49255035598) successful; device testing pending. |
 | 148 | [6cf9061](https://github.com/RosendoGaylord/torrent-player/commit/6cf9061f3156f42be13300f29e5112ec7bc5bddb); [CI #50](https://github.com/RosendoGaylord/torrent-player/actions/runs/49253393629); failed Kotlin compilation, signing skipped. Device testing pending. |
 | 147 | [8b5d283](https://github.com/RosendoGaylord/torrent-player/commit/8b5d2834becd03125710632d187d68287b9b8d4b); [CI #49](https://github.com/RosendoGaylord/torrent-player/actions/runs/49238519049) successful; signed APK artifact 16727794618. 14 local JVM policy checks passed; device testing pending. |
@@ -22,6 +23,7 @@ Newest first, derived from the repository commit messages. Intermediate commits 
 
 | Build | Commit | Change |
 | --- | --- | --- |
+| 149 | [dee78e8](https://github.com/RosendoGaylord/torrent-player/commit/dee78e83f8e520ffbe8ec986c70d789331d7dbca) | Online queue, related media, autoplay, manual priority/reorder, repeat/shuffle, resume snapshot and portrait Up Next. |
 | 148 | [6cf9061](https://github.com/RosendoGaylord/torrent-player/commit/6cf9061f3156f42be13300f29e5112ec7bc5bddb) | Video-first portrait watch page, expandable title, persistent transport, circular buffered seek slider, glass option tiles and actual playback details. Existing fullscreen and playback engine preserved. |
 | 147 | [8b5d283](https://github.com/RosendoGaylord/torrent-player/commit/8b5d2834becd03125710632d187d68287b9b8d4b) | Owner-approved Online Player redesign; actual quality options, adaptive track selection, safe insets, glass controls, fullscreen, seek/volume/brightness gestures, speed, audio, fit/fill/zoom and buffered seek bar. Existing engine/signing unchanged. |
 | 146 | [7b3da70](https://github.com/RosendoGaylord/torrent-player/commit/7b3da702a7b76b39d7d3026cb17be98db59fdb14) | Owner-approved fourth Online tab, animated dock width for four items, existing Liquid Glass search controls/result cards, remove duplicate search button; versionCode 146. No playback/dependency/signing changes. |
