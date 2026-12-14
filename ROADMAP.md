@@ -30,9 +30,10 @@ CineTor is an Android-first fork of Torrent Player with a native Rust torrent en
 | 147: Advanced Online Player | CI #49 successful; signed APK; device tests pending | Custom controls, quality switching, fullscreen, gestures and audio/scale/speed controls |
 | 148: Video-first Online Player refinement | CI #51 successful; owner screenshots confirm portrait and landscape playback; broader tests pending | Portrait watch page, persistent controls, glass tiles and playback details |
 | 149: Online Queue & Up Next | CI #52 successful; owner screenshots confirm Up Next and playback; behavioral tests pending | Manual queue, related metadata, opt-in autoplay, repeat/shuffle and lifecycle |
-| 150 (provisional): Playlist management & import | Isolated remote playlist adapter and SQLite prototype; integration pending | Local playlists, remote import, pagination, durable storage |
-| 151 (provisional): Verified extractor updates | Deferred; not implemented | Safe APK-based update pipeline; no remote executable JAR/DEX loading |
-| 152+ (provisional): Fullscreen polish and playback compatibility | Deferred by owner until prior milestones | Transparent cinematic overlay, reposition options, classify unavailable content; sign-in not assumed |
+| 150: Online startup buffering hotfix | Code pushed; Android CI and device testing pending | Startup runway and bounded same-position recovery |
+| 151 (provisional): Playlist management & import | Isolated remote playlist adapter and SQLite prototype; integration pending | Local playlists, remote import, pagination, durable storage |
+| 152 (provisional): Verified extractor updates | Deferred; not implemented | Safe APK-based update pipeline; no remote executable JAR/DEX loading |
+| 153–154 (provisional): Fullscreen polish and playback compatibility | Deferred by owner until prior milestones | Transparent cinematic overlay, reposition options, classify unavailable content; sign-in not assumed |
 | F-Droid publishing | Planned; no version assigned | Audit metadata, license/dependencies, reproducibility and disclosures before submitting |
 
 The earlier roadmap was described as 13 milestones. Its full original wording/order is not recoverable from the available chat excerpts; the table reconstructs known work and decisions using Git history and owner instructions, rather than inventing missing milestones.
@@ -41,7 +42,7 @@ The earlier roadmap was described as 13 milestones. Its full original wording/or
 
 1. CI #47 completed successfully, including original-certificate signing. Preserve this build; proceed with in-place update and playback tests.
 2. Verify signed CI APK, then device-test the existing torrent paths and the separate online search/playback paths.
-3. Verify v148 watch-page refinement and baseline regression checks, then implement [Online Queue & Up Next, followed by Playlist management](docs/ONLINE_QUEUE_PLAN.md) (provisionally v149–150). Review UI with owner before implementation. Then implement the deferred verified extractor update pipeline (provisionally v151). Design pinned dependency updates, review, tests, signing and rollback; do not dynamically load code from the network.
+3. Verify v148 watch-page refinement and baseline regression checks, then implement [Online Queue & Up Next, followed by Playlist management](docs/ONLINE_QUEUE_PLAN.md) (v149 and provisional v151 after v150 hotfix). Review UI with owner before implementation. Then implement the deferred verified extractor update pipeline (provisionally v151). Design pinned dependency updates, review, tests, signing and rollback; do not dynamically load code from the network.
 4. Prepare Full release when the owner approves and verification is complete.
 5. F-Droid readiness review and publishing when requested.
 
