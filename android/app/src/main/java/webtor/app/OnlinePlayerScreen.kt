@@ -75,6 +75,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.delay
@@ -144,6 +145,7 @@ internal fun OnlinePlayerScreen(
     val audio = remember(context) { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
     val currentPlayer by rememberUpdatedState(player)
     val currentToggle by rememberUpdatedState(onTogglePlay)
+    val currentSpeedChange by rememberUpdatedState(onSpeed)
     var controls by remember { mutableStateOf(true) }
     var locked by remember { mutableStateOf(false) }
     val currentFullscreen by rememberUpdatedState(onFullscreen)
@@ -172,6 +174,24 @@ internal fun OnlinePlayerScreen(
     }
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    // Use the session's existing speed path (including its tunneling safeguard).
+    // This is a temporary gesture, not a new persistent speed preference.
+    var speedBeforeHold by remember { mutableStateOf<Float?>(null) }
+    fun endSpeedHold() {
+        val previous = speedBeforeHold ?: return
+        speedBeforeHold = null
+        if (previous != 2f) currentSpeedChange(previous)
+    }
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE) endSpeedHold()
+        }
+        lifecycle.addObserver(observer)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            endSpeedHold()
+        }
+    }
     val timelineVisible = ((pageMode || controls) && menu == null && !locked) ||
         scrub != null || gestureActive
     LaunchedEffect(player) {
@@ -366,6 +386,23 @@ internal fun OnlinePlayerScreen(
         Box(Modifier.fillMaxSize()
             .pointerInput(player, pageMode, locked) {
                 detectTapGestures(
+                    onPress = {
+                        try {
+                            tryAwaitRelease()
+                        } finally {
+                            // Also runs on canceled touch or pointer-input replacement.
+                            endSpeedHold()
+                        }
+                    },
+                    onLongPress = {
+                        val active = currentPlayer
+                        if (!locked && menu == null && active != null && active.isPlaying &&
+                            lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && speedBeforeHold == null) {
+                            val previous = active.playbackParameters.speed
+                            speedBeforeHold = previous
+                            if (previous != 2f) currentSpeedChange(2f)
+                        }
+                    },
                     onTap = { if (!locked && !pageMode) { if (controls) controls = false else showControls() } },
                     onDoubleTap = { point ->
                         if (!locked) when (PlayerGestures.side(point.x, size.width.toFloat())) {
@@ -499,6 +536,12 @@ internal fun OnlinePlayerScreen(
                         Spacer(Modifier.height(10.dp))
                         SettingsButton(onClick = { showControls(); onRetry() }, modifier = Modifier.fillMaxWidth()) { Text("Retry playback") }
                     }
+                }
+                if (speedBeforeHold != null) {
+                    Text("2×", color = VideoWhite, style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.align(Alignment.TopCenter).padding(top = if (pageMode) 6.dp else 54.dp)
+                            .clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.6f))
+                            .padding(horizontal = 12.dp, vertical = 4.dp))
                 }
                 gestureText?.let { value ->
                     Box(Modifier.align(Alignment.CenterEnd).padding(end = 6.dp)
