@@ -7,6 +7,9 @@ import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.schabi.newpipe.extractor.NewPipe
+import org.schabi.newpipe.extractor.Page
+import org.schabi.newpipe.extractor.playlist.PlaylistInfo
+import java.util.UUID
 import org.schabi.newpipe.extractor.downloader.Downloader
 import org.schabi.newpipe.extractor.downloader.Request
 import org.schabi.newpipe.extractor.downloader.Response
@@ -28,6 +31,65 @@ internal object NewPipeMediaProvider : OnlineMediaProvider {
     override val version = BuildConfig.EXTRACTOR_VERSION
     private val mutex = Mutex()
     private val initializedExtractor by lazy { NewPipe.init(ExtractorDownloader()) }
+    private data class PlaylistCursor(val service: OnlineService, val page: String, val title: String,
+        val total: Long?, val next: Page, val seen: Set<String>, val loaded: Int)
+    private val playlistCursors = LinkedHashMap<String, PlaylistCursor>()
+
+    private fun pageFingerprint(page: Page): String =
+        listOf(page.url, page.id, page.ids?.joinToString("\u0000")).joinToString("\u0001")
+            .let { value -> java.security.MessageDigest.getInstance("SHA-256")
+                .digest(value.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it.toInt() and 255) } }
+
+    private fun nextCursor(cursor: PlaylistCursor, next: Page?, count: Int): String? {
+        if (next == null || !Page.isValid(next) || count == 0 || cursor.loaded + count >= 500) return null
+        val fingerprint = pageFingerprint(next)
+        if (fingerprint in cursor.seen || cursor.seen.size >= 40) return null
+        val key = UUID.randomUUID().toString()
+        playlistCursors[key] = cursor.copy(next = next, seen = cursor.seen + fingerprint, loaded = cursor.loaded + count)
+        while (playlistCursors.size > 8) playlistCursors.remove(playlistCursors.keys.first())
+        return key
+    }
+
+    suspend fun loadPlaylist(page: String): OnlinePlaylistPage = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            val service = OnlineService.fromPage(page) ?: throw IOException("Unsupported playlist page")
+            if (service == OnlineService.MediaCCC) throw IOException("This service does not support remote playlists")
+            initializedExtractor
+            val source = NewPipe.getService(service.serviceId)
+            val handler = source.playlistLHFactory?.fromUrl(page) ?: throw IOException("Unsupported playlist page")
+            val canonical = handler.url
+            if (OnlineService.fromPage(canonical) != service) throw IOException("Unsupported playlist page")
+            val info = PlaylistInfo.getInfo(source, canonical)
+            val items = info.relatedItems.orEmpty().mapNotNull { resultItem(service, it) }.take(500)
+            val total = info.streamCount.takeIf { it >= 0 }
+            val next = info.nextPage
+            val token = if (next != null && Page.isValid(next) && items.size < 500 && items.isNotEmpty()) {
+                val key = UUID.randomUUID().toString()
+                playlistCursors[key] = PlaylistCursor(service, canonical, info.name, total, next,
+                    setOf(pageFingerprint(next)), items.size)
+                while (playlistCursors.size > 8) playlistCursors.remove(playlistCursors.keys.first())
+                key
+            } else null
+            OnlinePlaylistPage(canonical, info.name, total, items, token)
+        }
+    }
+
+    suspend fun morePlaylist(token: String): OnlinePlaylistPage = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            val cursor = playlistCursors[token] ?: throw IOException("Playlist page expired. Reload the playlist.")
+            val source = NewPipe.getService(cursor.service.serviceId)
+            val result = PlaylistInfo.getMoreItems(source, cursor.page, cursor.next)
+            val items = result.items.orEmpty().mapNotNull { resultItem(cursor.service, it) }
+                .take((500 - cursor.loaded).coerceAtLeast(0))
+            playlistCursors.remove(token)
+            val next = nextCursor(cursor, result.nextPage, items.size)
+            OnlinePlaylistPage(cursor.page, cursor.title, cursor.total, items, next)
+        }
+    }
+
+    suspend fun closePlaylist(token: String) = withContext(Dispatchers.IO) {
+        mutex.withLock { playlistCursors.remove(token); Unit }
+    }
 
     private fun resultItem(service: OnlineService, item: StreamInfoItem): OnlineResult? {
         if (OnlineService.fromPage(item.url) != service) return null
