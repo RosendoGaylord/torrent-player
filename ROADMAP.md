@@ -29,7 +29,7 @@ CineTor is an Android-first fork of Torrent Player with a native Rust torrent en
 | 146: Online media UI follow-up | CI #48 successful; owner screenshots confirm dock and online page | Four-tab Liquid Glass dock and matching online search components |
 | 147: Advanced Online Player | CI #49 successful; signed APK; device tests pending | Custom controls, quality switching, fullscreen, gestures and audio/scale/speed controls |
 | 148: Video-first Online Player refinement | CI #51 successful; owner screenshots confirm portrait and landscape playback; broader tests pending | Portrait watch page, persistent controls, glass tiles and playback details |
-| 149: Online Queue & Up Next | Integrated; CI and device testing pending | Manual queue, related metadata, opt-in autoplay, repeat/shuffle and lifecycle |
+| 149: Online Queue & Up Next | CI #52 successful; signed APK; device tests pending | Manual queue, related metadata, opt-in autoplay, repeat/shuffle and lifecycle |
 | 150 (provisional): Playlist management & import | Isolated remote playlist adapter and SQLite prototype; integration pending | Local playlists, remote import, pagination, durable storage |
 | 151 (provisional): Verified extractor updates | Deferred; not implemented | Safe APK-based update pipeline; no remote executable JAR/DEX loading |
 | 152+ (provisional): Fullscreen polish and playback compatibility | Deferred by owner until prior milestones | Transparent cinematic overlay, reposition options, classify unavailable content; sign-in not assumed |
@@ -54,3 +54,5 @@ UI is closed unless the owner requests a change or a regression requires a narro
 Parallel preparation branches are allowed by owner; see DEVELOPMENT_STATUS.md. Default branch and signing remain gated on verified integration.
 
 CI #51 successful; signed artifact 16736460899 (22.66 MiB ZIP), expires 2026-12-28 09:40:36 UTC; owner device acceptance pending.
+
+- v149: CI #52 completed successfully, including signing and verification. [Signed artifact 16738888476](https://github.com/RosendoGaylord/torrent-player/actions/runs/49262402511/artifacts/16738888476), 22.68 MiB, expires 2026-12-28 10:24:12 UTC. Owner device testing remains pending.

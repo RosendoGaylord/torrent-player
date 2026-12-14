@@ -6,7 +6,7 @@ Last reconciled: 2026-12-14. Build numbers refer to Android versionCode, not ver
 
 | Build | Verification |
 | --- | --- |
-| 149 | [dee78e8](https://github.com/RosendoGaylord/torrent-player/commit/dee78e83f8e520ffbe8ec986c70d789331d7dbca); [CI #52](https://github.com/RosendoGaylord/torrent-player/actions/runs/49262402511) in_progress; 43 host Kotlin checks passed; device tests pending. |
+| 149 | [dee78e8](https://github.com/RosendoGaylord/torrent-player/commit/dee78e83f8e520ffbe8ec986c70d789331d7dbca); [CI #52](https://github.com/RosendoGaylord/torrent-player/actions/runs/49262402511) successful; 43 host Kotlin checks passed; device tests pending. |
 | 148 (fix) | [5ee8edd](https://github.com/RosendoGaylord/torrent-player/commit/5ee8edd7a5453ff5765ea996dc70e4daa0cde405); [CI #51](https://github.com/RosendoGaylord/torrent-player/actions/runs/49255035598) successful; device testing pending. |
 | 148 | [6cf9061](https://github.com/RosendoGaylord/torrent-player/commit/6cf9061f3156f42be13300f29e5112ec7bc5bddb); [CI #50](https://github.com/RosendoGaylord/torrent-player/actions/runs/49253393629); failed Kotlin compilation, signing skipped. Device testing pending. |
 | 147 | [8b5d283](https://github.com/RosendoGaylord/torrent-player/commit/8b5d2834becd03125710632d187d68287b9b8d4b); [CI #49](https://github.com/RosendoGaylord/torrent-player/actions/runs/49238519049) successful; signed APK artifact 16727794618. 14 local JVM policy checks passed; device testing pending. |
@@ -86,3 +86,5 @@ The upstream history is available in [Git commits](https://github.com/RosendoGay
 For each later app build, add its versionCode, date, summary, commit, CI URL and result, signed APK/release status, and device-test result if actually tested. Keep documentation-only commits separate from application builds. Never turn a failed build into a successful entry without verifying a new run.
 
 CI #51 successful; signed artifact 16736460899 (22.66 MiB ZIP), expires 2026-12-28 09:40:36 UTC; owner device acceptance pending.
+
+- v149: CI #52 completed successfully, including signing and verification. [Signed artifact 16738888476](https://github.com/RosendoGaylord/torrent-player/actions/runs/49262402511/artifacts/16738888476), 22.68 MiB, expires 2026-12-28 10:24:12 UTC. Owner device testing remains pending.
