@@ -144,3 +144,7 @@ Code 162 is the compliance-only build. The extractor update remains deferred wit
 ## [CineTor Full — Torrent + Online](https://github.com/RosendoGaylord/torrent-player/releases/tag/v162) · v162
 
 Published 2026-12-14T22:26:41Z as stable and latest. Classic v144 remains available unchanged.
+
+## v163 — Portrait UI refinement
+
+Owner approved compact Online controls/seek track, BG toggle beside Fit, single-line expandable title, one header fullscreen button, merged Playback details, collapsing video + lazy queue, and portrait-only disabling of video-tap play/pause. Torrent adds CineTor branding only. Fullscreen controls and both playback engines preserved. PiP and online subtitles deferred; extractor upgrade remains deferred. App commit 1bb40feb30cf3266550ea58e3c6f058b894ef5da; build/device verification pending. v162 remains published Full Stable.

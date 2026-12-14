@@ -164,3 +164,7 @@ Settings → About now shows Full’s GPLv3-or-later rights and warranty notice 
 ## [CineTor Full — Torrent + Online](https://github.com/RosendoGaylord/torrent-player/releases/tag/v162) · v162
 
 Published 2026-12-14T22:26:41Z as stable and latest. Classic v144 remains available unchanged. Full adds online discovery, local playlists and background playback alongside torrents. Build 162 updates GPL notices and source links while preserving v161 playback.
+
+## v163 — Portrait Liquid Glass refinement (development)
+
+Online: smaller glass control buttons and option tiles; centered three-button transport with BG moved next to Fit; slim seek track, unchanged thumb; one-line expandable title, single fullscreen entry in portrait header; merged playback details card; collapsing video with lazy Up Next cards; portrait video taps no longer toggle play/pause. Torrent: portrait CineTor branding header only. Fullscreen and existing playback logic/dependencies unchanged. App commit 1bb40feb30cf3266550ea58e3c6f058b894ef5da; build and device checks pending; unpublished.

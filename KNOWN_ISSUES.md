@@ -186,3 +186,7 @@ The signed build corrects v161’s About links and notice. The exact-build depen
 ## [CineTor Full — Torrent + Online](https://github.com/RosendoGaylord/torrent-player/releases/tag/v162) · v162
 
 Published 2026-12-14T22:26:41Z as stable and latest. Classic v144 remains available unchanged. The prior v162 device and distribution holds are closed. Owner acceptance covers smoke checks on the tested device.
+
+## v163 — pending verification
+
+Check CI #66 or actual run for commit 1bb40feb30cf3266550ea58e3c6f058b894ef5da; no local Android compilation performed. On owner device check portrait transport centering, BG toggle and option accessibility, title expansion, narrow-screen scroll, dark/light and Classic/Advanced glass, seek pointer, no play/pause on portrait video taps, existing side double-tap and swipes, queue actions, video collapse/restore without surface artifacts or playback interruption, portrait/fullscreen transitions and Torrent branding without overlay/PiP regression. Preserve v162 performance baseline; no measured result yet. Dependency versions unchanged; new corresponding-source kit required for any public v163 binary release.
