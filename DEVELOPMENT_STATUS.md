@@ -25,6 +25,8 @@ Snapshot: 2026-12-14 (IST). Recheck the live branch and Actions before starting 
 
 | 147 (Advanced Online Player) | [`8b5d283`](https://github.com/RosendoGaylord/torrent-player/commit/8b5d2834becd03125710632d187d68287b9b8d4b) | [CI #49](https://github.com/RosendoGaylord/torrent-player/actions/runs/49238519049) | Success; signed APK; device testing pending |
 
+| 148 (video-first watch page) | [`6cf9061`](https://github.com/RosendoGaylord/torrent-player/commit/6cf9061f3156f42be13300f29e5112ec7bc5bddb) | [CI #50](https://github.com/RosendoGaylord/torrent-player/actions/runs/49253393629) | in_progress; device testing pending |
+
 Documentation changes do not constitute a new app build.
 
 ## Editions and release state
@@ -40,7 +42,7 @@ Documentation changes do not constitute a new app build.
 2. Test an in-place v144 to v145 update on a device, preserving settings/library data; verify live extraction and playback. CI success does not establish device compatibility.
 3. Regression-test Classic behaviors: torrent add/search/download, Direct Play, seeking, cache pressure, playback/resume, external player, settings and upgrade compatibility.
 4. Test online search, direct URL resolution, quality/track selection, supported HLS/DASH/HTTPS paths, expiry refresh, error handling, cancellation, DNS, and isolation from torrent playback. These are planned acceptance checks, not claims that all features already work.
-5. Update these handoff documents with exact commit, workflow, outcome, owner decisions and next action. The owner prioritized v147 Advanced Online Player; defer verified extractor updates to a later build (provisionally v148), after baseline and player regression checks.
+5. Update these handoff documents with exact commit, workflow, outcome, owner decisions and next action. The owner prioritized the v148 video-first Online Player refinement; defer verified extractor updates to a later build (provisionally v149), after baseline and player regression checks.
 
 ## Signing and updater audit (2026-12-14)
 
@@ -52,7 +54,7 @@ Documentation changes do not constitute a new app build.
 
 ## Owner constraints
 
-Existing UI accepted and locked except the explicitly authorized online tab/search styling in v146 and Online Video Player redesign in v147. No blanket permission to redesign other screens. Skip additional CPU/thermal changes, advanced decoder changes and download-manager upgrades. Prefer stability, backwards compatibility, narrowly scoped changes and no unnecessary features. Preserve v144. Do not change signing keys or application ID without approval.
+Existing UI accepted and locked except the explicitly authorized online tab/search styling in v146 and Online Video Player redesign in v147–148. No blanket permission to redesign other screens. Skip additional CPU/thermal changes, advanced decoder changes and download-manager upgrades. Prefer stability, backwards compatibility, narrowly scoped changes and no unnecessary features. Preserve v144. Do not change signing keys or application ID without approval.
 
 ## Access and limits
 
@@ -72,3 +74,8 @@ This handoff is reconstructed from the available earlier conversation and Git hi
 - v146 CI #48 successful, signed [artifact 16701089009](https://github.com/RosendoGaylord/torrent-player/actions/runs/49174162017/artifacts/16701089009), expires 2026-12-27 22:51:17 UTC. Owner screenshots show dock, search screen and online video playing; full regression coverage not established.
 - Pinned Media3 1.6.1 APIs checked against upstream source; existing PlayerGestures and glass feedback reused. Exact staged OnlineMediaPolicy.kt compiled on local Kotlin/JVM and 14 smoke assertions passed (matching blob e8ca5f1). Added JUnit policy case; Android SDK/build/device tests unavailable locally. CI #49 successful; signed APK artifact 16727794618 (22.66 MiB ZIP), expires 2026-12-28 08:00:21 UTC. Device testing pending.
 - [v147 commit](https://github.com/RosendoGaylord/torrent-player/commit/8b5d2834becd03125710632d187d68287b9b8d4b) / [CI #49](https://github.com/RosendoGaylord/torrent-player/actions/runs/49238519049). CI and signed artifact verified. Next: test portrait/fullscreen/back, safe areas, actual quality menu and switching (including pause and seek position), speed, audio selection, fit/fill/zoom, gestures, buffering and retry. Adaptive behavior requires an adaptive manifest; progressive files may reopen and buffer, and audio overrides are scoped to the current stream. The glass controls are translucent overlays, not actual decoded-video backdrop blur. Live stream source switches may return to live edge. Do not claim seamless/no-buffer switching or full device verification.
+
+## v148 owner-approved refinement
+
+- Owner screenshot confirms v147 portrait player renders and plays at 1080p. Owner approved video-first mockup, then delegated implementation of its Online Player layout. v148 retains one Media3 PlayerView and existing playback callbacks; portrait video is top 16:9, followed by expandable title, real resolution/duration, persistent seek/transport controls, Quality/Speed/Audio/Fit/Fullscreen tiles and live playback details. Fullscreen/landscape retains immersive controls and gestures. Rounded buffered seek bar and dark purple glass panels. No mock playlist, autoplay, captions or related results; these require separate implementation. Static source/diff review only; Android SDK unavailable locally. CI and real-device visual/gesture/rotation/quality checks pending. Torrent engine, other UI, dependencies, signing and updater untouched.
+- [Source commit](https://github.com/RosendoGaylord/torrent-player/commit/6cf9061f3156f42be13300f29e5112ec7bc5bddb); [CI #50](https://github.com/RosendoGaylord/torrent-player/actions/runs/49253393629). Next: verify CI/signing then test narrow and tall portrait layout, video gesture vs page scroll, fullscreen/back without playback reset, buffering/seek slider and options.
