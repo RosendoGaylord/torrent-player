@@ -13,7 +13,6 @@ import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.AspectRatio
 import android.media.AudioManager
 import android.view.Window
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -308,7 +307,7 @@ internal fun OnlinePlayerScreen(
 
         Box(Modifier.fillMaxSize().then(if (pageMode) Modifier.padding(6.dp) else Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 12.dp, vertical = 8.dp))) {
             val show = controls || error != null || loading
-            AnimatedVisibility(visible = !pageMode && show, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.TopCenter)) {
+            androidx.compose.animation.AnimatedVisibility(visible = !pageMode && show, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.TopCenter)) {
                 OnlineGlassPanel(Modifier.widthIn(max = 720.dp).fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         OnlineIcon(Icons.Default.ArrowBack, "Back", onBack, size = 42.dp)
@@ -327,7 +326,7 @@ internal fun OnlinePlayerScreen(
             if (loading && error == null) {
                 CircularProgressIndicator(Modifier.align(Alignment.Center).size(40.dp), color = PlayerPurple, strokeWidth = 3.dp)
             } else if (error == null) {
-                AnimatedVisibility(visible = !pageMode && controls, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.Center)) {
+                androidx.compose.animation.AnimatedVisibility(visible = !pageMode && controls, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.Center)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
                         OnlineIcon(Icons.Default.Replay10, "Back 10 seconds", { seekBy(-10_000L) }, enabled = seekable, size = 52.dp)
                         OnlineIcon(if (wantsPlay) Icons.Default.Pause else Icons.Default.PlayArrow,
@@ -352,7 +351,7 @@ internal fun OnlinePlayerScreen(
                 }
             }
 
-            AnimatedVisibility(visible = !pageMode && show, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.BottomCenter)) {
+            androidx.compose.animation.AnimatedVisibility(visible = !pageMode && show, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.BottomCenter)) {
                 OnlineGlassPanel(Modifier.widthIn(max = 720.dp).fillMaxWidth()) {
                     timeline()
                     Spacer(Modifier.height(8.dp))
