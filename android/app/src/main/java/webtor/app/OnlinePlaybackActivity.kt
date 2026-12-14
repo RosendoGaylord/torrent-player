@@ -2,6 +2,7 @@ package webtor.app
 
 import android.content.pm.ActivityInfo
 import android.os.Bundle
+import androidx.compose.ui.graphics.toArgb
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -105,12 +106,23 @@ class OnlinePlaybackActivity : ComponentActivity() {
         if (fullscreen) setFullscreenMode(true)
         setContent {
             val state by (application as WebtorApp).session.ui.collectAsState()
-            // Cinema controls stay legible on the black video surface in either app theme.
-            GaleTheme(dark = true, theme = AppTheme.LIQUID_GLASS, reducedEffects = state.reducedEffects,
+            // Follow the app's live light/dark setting; the video overlay uses its own white-on-black colors.
+            GaleTheme(dark = state.darkTheme, theme = AppTheme.LIQUID_GLASS, reducedEffects = state.reducedEffects,
                 dynamicColors = false, glassRendering = state.glassRendering,
                 glassRefraction = state.glassRefraction, glassBlur = state.glassBlur,
                 glassReflection = state.glassReflection, glassTransparency = state.glassTransparency) {
                 BackHandler(enabled = fullscreen) { setFullscreenMode(false) }
+                SideEffect {
+                    // Explicitly restore portrait system bars on exit as well as shading cinema bars.
+                    val barColor = if (fullscreen) android.graphics.Color.BLACK
+                        else themeColorScheme(AppTheme.LIQUID_GLASS, state.darkTheme).background.toArgb()
+                    window.statusBarColor = barColor
+                    window.navigationBarColor = barColor
+                    WindowInsetsControllerCompat(window, window.decorView).apply {
+                        isAppearanceLightStatusBars = !fullscreen && !state.darkTheme
+                        isAppearanceLightNavigationBars = !fullscreen && !state.darkTheme
+                    }
+                }
                 LaunchedEffect(fullscreen) {
                     WindowInsetsControllerCompat(window, window.decorView).apply {
                         systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
