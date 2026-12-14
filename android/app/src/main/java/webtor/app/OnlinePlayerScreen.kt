@@ -117,6 +117,7 @@ internal fun OnlinePlayerScreen(
     window: Window, onBack: () -> Unit, onFullscreen: () -> Unit, onQuality: (Int) -> Unit,
     onSpeed: (Float) -> Unit, onFitMode: (Int) -> Unit, onTogglePlay: () -> Unit,
     onAudio: (Tracks.Group?, Int) -> Unit, onRetry: () -> Unit,
+    backgroundPlayback: Boolean, onBackgroundPlayback: (Boolean) -> Unit,
     upcoming: List<Pair<QueueEntry, OnlineResult>>, queueState: OnlineQueueState, queueSaveFailed: Boolean,
     onQueueSelect: (String) -> Unit, onQueueNext: () -> Unit, onQueuePrevious: () -> Unit,
     onQueueAutoplay: (Boolean) -> Unit, onQueueRepeat: () -> Unit, onQueueShuffle: () -> Unit,
@@ -282,6 +283,8 @@ internal fun OnlinePlayerScreen(
                 if (view.player !== player) view.player = player
                 view.resizeMode = mode
             },
+            onReset = null,
+            onRelease = { view -> view.player = null },
             modifier = Modifier.fillMaxSize(),
         )
 
@@ -504,6 +507,9 @@ internal fun OnlinePlayerScreen(
                     IconButton(onClick = { menu = OnlineMenu.Diagnostics; showControls() }) {
                         Icon(Icons.Default.Info, "Playback diagnostics", tint = palette.accent)
                     }
+                    IconButton(onClick = { menu = OnlineMenu.More; showControls() }) {
+                        Icon(Icons.Default.MoreVert, "More playback options", tint = palette.foreground)
+                    }
                 }
                 Spacer(Modifier.height(8.dp))
                 val bufferLabel = if (duration > 0L)
@@ -629,6 +635,14 @@ internal fun OnlinePlayerScreen(
                             OnlineChoice(label, fitMode == index) { onFitMode(index); menu = null; showControls() }
                         }
                         OnlineMenu.More -> {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Background playback")
+                                    Text("Keep playing with screen off or another app open.",
+                                        style = MaterialTheme.typography.labelSmall)
+                                }
+                                Switch(checked = backgroundPlayback, onCheckedChange = onBackgroundPlayback)
+                            }
                             if (!audioOnly) OnlineChoice("Video quality", false) { menu = OnlineMenu.Quality }
                             OnlineChoice("Playback speed", false) { menu = OnlineMenu.Speed }
                             if (hasAudio) OnlineChoice("Audio tracks", false) { menu = OnlineMenu.Audio }
