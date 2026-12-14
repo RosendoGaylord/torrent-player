@@ -31,7 +31,7 @@ CineTor is an Android-first fork of Torrent Player with a native Rust torrent en
 | 148: Video-first Online Player refinement | CI #51 successful; owner screenshots confirm portrait and landscape playback; broader tests pending | Portrait watch page, persistent controls, glass tiles and playback details |
 | 149: Online Queue & Up Next | CI #52 successful; owner screenshots confirm Up Next and playback; behavioral tests pending | Manual queue, related metadata, opt-in autoplay, repeat/shuffle and lifecycle |
 | 150: Online startup buffering hotfix | CI #53 successful; reported stall persists | Startup runway and bounded same-position recovery |
-| 151: Segmented YouTube playback | Code pushed; CI/device tests pending | Static DASH with progressive fallback, startup recovery and diagnostics |
+| 151: Segmented YouTube playback | CI #54 successful; owner reports startup stall resolved | Static DASH with progressive fallback, startup recovery and diagnostics |
 | 152 (provisional): Playlist management & import | Isolated remote playlist adapter and SQLite prototype; integration pending | Local playlists, remote import, pagination, durable storage |
 | 153 (provisional): Verified extractor updates | Deferred; not implemented | Safe APK-based update pipeline; no remote executable JAR/DEX loading |
 | 154–155 (provisional): Fullscreen polish and playback compatibility | Deferred by owner until prior milestones | Transparent cinematic overlay, reposition options, classify unavailable content; sign-in not assumed |
@@ -58,3 +58,7 @@ Parallel preparation branches are allowed by owner; see DEVELOPMENT_STATUS.md. D
 CI #51 successful; signed artifact 16736460899 (22.66 MiB ZIP), expires 2026-12-28 09:40:36 UTC; owner device acceptance pending.
 
 - v149: CI #52 completed successfully, including signing and verification. [Signed artifact 16738888476](https://github.com/RosendoGaylord/torrent-player/actions/runs/49262402511/artifacts/16738888476), 22.68 MiB, expires 2026-12-28 10:24:12 UTC. Owner device testing remains pending.
+
+## v151 verification — 2026-12-14
+
+CI #54 (49275569853) succeeded, including signing. Signed artifact [16746226496](https://github.com/RosendoGaylord/torrent-player/actions/runs/49275569853/artifacts/16746226496), expires 2026-12-28 11:37:47 UTC. Owner reports playback is now smooth and the recurrent startup stall no longer occurs in tested playback. Treat the reported regression as resolved on the tested device, not a universal guarantee; broader provider, quality, autoplay, lifecycle and torrent regression checks remain open. Proceed with v152 Playlist development per the established roadmap, retaining the v151 playback changes.
