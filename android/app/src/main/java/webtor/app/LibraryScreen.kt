@@ -120,6 +120,8 @@ fun LibraryScreen(
     var activeTab by rememberSaveable { mutableStateOf(0) }
     var previousPrimaryTab by rememberSaveable { mutableStateOf(0) }
     val onlineStateHolder = rememberSaveableStateHolder()
+    var onlineOptionsOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(activeTab) { if (activeTab != 2) onlineOptionsOpen = false }
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(LibraryFilter.ALL) }
     var sort by rememberSaveable { mutableStateOf(LibrarySort.RECENT) }
@@ -243,6 +245,9 @@ fun LibraryScreen(
                         }
                     },
                     actions = {
+                        if (activeTab == 2) {
+                            OnlineOptionsButton(onClick = { onlineOptionsOpen = true })
+                        }
                         if (activeTab == 1) {
                         val layout = state.homeLayout
                         IconButton(
@@ -322,6 +327,8 @@ fun LibraryScreen(
                     OnlineMediaContent(
                         modifier = Modifier.fillMaxSize(),
                         bottomContentPadding = 112.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+                        optionsOpen = onlineOptionsOpen,
+                        onDismissOptions = { onlineOptionsOpen = false },
                     )
                 }
             } else {

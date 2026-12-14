@@ -7,6 +7,8 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -32,6 +34,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.material.icons.filled.PlaylistAdd
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -49,6 +54,7 @@ class OnlineMediaActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             val state by (application as WebtorApp).session.ui.collectAsState()
+            var optionsOpen by remember { mutableStateOf(false) }
             GaleTheme(dark = state.darkTheme, theme = state.appTheme,
                 reducedEffects = state.reducedEffects, dynamicColors = state.dynamicColors,
                 glassRendering = state.glassRendering, glassRefraction = state.glassRefraction,
@@ -58,9 +64,11 @@ class OnlineMediaActivity : ComponentActivity() {
                     Scaffold(containerColor = Color.Transparent,
                         topBar = { TopAppBar(title = { Text("Online media") },
                             navigationIcon = { TextButton(onClick = { finish() }) { Text("Back") } },
+                            actions = { OnlineOptionsButton(onClick = { optionsOpen = true }) },
                             colors = TopAppBarDefaults.topAppBarColors(
                                 containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent)) }) { padding ->
-                        OnlineMediaContent(Modifier.fillMaxSize().padding(padding))
+                        OnlineMediaContent(Modifier.fillMaxSize().padding(padding),
+                            optionsOpen = optionsOpen, onDismissOptions = { optionsOpen = false })
                     }
                 }
             }
@@ -72,8 +80,10 @@ private val onlineAccent = Color(0xFF8B5CF6)
 
 /** Shared online search UI; extractor and playback behavior stay isolated. */
 @Composable
-internal fun OnlineMediaContent(modifier: Modifier = Modifier, bottomContentPadding: Dp = 28.dp) {
+internal fun OnlineMediaContent(modifier: Modifier = Modifier, bottomContentPadding: Dp = 28.dp,
+    optionsOpen: Boolean = false, onDismissOptions: () -> Unit = {}) {
     val context = LocalContext.current
+    val focus = LocalFocusManager.current
     val scope = rememberCoroutineScope()
     var query by rememberSaveable { mutableStateOf("") }
     var service by rememberSaveable { mutableStateOf(OnlineService.YouTube.name) }
@@ -106,6 +116,7 @@ internal fun OnlineMediaContent(modifier: Modifier = Modifier, bottomContentPadd
     fun submit() {
         val term = query.trim()
         if (term.isBlank()) return
+        focus.clearFocus()
         generation++
         val token = generation
         job?.cancel()
@@ -205,13 +216,6 @@ internal fun OnlineMediaContent(modifier: Modifier = Modifier, bottomContentPadd
                     )
                 },
                 singleLine = true,
-                leadingIcon = {
-                    Icon(
-                        Icons.Default.Search,
-                        contentDescription = null,
-                        tint = if (isSearchFocused) onlineAccent else if (isDark) Color(0xFFC4B5FD) else Color(0xFF7C3AED),
-                    )
-                },
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = Color.Transparent,
                     unfocusedBorderColor = Color.Transparent,
@@ -222,9 +226,9 @@ internal fun OnlineMediaContent(modifier: Modifier = Modifier, bottomContentPadd
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { submit() }),
                 trailingIcon = {
-                    if (query.isNotEmpty()) {
-                        IconButton(
-                            onClick = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (query.isNotEmpty() || searching) {
+                            IconButton(onClick = {
                                 query = ""
                                 searching = false
                                 generation++
@@ -232,13 +236,23 @@ internal fun OnlineMediaContent(modifier: Modifier = Modifier, bottomContentPadd
                                 busy = false
                                 results = emptyList()
                                 error = null
-                            },
-                        ) {
-                            Icon(
-                                Icons.Default.Clear,
-                                contentDescription = "Clear",
-                                tint = if (isDark) Color(0xFFC4B5FD) else Color(0xFF7C3AED),
-                            )
+                            }) {
+                                Icon(Icons.Default.Clear, "Clear search",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        IconButton(onClick = { submit() }, enabled = query.isNotBlank(),
+                            modifier = Modifier.padding(end = 4.dp)) {
+                            Box(Modifier.size(38.dp).clip(RoundedCornerShape(50))
+                                .background(if (query.isNotBlank())
+                                    Brush.linearGradient(listOf(Color(0xFF7C3AED), Color(0xFFA855F7)))
+                                else Brush.linearGradient(listOf(
+                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)))),
+                                contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.Search, "Search or open URL",
+                                    tint = if (query.isNotBlank()) Color.White else MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
                     }
                 },
@@ -246,53 +260,11 @@ internal fun OnlineMediaContent(modifier: Modifier = Modifier, bottomContentPadd
         }
 
 
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            var menu by remember { mutableStateOf(false) }
-            Box {
-                SettingsOutlinedButton(onClick = { menu = true }) { Text(OnlineService.valueOf(service).label) }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    OnlineService.entries.forEach { item ->
-                        DropdownMenuItem(text = { Text(item.label) }, onClick = {
-                            menu = false; service = item.name; searching = false; generation++; job?.cancel(); busy = false; results = emptyList(); error = null
-                        })
-                    }
-                }
-            }
-            var qualityMenu by remember { mutableStateOf(false) }
-            Box {
-                SettingsOutlinedButton(onClick = { qualityMenu = true }) { Text("${maxHeight}p max") }
-                DropdownMenu(expanded = qualityMenu, onDismissRequest = { qualityMenu = false }) {
-                    listOf(360, 720, 1080, 2160).forEach { height ->
-                        DropdownMenuItem(text = { Text("${height}p") }, onClick = { maxHeight = height; qualityMenu = false })
-                    }
-                }
-            }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SettingsButton(onClick = { submit() }, enabled = query.isNotBlank(), modifier = Modifier.weight(1f)) {
-                Text("Search / Open")
-            }
-            SettingsOutlinedButton(onClick = { playlists = true }) { Text("Playlists") }
-        }
-        savedQueue?.let { saved ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                SettingsOutlinedButton(onClick = {
-                    val current = saved.queue.item() ?: return@SettingsOutlinedButton
-                    context.startActivity(Intent(context, OnlinePlaybackActivity::class.java)
-                        .putExtra("page", current.page).putExtra("title", current.title)
-                        .putExtra("queueSession", saved.id).putExtra("resumeQueue", true)
-                        .putExtra("maxHeight", saved.maxHeight))
-                }, modifier = Modifier.weight(1f)) { Text("Resume queue") }
-                SettingsOutlinedButton(onClick = { OnlineQueueSessions.clear(context); savedQueue = null }) { Text("Clear") }
-            }
-        }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        Text("NewPipeExtractor ${NewPipeMediaProvider.version} · Online media only",
-            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (!searching) {
             OnlineDiscoveryHome(Modifier.weight(1f), bottomContentPadding,
-                active = !playlists && saveTarget == null,
+                active = !optionsOpen && !playlists && saveTarget == null,
                 onPlay = { item, row -> play(item.page, item, row) },
                 onSave = { saveTarget = it })
         } else LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -317,7 +289,75 @@ internal fun OnlineMediaContent(modifier: Modifier = Modifier, bottomContentPadd
             }
         }
     }
+    if (optionsOpen) {
+        AlertDialog(onDismissRequest = onDismissOptions,
+            title = { Text("Online options") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    var sourceMenu by remember { mutableStateOf(false) }
+                    var qualityMenu by remember { mutableStateOf(false) }
+                    Text("Search provider", style = MaterialTheme.typography.labelMedium)
+                    Box {
+                        SettingsOutlinedButton(onClick = { sourceMenu = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text(OnlineService.valueOf(service).label)
+                        }
+                        DropdownMenu(expanded = sourceMenu, onDismissRequest = { sourceMenu = false }) {
+                            OnlineService.entries.forEach { item ->
+                                DropdownMenuItem(text = { Text(item.label) }, onClick = {
+                                    sourceMenu = false
+                                    service = item.name
+                                    searching = false
+                                    generation++
+                                    job?.cancel()
+                                    busy = false
+                                    results = emptyList()
+                                    error = null
+                                })
+                            }
+                        }
+                    }
+                    Text("Maximum video quality", style = MaterialTheme.typography.labelMedium)
+                    Box {
+                        SettingsOutlinedButton(onClick = { qualityMenu = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text("${maxHeight}p max")
+                        }
+                        DropdownMenu(expanded = qualityMenu, onDismissRequest = { qualityMenu = false }) {
+                            listOf(360, 720, 1080, 2160).forEach { height ->
+                                DropdownMenuItem(text = { Text("${height}p") }, onClick = {
+                                    maxHeight = height; qualityMenu = false
+                                })
+                            }
+                        }
+                    }
+                    HorizontalDivider()
+                    SettingsOutlinedButton(onClick = { onDismissOptions(); playlists = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Playlists & Favorites")
+                    }
+                    savedQueue?.let { saved ->
+                        SettingsOutlinedButton(onClick = {
+                            val current = saved.queue.item() ?: return@SettingsOutlinedButton
+                            onDismissOptions()
+                            context.startActivity(Intent(context, OnlinePlaybackActivity::class.java)
+                                .putExtra("page", current.page).putExtra("title", current.title)
+                                .putExtra("queueSession", saved.id).putExtra("resumeQueue", true)
+                                .putExtra("maxHeight", saved.maxHeight))
+                        }, modifier = Modifier.fillMaxWidth()) { Text("Resume queue") }
+                        TextButton(onClick = { OnlineQueueSessions.clear(context); savedQueue = null }) { Text("Clear saved queue") }
+                    }
+                    Text("NewPipeExtractor ${NewPipeMediaProvider.version} · Online media only",
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
+            confirmButton = { TextButton(onClick = onDismissOptions) { Text("Close") } })
+    }
     if (playlists) OnlinePlaylistsDialog(onDismiss = { playlists = false },
         onPlay = { items -> playlists = false; playOnlinePlaylist(context, items, maxHeight) })
     saveTarget?.let { item -> OnlinePlaylistsDialog(onDismiss = { saveTarget = null }, saveItem = item) }
+}
+
+@Composable
+internal fun OnlineOptionsButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(Icons.Default.MoreVert, "Online options", tint = MaterialTheme.colorScheme.primary)
+    }
 }

@@ -56,12 +56,17 @@ private object OnlineThumbnailCache {
     }
 }
 @Composable
-internal fun rememberOnlineThumbnail(page: String): Bitmap? {
+internal fun rememberOnlineThumbnail(page: String): CineArtwork {
     val url = remember(page) { OnlineDiscoveryPolicy.thumbnail(page) }
     val dnsRevision by AppDns.revision.collectAsState()
-    var image by remember(url,dnsRevision) { mutableStateOf(url?.let { OnlineThumbnailCache.cached(it) }) }
-    LaunchedEffect(url,dnsRevision) {
-        if (url != null && image == null) image = OnlineThumbnailCache.load(url)
+    var state by remember(url,dnsRevision) {
+        val cached = url?.let { OnlineThumbnailCache.cached(it) }
+        mutableStateOf(CineArtwork(cached, cached == null && url != null))
     }
-    return image
+    LaunchedEffect(url,dnsRevision) {
+        if (url != null && state.bitmap == null) {
+            state = CineArtwork(OnlineThumbnailCache.load(url), false)
+        }
+    }
+    return state
 }

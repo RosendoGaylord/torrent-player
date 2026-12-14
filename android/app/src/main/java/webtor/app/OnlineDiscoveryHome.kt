@@ -128,8 +128,8 @@ internal fun OnlineDiscoveryHome(
                         Icon(Icons.Default.Refresh, "Refresh discovery")
                     }
                 }
-                Text("Search-based recommendations · not official charts or verified release dates",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Search-based suggestions · not official charts",
+                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
                 if (failures) Text(
                     if (hasContent) "Some sections could not refresh. Showing available results."
@@ -137,10 +137,14 @@ internal fun OnlineDiscoveryHome(
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        if (featured.isNotEmpty()) item(key = "featured") {
+        item(key = "featured") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Featured videos", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                FeaturedOnlineVideos(featured, active && resumed, onPlay)
+                if (featured.isNotEmpty()) FeaturedOnlineVideos(featured, active && resumed, onPlay)
+                else {
+                    val pending = DiscoveryCache.rows[DiscoveryCategory.POPULAR]?.failed != true
+                    DiscoveryFeaturedPlaceholder(active && resumed && pending && loading)
+                }
             }
         }
         if (history.isNotEmpty()) item(key = "recent") {
@@ -148,13 +152,13 @@ internal fun OnlineDiscoveryHome(
         }
         DiscoveryCategory.entries.forEach { category ->
             val items = DiscoveryCache.rows[category]?.items.orEmpty()
-            if (items.isNotEmpty()) item(key = category.name) {
-                DiscoveryRail(category.title, items, onPlay, onSave)
+            item(key = category.name) {
+                if (items.isNotEmpty()) DiscoveryRail(category.title, items, onPlay, onSave)
+                else DiscoveryPlaceholderRail(category.title,
+                    active && resumed && loading && DiscoveryCache.rows[category]?.failed != true)
             }
         }
-        if (!hasContent && !failures && !loading) item(key = "empty") {
-            Text("Discover music and videos from YouTube.", style = MaterialTheme.typography.bodyMedium)
-        }
+
     }
 }
 
@@ -241,10 +245,70 @@ private fun DiscoveryRail(title: String, items: List<OnlineResult>,
 
 @Composable
 private fun OnlineDiscoveryImage(item: OnlineResult, modifier: Modifier) {
-    val bitmap = rememberOnlineThumbnail(item.page)
-    Box(modifier.background(Color(0xFF2A2040)), contentAlignment = Alignment.Center) {
+    val artwork = rememberOnlineThumbnail(item.page)
+    Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
+        val bitmap = artwork.bitmap
         if (bitmap != null) Image(bitmap.asImageBitmap(), null,
             modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        else Icon(Icons.Default.PlayArrow, null, tint = Color.White.copy(alpha = 0.7f), modifier = Modifier.size(38.dp))
+        else {
+            if (artwork.loading) ArtworkShimmer(Modifier.fillMaxSize())
+            Icon(Icons.Default.PlayArrow, null,
+                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f), modifier = Modifier.size(38.dp))
+        }
+    }
+}
+
+/** Match the torrent discovery artwork treatment without fake playable entries. */
+@Composable
+private fun DiscoveryFeaturedPlaceholder(animate: Boolean) {
+    val shape = RoundedCornerShape(22.dp)
+    Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(shape)
+        .background(Brush.verticalGradient(listOf(Color(0xFF302343), Color(0xFF171326))))
+        .border(1.dp, Color.White.copy(alpha = 0.25f), shape)) {
+        if (animate) ArtworkShimmer(Modifier.fillMaxSize())
+        Icon(Icons.Default.PlayArrow, null, tint = Color.White.copy(alpha = 0.35f),
+            modifier = Modifier.align(Alignment.Center).size(48.dp))
+        Column(Modifier.align(Alignment.BottomStart).padding(15.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.fillMaxWidth(0.7f).height(18.dp).clip(RoundedCornerShape(6.dp))
+                .background(Color.White.copy(alpha = 0.15f)))
+            Box(Modifier.fillMaxWidth(0.35f).height(10.dp).clip(RoundedCornerShape(5.dp))
+                .background(Color.White.copy(alpha = 0.12f)))
+        }
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally)) {
+        repeat(6) { Box(Modifier.size(6.dp).clip(CircleShape)
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f))) }
+    }
+}
+
+@Composable
+private fun DiscoveryPlaceholderRail(title: String, animate: Boolean) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(4) {
+                val shape = RoundedCornerShape(16.dp)
+                ThemedCard(modifier = Modifier.width(168.dp).clip(shape), shape = shape) {
+                    Column {
+                        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+                            .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                            contentAlignment = Alignment.Center) {
+                            if (animate) ArtworkShimmer(Modifier.fillMaxSize())
+                            Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(30.dp),
+                                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
+                        }
+                        Column(Modifier.fillMaxWidth().padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Box(Modifier.fillMaxWidth(0.9f).height(10.dp).clip(RoundedCornerShape(5.dp))
+                                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)))
+                            Box(Modifier.fillMaxWidth(0.55f).height(8.dp).clip(RoundedCornerShape(4.dp))
+                                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)))
+                        }
+                    }
+                }
+            }
+        }
     }
 }
