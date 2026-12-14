@@ -69,3 +69,5 @@ The following existing operational notes are retained for reference. Local paths
 - v149 integration is now on default branch. Verify exact CI/signing and owner device tests before integrating v150. Active queue uses bounded private JSON snapshot; named playlists retain separate SQLite plan. Do not change fullscreen appearance or investigate login as part of v149.
 
 - Current version allocation supersedes earlier provisional numbers: v150 startup buffering hotfix; v151 playlist management (existing draft branch name unchanged); v152 extractor update; v153 fullscreen polish; v154 playback compatibility. Verify hotfix on owner device before integrating playlist. Preserve exact-position playback; never automatically skip content to recover.
+
+- Superseding version allocation: v151 segmented playback hotfix; v152 Playlist (draft branch unchanged), v153 verified extractor update, v154 fullscreen polish, v155 playback compatibility. Verify startup stall regression on owner device before integrating Playlist. Never claim root cause proven by screenshots or CI.
