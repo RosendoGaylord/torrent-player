@@ -21,6 +21,9 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.DefaultLoadControl
+import android.os.SystemClock
+import kotlinx.coroutines.delay
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.MergingMediaSource
@@ -68,6 +71,8 @@ class OnlinePlaybackActivity : ComponentActivity() {
     private var resumeAt = 0L
     private var foreground = false
     private var desiredPlay = true
+    private var startupWatch: Job? = null
+    private var startupRecoveryUsed = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -129,7 +134,7 @@ class OnlinePlaybackActivity : ComponentActivity() {
                         }
                     } },
                     onAudio = ::selectAudio,
-                    onRetry = { rememberPlayback(); refreshed = false; resolve(resumeAt) },
+                    onRetry = { rememberPlayback(); refreshed = false; startupRecoveryUsed = false; resolve(resumeAt) },
                     upcoming = upcoming, queueState = queueState, queueSaveFailed = persistError,
                     onQueueSelect = { id -> transition(mediaQueue.select(id)) },
                     onQueueNext = { transition(mediaQueue.next()) },
@@ -159,6 +164,7 @@ class OnlinePlaybackActivity : ComponentActivity() {
         audioOnly = false
         resumeAt = 0L
         refreshed = false
+        startupRecoveryUsed = false
         desiredPlay = true
         updateQueue()
         resolve(0L)
@@ -315,7 +321,15 @@ class OnlinePlaybackActivity : ComponentActivity() {
             val media = candidate.audio?.let { MergingMediaSource(primary, source(it)) } ?: primary
             mediaQueue.newAttempt()
             val queueGeneration = mediaQueue.state.generation
-            val p = ExoPlayer.Builder(this).build()
+            val builder = ExoPlayer.Builder(this)
+            // Paired progressive streams need a little more runway before first playback.
+            // Preserve the existing memory/time targets and the defaults for other sources.
+            if (!result.live && candidate.audio != null && candidate.video.delivery == OnlineDelivery.Progressive) {
+                builder.setLoadControl(DefaultLoadControl.Builder()
+                    .setBufferDurationsMs(50_000, 50_000, 4_500, 3_000)
+                    .build())
+            }
+            val p = builder.build()
             player = p
             applyVideoPreference(p)
             p.setPlaybackSpeed(speed)
@@ -358,6 +372,7 @@ class OnlinePlaybackActivity : ComponentActivity() {
             if (!result.live && resumeAt > 0) p.seekTo(resumeAt)
             p.prepare()
             p.playWhenReady = foreground && desiredPlay
+            if (!result.live && !startupRecoveryUsed) watchStartup(p)
         } catch (_: Exception) {
             releasePlayer()
             candidateIndex++
@@ -366,7 +381,35 @@ class OnlinePlaybackActivity : ComponentActivity() {
         }
     }
 
+    private fun watchStartup(p: ExoPlayer) {
+        startupWatch?.cancel()
+        val detector = OnlineStartupRecovery()
+        startupWatch = lifecycleScope.launch {
+            while (player === p && foreground && !isFinishing && !startupRecoveryUsed) {
+                delay(1_000L)
+                if (player !== p || !foreground || isFinishing || startupRecoveryUsed) break
+                val position = p.currentPosition
+                if (position > 12_000L || p.playbackState == Player.STATE_ENDED) break
+                if (detector.shouldReopen(SystemClock.elapsedRealtime(), position, p.bufferedPosition,
+                        p.playWhenReady && p.playbackState == Player.STATE_BUFFERING &&
+                            p.isCurrentMediaItemSeekable)) {
+                    // One same-candidate reopen at the exact current position, never a forward skip.
+                    // Keep quality, queue identity, speed and the existing error-fallback budget.
+                    startupRecoveryUsed = true
+                    resumeAt = position.coerceAtLeast(0L)
+                    desiredPlay = p.playWhenReady
+                    android.util.Log.i("CineTorOnline", "Startup stall: reopening at ${resumeAt}ms")
+                    startupWatch = null
+                    openCandidate()
+                    break
+                }
+            }
+        }
+    }
+
     private fun releasePlayer() {
+        startupWatch?.cancel()
+        startupWatch = null
         val old = player
         player = null
         tracks = Tracks.EMPTY
