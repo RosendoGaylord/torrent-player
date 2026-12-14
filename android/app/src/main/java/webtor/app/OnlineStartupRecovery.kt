@@ -7,7 +7,7 @@ internal class OnlineStartupRecovery {
     private var lastBuffered = -1L
 
     fun shouldReopen(now: Long, position: Long, buffered: Long, eligible: Boolean): Boolean {
-        if (!eligible || position !in 1_000L..12_000L || buffered < position) {
+        if (!eligible || position !in 0L..12_000L || buffered < position) {
             reset()
             return false
         }
@@ -18,7 +18,7 @@ internal class OnlineStartupRecovery {
             lastBuffered = buffered
             return false
         }
-        return now - since >= 8_000L
+        return now - since >= if (position < 1_000L) 15_000L else 8_000L
     }
 
     fun reset() {

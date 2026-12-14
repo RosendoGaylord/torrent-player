@@ -11,6 +11,13 @@ class OnlineStartupRecoveryTest {
         assertTrue(d.shouldReopen(8000, 3500, 3600, true))
     }
 
+    @Test fun zeroPositionStartupRequiresLongerStall() {
+        val d = OnlineStartupRecovery()
+        assertFalse(d.shouldReopen(0, 0, 0, true))
+        assertFalse(d.shouldReopen(14_999, 0, 0, true))
+        assertTrue(d.shouldReopen(15_000, 0, 0, true))
+    }
+
     @Test fun progressPauseAndLaterPlaybackResetDetector() {
         val d = OnlineStartupRecovery()
         assertFalse(d.shouldReopen(0, 3500, 3600, true))

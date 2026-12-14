@@ -22,6 +22,10 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.dash.DashMediaSource
+import androidx.media3.exoplayer.dash.manifest.DashManifestParser
+import android.net.Uri
+import java.io.ByteArrayInputStream
 import android.os.SystemClock
 import kotlinx.coroutines.delay
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -73,6 +77,8 @@ class OnlinePlaybackActivity : ComponentActivity() {
     private var desiredPlay = true
     private var startupWatch: Job? = null
     private var startupRecoveryUsed = false
+    private var preferSegmented = true
+    private var usingSegmented = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -134,7 +140,7 @@ class OnlinePlaybackActivity : ComponentActivity() {
                         }
                     } },
                     onAudio = ::selectAudio,
-                    onRetry = { rememberPlayback(); refreshed = false; startupRecoveryUsed = false; resolve(resumeAt) },
+                    onRetry = { rememberPlayback(); refreshed = false; startupRecoveryUsed = false; preferSegmented = true; resolve(resumeAt) },
                     upcoming = upcoming, queueState = queueState, queueSaveFailed = persistError,
                     onQueueSelect = { id -> transition(mediaQueue.select(id)) },
                     onQueueNext = { transition(mediaQueue.next()) },
@@ -165,6 +171,7 @@ class OnlinePlaybackActivity : ComponentActivity() {
         resumeAt = 0L
         refreshed = false
         startupRecoveryUsed = false
+        preferSegmented = true
         desiredPlay = true
         updateQueue()
         resolve(0L)
@@ -276,6 +283,8 @@ class OnlinePlaybackActivity : ComponentActivity() {
         rememberPlayback()
         quality = height
         refreshed = false
+        startupRecoveryUsed = false
+        preferSegmented = true
         queue = next
         candidateIndex = 0
         error = null
@@ -317,14 +326,33 @@ class OnlinePlaybackActivity : ComponentActivity() {
                 }.build()
                 return sources.createMediaSource(item)
             }
-            val primary = source(candidate.video)
-            val media = candidate.audio?.let { MergingMediaSource(primary, source(it)) } ?: primary
+            fun segmentedSource(track: OnlineTrack): MediaSource? {
+                if (!preferSegmented || result.live) return null
+                val xml = track.segmentedManifest ?: return null
+                return try {
+                    val manifest = ByteArrayInputStream(xml.toByteArray(Charsets.UTF_8)).use {
+                        DashManifestParser().parse(Uri.parse(track.url), it)
+                    }
+                    if (manifest.dynamic || manifest.periodCount != 1) null
+                    else DashMediaSource.Factory(factory).createMediaSource(manifest,
+                        MediaItem.Builder().setUri(track.url).build())
+                } catch (_: Exception) { null }
+                catch (_: LinkageError) { null }
+            }
+            val segmentedPrimary = segmentedSource(candidate.video)
+            val segmentedAudio = candidate.audio?.let(::segmentedSource)
+            usingSegmented = segmentedPrimary != null && (candidate.audio == null || segmentedAudio != null)
+            val primary = if (usingSegmented) requireNotNull(segmentedPrimary) else source(candidate.video)
+            val media = candidate.audio?.let {
+                MergingMediaSource(primary, if (usingSegmented) requireNotNull(segmentedAudio) else source(it))
+            } ?: primary
+            android.util.Log.i("CineTorOnline", "Open transport=${if (usingSegmented) "segmented" else candidate.video.delivery.name} paired=${candidate.audio != null} height=${candidate.video.height} resumeMs=$resumeAt")
             mediaQueue.newAttempt()
             val queueGeneration = mediaQueue.state.generation
             val builder = ExoPlayer.Builder(this)
             // Paired progressive streams need a little more runway before first playback.
             // Preserve the existing memory/time targets and the defaults for other sources.
-            if (!result.live && candidate.audio != null && candidate.video.delivery == OnlineDelivery.Progressive) {
+            if (!result.live && !usingSegmented && candidate.audio != null && candidate.video.delivery == OnlineDelivery.Progressive) {
                 builder.setLoadControl(DefaultLoadControl.Builder()
                     .setBufferDurationsMs(50_000, 50_000, 4_500, 3_000)
                     .build())
@@ -363,7 +391,11 @@ class OnlinePlaybackActivity : ComponentActivity() {
                     lifecycleScope.launch {
                         kotlinx.coroutines.yield()
                         if (player !== p || isFinishing || !foreground) return@launch
-                        if (!refreshed) { refreshed = true; resolve(resumeAt) }
+                        android.util.Log.i("CineTorOnline", "Playback error code=${failure.errorCode} positionMs=$resumeAt segmented=$usingSegmented")
+                        if (usingSegmented && preferSegmented) {
+                            preferSegmented = false
+                            openCandidate()
+                        } else if (!refreshed) { refreshed = true; resolve(resumeAt) }
                         else { candidateIndex++; openCandidate() }
                     }
                 }
@@ -392,13 +424,14 @@ class OnlinePlaybackActivity : ComponentActivity() {
                 if (position > 12_000L || p.playbackState == Player.STATE_ENDED) break
                 if (detector.shouldReopen(SystemClock.elapsedRealtime(), position, p.bufferedPosition,
                         p.playWhenReady && p.playbackState == Player.STATE_BUFFERING &&
-                            p.isCurrentMediaItemSeekable)) {
+                            (position == 0L || p.isCurrentMediaItemSeekable))) {
                     // One same-candidate reopen at the exact current position, never a forward skip.
                     // Keep quality, queue identity, speed and the existing error-fallback budget.
                     startupRecoveryUsed = true
                     resumeAt = position.coerceAtLeast(0L)
                     desiredPlay = p.playWhenReady
-                    android.util.Log.i("CineTorOnline", "Startup stall: reopening at ${resumeAt}ms")
+                    android.util.Log.i("CineTorOnline", "Startup stall positionMs=$resumeAt bufferedMs=${p.bufferedPosition} segmented=$usingSegmented")
+                    if (usingSegmented) preferSegmented = false
                     startupWatch = null
                     openCandidate()
                     break

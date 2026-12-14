@@ -14,6 +14,7 @@ import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
 import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
 import org.schabi.newpipe.extractor.search.SearchInfo
 import org.schabi.newpipe.extractor.stream.*
+import org.schabi.newpipe.extractor.services.youtube.dashmanifestcreators.YoutubeProgressiveDashManifestCreator
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
@@ -65,17 +66,37 @@ internal object NewPipeMediaProvider : OnlineMediaProvider {
                 DeliveryMethod.DASH -> OnlineDelivery.Dash
                 else -> null
             }
+            // NewPipe's pinned extractor can describe seekable YouTube split progressive
+            // tracks as static DASH manifests using their actual initialization/index ranges.
+            // Keep the original URL/track identity for normal progressive fallback.
+            fun segmented(stream: Stream): String? {
+                if (service != OnlineService.YouTube || info.streamType != StreamType.VIDEO_STREAM ||
+                    stream.deliveryMethod != DeliveryMethod.PROGRESSIVE_HTTP || !stream.isUrl ||
+                    !isOnlineMediaUrl(stream.content)) return null
+                val itag = stream.itagItem ?: return null
+                if (itag.initStart < 0 || itag.initEnd < itag.initStart ||
+                    itag.indexStart < 0 || itag.indexEnd < itag.indexStart ||
+                    itag.indexEnd.toLong() - itag.indexStart > 4_194_304L ||
+                    itag.initEnd.toLong() - itag.initStart > 4_194_304L) return null
+                return try {
+                    YoutubeProgressiveDashManifestCreator.fromProgressiveStreamingUrl(
+                        stream.content, itag, info.duration).takeIf { it.length <= 128_000 }
+                } catch (_: Exception) { null }
+                catch (_: LinkageError) { null }
+            }
             fun video(stream: VideoStream): OnlineTrack? {
                 val method = delivery(stream) ?: return null
                 if (!stream.isUrl || !isOnlineMediaUrl(stream.content)) return null
                 val height = stream.height.takeIf { it > 0 }
                     ?: Regex("([0-9]+)p").find(stream.resolution)?.groupValues?.get(1)?.toIntOrNull() ?: 0
-                return OnlineTrack(stream.content, method, height, stream.bitrate, stream.codec.orEmpty())
+                return OnlineTrack(stream.content, method, height, stream.bitrate, stream.codec.orEmpty(),
+                    if (stream.isVideoOnly) segmented(stream) else null)
             }
             fun sound(stream: AudioStream): OnlineTrack? {
                 val method = delivery(stream) ?: return null
                 if (!stream.isUrl || !isOnlineMediaUrl(stream.content)) return null
-                return OnlineTrack(stream.content, method, bitrate = stream.averageBitrate, codec = stream.codec.orEmpty())
+                return OnlineTrack(stream.content, method, bitrate = stream.averageBitrate, codec = stream.codec.orEmpty(),
+                    segmentedManifest = segmented(stream))
             }
             val manifests = listOfNotNull(
                 info.hlsUrl?.takeIf(::isOnlineMediaUrl)?.let { OnlineTrack(it, OnlineDelivery.Hls) },

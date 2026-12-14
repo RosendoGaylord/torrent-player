@@ -37,7 +37,7 @@ internal fun isOnlineMediaUrl(raw: String?): Boolean {
 internal data class OnlineResult(val page: String, val title: String, val uploader: String, val duration: Long, val thumbnail: String? = null)
 internal enum class OnlineDelivery { Progressive, Hls, Dash }
 internal data class OnlineTrack(val url: String, val delivery: OnlineDelivery, val height: Int = 0,
-    val bitrate: Int = 0, val codec: String = "")
+    val bitrate: Int = 0, val codec: String = "", val segmentedManifest: String? = null)
 internal data class OnlineCandidate(val video: OnlineTrack, val audio: OnlineTrack? = null)
 internal data class OnlineResolved(
     val title: String, val live: Boolean, val candidates: List<OnlineCandidate>,
