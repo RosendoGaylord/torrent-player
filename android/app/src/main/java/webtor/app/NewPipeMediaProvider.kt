@@ -90,7 +90,7 @@ internal object NewPipeMediaProvider : OnlineMediaProvider {
                 }
                 val height = v.height.takeIf { it > 0 } ?: Regex("([0-9]+)p").find(v.resolution)?.groupValues?.get(1)?.toIntOrNull() ?: 0
                 tracks.add(DownloadTrack(DownloadTrackKey(v.id.orEmpty(), if (v.isVideoOnly) DownloadTrackKind.VIDEO else DownloadTrackKind.MUXED,
-                    format, v.codec.orEmpty(), height, v.fps.coerceAtLeast(0), v.bitrate.coerceAtLeast(0)), v.content))
+                    format, v.codec.orEmpty(), height, v.fps.coerceAtLeast(0), v.bitrate.coerceAtLeast(0)), v.content, v.itagItem?.contentLength?.takeIf { it in 1L..(32L * 1024 * 1024 * 1024) }))
             }
             for (a in info.audioStreams) {
                 if (!usable(a)) continue
@@ -104,7 +104,7 @@ internal object NewPipeMediaProvider : OnlineMediaProvider {
                 }
                 tracks.add(DownloadTrack(DownloadTrackKey(a.id.orEmpty(), DownloadTrackKind.AUDIO, format,
                     a.codec.orEmpty(), bitrate = a.averageBitrate.coerceAtLeast(0), audioId = a.audioTrackId.orEmpty(),
-                    language = a.audioLocale?.toLanguageTag().orEmpty(), audioType = a.audioTrackType?.toString().orEmpty()), a.content))
+                    language = a.audioLocale?.toLanguageTag().orEmpty(), audioType = a.audioTrackType?.toString().orEmpty()), a.content, a.itagItem?.contentLength?.takeIf { it in 1L..(32L * 1024 * 1024 * 1024) }))
             }
             OnlineDownloadCatalog(canonical, info.name, tracks)
         }

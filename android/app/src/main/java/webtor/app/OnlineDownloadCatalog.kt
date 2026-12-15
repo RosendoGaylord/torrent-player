@@ -11,7 +11,7 @@ internal data class DownloadTrackKey(
     val codec: String, val height: Int = 0, val fps: Int = 0,
     val bitrate: Int = 0, val audioId: String = "", val language: String = "", val audioType: String = "",
 )
-internal class DownloadTrack(val key: DownloadTrackKey, val url: String)
+internal class DownloadTrack(val key: DownloadTrackKey, val url: String, val lengthHint: Long? = null)
 internal data class DownloadChoice(val primary: DownloadTrackKey, val secondary: DownloadTrackKey? = null)
 internal class OnlineDownloadCatalog(val page: String, val title: String, tracks: List<DownloadTrack>) {
     // Never resolve an ambiguous representation by picking the first result.

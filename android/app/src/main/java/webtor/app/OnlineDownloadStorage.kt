@@ -51,7 +51,7 @@ internal object OnlineDownloadStorage {
     fun folder(context: Context): Uri? = prefs(context).getString("tree", null)?.let(Uri::parse)
     fun location(context: Context): String = folder(context)?.let {
         runCatching { DocumentsContract.getTreeDocumentId(it).substringAfter(':') }.getOrDefault("Selected folder")
-    } ?: "Download/CineTor"
+    } ?: if (Build.VERSION.SDK_INT >= 29) "Download/CineTor" else "Choose a folder"
     fun setFolder(context: Context, uri: Uri?) {
         if (uri != null) {
             require(uri.scheme == "content" && DocumentsContract.isTreeUri(uri))
@@ -92,6 +92,7 @@ internal object OnlineDownloadStorage {
         require(jobs.list().any { it.id == job.id && it.state == DownloadJobState.READY })
         val dir = jobs.directory(job.id)
         val prior = PublishedDownload.read(dir)
+        if (prior == null && File(dir, "published").exists()) throw IOException("Invalid publication receipt; private file retained")
         if (prior?.complete == true) return prior
         val source = File(dir, "media." + job.choice.primary.format.extension)
         if (!source.isFile || source.length() <= 0) throw IOException("Completed file unavailable")
@@ -188,8 +189,22 @@ internal object OnlineDownloadStorage {
         require(actual.state != DownloadJobState.RUNNING)
         val dir = jobs.directory(job.id)
         if (actual.state == DownloadJobState.READY && !deleteFile) publish(context, actual)
-        if (deleteFile) PublishedDownload.read(dir)?.let { deleteExact(context, it) }
+        if (deleteFile) {
+            val receipt = PublishedDownload.read(dir)
+            if (receipt == null && File(dir, "published").exists()) throw IOException("Invalid publication receipt")
+            receipt?.let { deleteExact(context, it) }
+        }
         check(jobs.remove(job.id))
+    }
+    fun openLocation(context: Context, receipt: PublishedDownload) {
+        val uri = Uri.parse(receipt.uri)
+        if (!receipt.mediaStore && DocumentsContract.isTreeUri(uri)) {
+            val parent = DocumentsContract.buildDocumentUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri))
+            if (runCatching { context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(parent,
+                    DocumentsContract.Document.MIME_TYPE_DIR).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }.isSuccess) return
+        }
+        // Not every file manager accepts a folder URI. Use the system Downloads view.
+        context.startActivity(Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS))
     }
     fun rename(context: Context, job: OnlineDownloadJob, title: String) {
         val dir = OnlineDownloadRuntime.jobs(context).directory(job.id)

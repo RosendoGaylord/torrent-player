@@ -185,6 +185,7 @@ private fun OnlineDownloadsContent(embedded: Boolean = false, modifier: Modifier
     var settings by rememberSaveable { mutableStateOf(false) }
     val progress by OnlineDownloadRuntime.progress.collectAsState()
     val phase by OnlineDownloadRuntime.phase.collectAsState()
+    val estimatedTotal by OnlineDownloadRuntime.estimatedTotal.collectAsState()
     val saving by OnlineDownloadRuntime.saving.collectAsState()
     val serviceMessage by OnlineDownloadRuntime.message.collectAsState()
     var options by remember { mutableStateOf(OnlineDownloadOptions.read(context)) }
@@ -251,7 +252,7 @@ private fun OnlineDownloadsContent(embedded: Boolean = false, modifier: Modifier
             context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND)
                 .setType(job.choice.primary.mimeType()).putExtra(Intent.EXTRA_STREAM, uri)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                .setClipData(android.content.ClipData.newRawUri(job.title, uri)), "Share downloaded media"))
+                .apply { clipData = android.content.ClipData.newRawUri(job.title, uri) }, "Share downloaded media"))
         }
     }
     val visible = remember(jobs, filter, query, sort, saved, published) {
@@ -368,7 +369,10 @@ private fun OnlineDownloadsContent(embedded: Boolean = false, modifier: Modifier
                 val durable = saved[job.id]
                 val receipt = published[job.id]
                 val bytes = live?.bytes ?: durable?.bytes
-                val total = live?.total?.takeIf { it > 0 } ?: durable?.total
+                val verifiedTotal = live?.total?.takeIf { it > 0 } ?: durable?.total
+                val hint = estimatedTotal?.takeIf { it.first == job.id && job.state == DownloadJobState.RUNNING }?.second
+                val total = verifiedTotal ?: hint?.takeIf { bytes != null && it > bytes }
+                val estimated = verifiedTotal == null && total != null
                 val fraction = if (bytes != null && total != null && total > 0 && bytes in 0L..total)
                     (bytes.toDouble() / total).toFloat() else null
                 val savingThis = saving == job.id
@@ -405,7 +409,7 @@ private fun OnlineDownloadsContent(embedded: Boolean = false, modifier: Modifier
                                     if (receipt != null) DropdownMenuItem(text = { Text("Open download location") }, onClick = {
                                         more = false
                                         action {
-                                            context.startActivity(Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS))
+                                            OnlineDownloadStorage.openLocation(context, receipt)
                                         }
                                     })
                                 }
@@ -419,7 +423,7 @@ private fun OnlineDownloadsContent(embedded: Boolean = false, modifier: Modifier
                     else if (fraction != null)
                         LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(9.dp)))
                     if (bytes != null) Text(
-                        if (fraction != null && total != null) "${size(bytes)} / ${size(total)} · ${(fraction * 100).toInt()}%"
+                        if (fraction != null && total != null) "${size(bytes)} / ${if (estimated) "~" else ""}${size(total)} · ${if (estimated) "~" else ""}${(fraction * 100).toInt()}%"
                         else "${size(bytes)} · total unknown", style = MaterialTheme.typography.bodySmall)
                     if (live != null && !processing) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -514,7 +518,7 @@ private fun OnlineDownloadsContent(embedded: Boolean = false, modifier: Modifier
                 Text(job.choice.primary.label())
                 job.choice.secondary?.let { Text(it.label()) }
                 saved[job.id]?.let { Text(size(it.bytes)) }
-                published[job.id]?.let { Text(it.name); Text("Saved in shared storage") }
+                published[job.id]?.let { Text(it.name); Text(if (it.mediaStore) "Download/CineTor" else "Selected storage folder") }
                     ?: Text("App-private storage")
             } }, confirmButton = { TextButton(onClick = { info = null }) { Text("Close") } })
     }

@@ -33,6 +33,7 @@ internal object OnlineDownloadRuntime {
     val workerLock = Mutex()
     val storageLock = Mutex()
     val phase = MutableStateFlow<String?>(null)
+    val estimatedTotal = MutableStateFlow<Pair<String, Long>?>(null)
     val saving = MutableStateFlow<String?>(null)
     @Synchronized fun jobs(context: Context): OnlineDownloadJobs =
         repository ?: OnlineDownloadJobs(File(context.applicationContext.noBackupFilesDir, "online-downloads"))
@@ -147,7 +148,9 @@ class OnlineDownloadService : Service() {
                             // Preserve aggregate rate/priority behavior: parallel only with both caps disabled.
                             val parallel = options.limitKiB == 0 && !options.prioritizePlayback
                             OnlineDownloadRuntime.phase.value = null
-                            val runner = OnlineDownloadRunner(q, http, OnlineDownloadMediaAssembler, parallel) { stage, detail ->
+                            OnlineDownloadRuntime.estimatedTotal.value = null
+                            val runner = OnlineDownloadRunner(q, http, OnlineDownloadMediaAssembler, parallel,
+                                estimate = { id, total -> OnlineDownloadRuntime.estimatedTotal.value = id to total }) { stage, detail ->
                                 if (stage == "transfer" && detail.startsWith("elapsedMs=")) OnlineDownloadRuntime.phase.value = "Processing"
                                 android.util.Log.i("CineTorDownload", "$stage: $detail")
                             }
@@ -196,6 +199,7 @@ class OnlineDownloadService : Service() {
                 monitor.cancel()
                 OnlineDownloadRuntime.update(null)
                 OnlineDownloadRuntime.phase.value = null
+                OnlineDownloadRuntime.estimatedTotal.value = null
                 OnlineDownloadRuntime.saving.value = null
                 running.set(false)
                 worker = null

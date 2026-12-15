@@ -14,7 +14,8 @@ internal fun interface OnlineDownloadAssembler {
 /** One claim at a time. All outputs remain private until a separate publisher commits them. */
 internal class OnlineDownloadRunner(private val jobs: OnlineDownloadJobs,
     private val transport: DownloadTransport, private val assembler: OnlineDownloadAssembler,
-    private val parallel: Boolean = false, private val diagnostic: (String, String) -> Unit = { _, _ -> }) {
+    private val parallel: Boolean = false, private val estimate: (String, Long) -> Unit = { _, _ -> },
+    private val diagnostic: (String, String) -> Unit = { _, _ -> }) {
     private data class RecentCatalog(val catalog: OnlineDownloadCatalog, val fetchedAt: Long)
     companion object {
         // Only paused jobs, process-local, bounded and short-lived. Never persisted.
@@ -64,6 +65,11 @@ internal class OnlineDownloadRunner(private val jobs: OnlineDownloadJobs,
             val catalog = resolved.catalog
             if (catalog.page != job.page) throw IOException("Media identity changed")
             val tracks = catalog.resolve(job.choice) ?: throw IOException("Selected representation unavailable")
+            // Extractor length is display-only. Never use it as a checkpoint or HTTP validator.
+            if (tracks.all { it.lengthHint != null }) {
+                val hint = tracks.sumOf { it.lengthHint ?: 0L }
+                if (hint in 1..maxBytes) estimate(job.id, hint)
+            }
             enter("transfer")
             var completed = 0L
             val knownTotals = tracks.indices.map { index ->
