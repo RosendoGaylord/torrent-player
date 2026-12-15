@@ -9,7 +9,7 @@ import us.shandian.giga.get.CineTorDownloadMission
 import us.shandian.giga.get.CineTorDownloadRunnable
 
 /** NewPipe-derived continuous block workers; only validated contiguous bytes are checkpointed. */
-internal class OnlineDownloadParallel(private val transport: DownloadTransport) {
+internal class OnlineDownloadParallel(private val transport: DownloadTransport, private val diagnostic: (String) -> Unit = {}) {
     private fun digest(url: String) = MessageDigest.getInstance("SHA-256")
         .digest(url.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it.toInt() and 255) }
 
@@ -22,17 +22,23 @@ internal class OnlineDownloadParallel(private val transport: DownloadTransport) 
             minOf(saved.total - 1, (start / OnlineDownloadPolicy.BLOCK_BYTES + 1) * OnlineDownloadPolicy.BLOCK_BYTES - 1)
         val probe = OnlineDownloadPolicy.ByteRange(start, end)
         val initial = transport.open(url, probe, saved?.etag).use { response ->
+            diagnostic("probe response=" + response.code + " validator=" + OnlineDownloadPolicy.validatorKind(response.validator) +
+                " resume=" + (saved != null))
             if (response.code in setOf(200, 412, 416)) return null
             if (response.code != 206) throw DownloadHttpFailure(response.code)
             val parsed = OnlineDownloadPolicy.parseRange(response.contentRange) ?: return null
-            val tag = OnlineDownloadPolicy.strongEtag(response.etag) ?: return null
+            val tag = response.validator ?: return null
             if (parsed.total > maxBytes || !isOnlineMediaUrl(response.resource)) return null
             if (saved != null && (saved.resource != digest(response.resource) || saved.etag != tag ||
-                saved.total != parsed.total)) return null
+                saved.total != parsed.total)) {
+                diagnostic("probe identity mismatch resource=" + (saved.resource != digest(response.resource)) +
+                    " validator=" + (saved.etag != tag) + " total=" + (saved.total != parsed.total))
+                return null
+            }
             if (parsed.total <= start) return null
             val expected = OnlineDownloadPolicy.ByteRange(start, minOf(probe.last, parsed.total - 1))
             if (OnlineDownloadPolicy.validateResume(expected, parsed.total, tag, response.code,
-                    response.contentRange, response.etag, response.length, response.encoding) != OnlineDownloadPolicy.Decision.ACCEPT) return null
+                    response.contentRange, response.validator, response.length, response.encoding) != OnlineDownloadPolicy.Decision.ACCEPT) return null
             Pair(DownloadCheckpoint(digest(response.resource), tag, parsed.total, 0, false),
                 readExact(response, expected.length.toInt(), active))
         }
@@ -75,7 +81,7 @@ internal class OnlineDownloadParallel(private val transport: DownloadTransport) 
                             if (response.code != 206) throw DownloadHttpFailure(response.code)
                             if (!isOnlineMediaUrl(response.resource) || digest(response.resource) != checkpoint.resource ||
                                 OnlineDownloadPolicy.validateResume(range, total, checkpoint.etag, response.code,
-                                    response.contentRange, response.etag, response.length, response.encoding) != OnlineDownloadPolicy.Decision.ACCEPT)
+                                    response.contentRange, response.validator, response.length, response.encoding) != OnlineDownloadPolicy.Decision.ACCEPT)
                                 throw IOException("Range representation changed")
                             readExact(response, range.length.toInt(), isTransferActive)
                         }

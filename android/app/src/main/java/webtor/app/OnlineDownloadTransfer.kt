@@ -20,6 +20,7 @@ import java.security.MessageDigest
 /** One owner per app-private track directory. No signed URLs stored on disk. */
 internal data class DownloadCheckpoint(val resource: String, val etag: String?, val total: Long,
     val bytes: Long, val complete: Boolean, val blocks: List<Int> = emptyList()) {
+    // etag is the legacy field name for a validated If-Range token (ETag or HTTP date).
     // bytes is the verified contiguous prefix; blocks are durable non-contiguous full blocks.
     val savedBytes: Long get() = bytes + blocks.sumOf { index ->
         minOf(OnlineDownloadPolicy.BLOCK_BYTES, total - index.toLong() * OnlineDownloadPolicy.BLOCK_BYTES)
@@ -33,19 +34,19 @@ internal class DownloadCheckpointStore(private val directory: File) {
     fun read(): DownloadCheckpoint? = try {
         DataInputStream(FileInputStream(state)).use { input ->
             val version = input.readInt()
-            if (version !in 1..2) throw IOException("Unknown checkpoint")
+            if (version !in 1..3) throw IOException("Unknown checkpoint")
             val key = input.readUTF()
             val etag = input.readUTF().ifEmpty { null }
             val total = input.readLong()
             val bytes = input.readLong()
             val done = input.readBoolean()
-            val blocks = if (version == 2) {
+            val blocks = if (version >= 2) {
                 val count = input.readInt()
                 if (count !in 0..65536) throw IOException("Invalid block count")
                 List(count) { input.readInt() }
             } else emptyList()
             DownloadCheckpoint(key, etag, total, bytes, done, blocks).takeIf {
-                key.matches(Regex("[0-9a-f]{64}")) && (etag == null || OnlineDownloadPolicy.strongEtag(etag) == etag) &&
+                key.matches(Regex("[0-9a-f]{64}")) && (etag == null || (if (version == 3) OnlineDownloadPolicy.storedValidator(etag) else OnlineDownloadPolicy.strongEtag(etag)) == etag) &&
                     total >= -1 && bytes >= 0 && (total == -1L || bytes <= total) &&
                     (!done || total == bytes) && input.read() == -1 && partial.isFile && partial.length() >= bytes &&
                     validBlocks(it, partial.length())
@@ -69,9 +70,10 @@ internal class DownloadCheckpointStore(private val directory: File) {
         require(validBlocks(value, partial.length()))
         FileOutputStream(next).use { file ->
             val out = DataOutputStream(file)
-            out.writeInt(if (value.blocks.isEmpty()) 1 else 2); out.writeUTF(value.resource); out.writeUTF(value.etag.orEmpty())
+            val version = if (OnlineDownloadPolicy.validatorKind(value.etag) == "last-modified") 3 else if (value.blocks.isEmpty()) 1 else 2
+            out.writeInt(version); out.writeUTF(value.resource); out.writeUTF(value.etag.orEmpty())
             out.writeLong(value.total); out.writeLong(value.bytes); out.writeBoolean(value.complete)
-            if (value.blocks.isNotEmpty()) {
+            if (version >= 2) {
                 out.writeInt(value.blocks.size)
                 value.blocks.forEach { out.writeInt(it) }
             }
@@ -91,6 +93,9 @@ internal interface DownloadResponse : Closeable {
     val code: Int
     val resource: String // exact final HTTPS URL, memory only
     val etag: String?
+    val lastModified: String? get() = null
+    val date: String? get() = null
+    val validator: String? get() = OnlineDownloadPolicy.responseValidator(etag, lastModified, date)
     val contentRange: String?
     val length: Long?
     val encoding: String?
@@ -136,20 +141,25 @@ internal class OnlineDownloadTransfer(private val transport: DownloadTransport,
         fun checkActive() { if (!active()) throw DownloadPaused() }
         checkActive()
         val saved = store.read()
+        diagnostic("checkpoint bytes=" + (saved?.savedBytes ?: 0L) + " total=" + (saved?.total ?: -1L) +
+            " validator=" + OnlineDownloadPolicy.validatorKind(saved?.etag) + " parallel=" + parallel)
         // A completed private track belongs to its job's immutable selected identity.
         if (saved?.complete == true && saved.bytes in 1..maxBytes && store.partial.length() == saved.bytes) return store.partial
         if (parallel && saved != null && saved.savedBytes > 0 && !saved.complete &&
             saved.total <= maxBytes && saved.etag != null) {
             diagnostic("mode=verified-block-resume")
-            OnlineDownloadParallel(transport).tryRun(url, store, maxBytes, active, progress, saved)?.let { return it }
+            OnlineDownloadParallel(transport, diagnostic).tryRun(url, store, maxBytes, active, progress, saved)?.let { return it }
             // Changed or unavailable representation: do not reuse sparse blocks.
         }
         if (saved != null && saved.bytes > 0 && saved.bytes < saved.total && saved.total <= maxBytes && saved.etag != null) {
             val range = OnlineDownloadPolicy.ByteRange(saved.bytes, saved.total - 1)
             transport.open(url, range, saved.etag).use { response ->
                 val decision = OnlineDownloadPolicy.validateResume(range, saved.total, saved.etag, response.code,
-                    response.contentRange, response.etag, response.length, response.encoding)
-                if (decision == OnlineDownloadPolicy.Decision.ACCEPT && isOnlineMediaUrl(response.resource) && digest(response.resource) == saved.resource) {
+                    response.contentRange, response.validator, response.length, response.encoding)
+                val sameResource = isOnlineMediaUrl(response.resource) && digest(response.resource) == saved.resource
+                diagnostic("resume response=" + response.code + " decision=" + decision + " sameResource=" + sameResource +
+                    " validator=" + OnlineDownloadPolicy.validatorKind(response.validator))
+                if (decision == OnlineDownloadPolicy.Decision.ACCEPT && sameResource) {
                     diagnostic("mode=verified-resume")
                     val prefixOnly = saved.copy(blocks = emptyList())
                     // Invalidate sparse metadata before truncation, including on process death.
@@ -163,7 +173,7 @@ internal class OnlineDownloadTransfer(private val transport: DownloadTransport,
         checkActive()
         if (parallel && (saved == null || saved.savedBytes == 0L || saved.etag == null)) {
             diagnostic("mode=range-probe")
-            OnlineDownloadParallel(transport).tryRun(url, store, maxBytes, active, progress)?.let {
+            OnlineDownloadParallel(transport, diagnostic).tryRun(url, store, maxBytes, active, progress)?.let {
                 diagnostic("mode=verified-newpipe-workers completed")
                 return it
             }
@@ -177,8 +187,11 @@ internal class OnlineDownloadTransfer(private val transport: DownloadTransport,
                 throw IOException("Unexpected download representation")
             val total = response.length ?: -1L
             if (total == 0L || total < -1 || total > maxBytes) throw IOException("Invalid or excessive file size")
+            if (saved != null && saved.savedBytes > 0L) diagnostic("restart bytes=" + saved.savedBytes +
+                " reason=" + if (saved.etag == null) "no-strong-validator" else "representation-not-verified")
+            diagnostic("full response=" + response.code + " validator=" + OnlineDownloadPolicy.validatorKind(response.validator) + " total=" + total)
             store.reset()
-            val initial = DownloadCheckpoint(digest(response.resource), OnlineDownloadPolicy.strongEtag(response.etag), total, 0, false)
+            val initial = DownloadCheckpoint(digest(response.resource), response.validator, total, 0, false)
             store.write(initial)
             progress(0, total)
             return copy(response, store, initial, maxBytes, active, progress)

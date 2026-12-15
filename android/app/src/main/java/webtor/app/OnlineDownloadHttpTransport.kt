@@ -65,7 +65,7 @@ internal class OnlineDownloadHttpTransport(
             .header("Accept-Encoding", "identity")
             .apply {
                 if (range != null) {
-                    val tag = OnlineDownloadPolicy.strongEtag(etag)
+                    val tag = OnlineDownloadPolicy.storedValidator(etag)
                     if (tag == null && (range.first != 0L || etag != null)) throw IOException("Missing resume validator")
                     header("Range", "bytes=${range.first}-${range.last}")
                     if (tag != null) header("If-Range", tag)
@@ -89,6 +89,8 @@ internal class OnlineDownloadHttpTransport(
                 override val code = response.code
                 override val resource = response.request.url.toString()
                 override val etag = response.header("ETag")
+                override val lastModified = response.header("Last-Modified")
+                override val date = response.header("Date")
                 override val contentRange = response.header("Content-Range")
                 override val length = responseBody.contentLength().takeIf { it >= 0 }
                 override val encoding = response.header("Content-Encoding")
