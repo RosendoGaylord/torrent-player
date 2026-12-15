@@ -1,3 +1,4 @@
+// CineTor adaptation, 2026-12-15: bounded parser allocations; original GPLv3 source in third_party/newpipe-download/v0.29.3.
 package org.schabi.newpipe.streams;
 
 import org.schabi.newpipe.streams.io.SharpStream;
@@ -128,6 +129,8 @@ public class WebMReader {
 
     private byte[] readBlob(final Element parent) throws IOException {
         final long length = parent.contentSize;
+        // CineTor: cap untrusted metadata allocations before narrowing.
+        if (length < 0 || length > 16L * 1024 * 1024) throw new IOException("Unsupported WebM metadata size");
         final byte[] buffer = new byte[(int) length];
         final int read = stream.read(buffer);
         if (read < length) {
@@ -372,7 +375,9 @@ public class WebMReader {
         obj.trackNumber = readEncodedNumber();
         obj.relativeTimeCode = stream.readShort();
         obj.flags = (byte) stream.read();
-        obj.dataSize = (int) ((ref.offset + ref.size) - stream.position());
+        final long dataSize = (ref.offset + ref.size) - stream.position();
+        if (dataSize < 0 || dataSize > 16L * 1024 * 1024) throw new IOException("Unsupported WebM sample size");
+        obj.dataSize = (int) dataSize;
         obj.createdFromBlock = ref.type == ID_BLOCK;
 
         // NOTE: lacing is not implemented, and will be mixed with the stream data

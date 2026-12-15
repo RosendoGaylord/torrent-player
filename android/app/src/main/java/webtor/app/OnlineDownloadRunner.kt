@@ -15,6 +15,25 @@ internal fun interface OnlineDownloadAssembler {
 internal class OnlineDownloadRunner(private val jobs: OnlineDownloadJobs,
     private val transport: DownloadTransport, private val assembler: OnlineDownloadAssembler,
     private val parallel: Boolean = false, private val diagnostic: (String, String) -> Unit = { _, _ -> }) {
+    private data class RecentCatalog(val catalog: OnlineDownloadCatalog, val fetchedAt: Long)
+    companion object {
+        // Only paused jobs, process-local, bounded and short-lived. Never persisted.
+        private val pausedCatalogs = LinkedHashMap<String, RecentCatalog>()
+        private const val MAX_PAUSED_CATALOGS = 8
+        private const val MAX_CATALOG_AGE_NS = 120_000_000_000L
+    }
+    private fun takePausedCatalog(job: OnlineDownloadJob): RecentCatalog? = synchronized(pausedCatalogs) {
+        val saved = pausedCatalogs.remove(job.id)
+        saved?.takeIf { System.nanoTime() - it.fetchedAt in 0..MAX_CATALOG_AGE_NS &&
+            it.catalog.page == job.page && it.catalog.resolve(job.choice) != null }
+    }
+    private fun rememberPausedCatalog(job: OnlineDownloadJob, catalog: RecentCatalog?) {
+        if (catalog == null || System.nanoTime() - catalog.fetchedAt !in 0..MAX_CATALOG_AGE_NS) return
+        synchronized(pausedCatalogs) {
+            pausedCatalogs[job.id] = catalog
+            while (pausedCatalogs.size > MAX_PAUSED_CATALOGS) pausedCatalogs.remove(pausedCatalogs.keys.first())
+        }
+    }
     fun readyFile(job: OnlineDownloadJob): File? {
         if (jobs.list().none { it.id == job.id && it.state == DownloadJobState.READY }) return null
         return File(jobs.directory(job.id), "media." + job.choice.primary.format.extension).takeIf { it.isFile && it.length() > 0 }
@@ -25,6 +44,7 @@ internal class OnlineDownloadRunner(private val jobs: OnlineDownloadJobs,
         if (!active()) return null
         val job = jobs.claim() ?: return null
         var cleanup: File? = null
+        var recent: RecentCatalog? = null
         var stage = "prepare"
         var started = System.nanoTime()
         fun enter(next: String) {
@@ -39,7 +59,9 @@ internal class OnlineDownloadRunner(private val jobs: OnlineDownloadJobs,
             cleanup = staged
             checkActive()
             enter("catalog")
-            val catalog = resolve(job.page)
+            val resolved = takePausedCatalog(job) ?: RecentCatalog(resolve(job.page), System.nanoTime())
+            recent = resolved
+            val catalog = resolved.catalog
             if (catalog.page != job.page) throw IOException("Media identity changed")
             val tracks = catalog.resolve(job.choice) ?: throw IOException("Selected representation unavailable")
             enter("transfer")
@@ -73,11 +95,14 @@ internal class OnlineDownloadRunner(private val jobs: OnlineDownloadJobs,
             enter("ready")
             return jobs.change(job.id, DownloadJobState.READY) ?: throw IOException("Job state changed")
         } catch (e: kotlinx.coroutines.CancellationException) {
+            rememberPausedCatalog(job, recent)
             jobs.change(job.id, DownloadJobState.PAUSED)
             throw e
         } catch (e: Exception) {
             diagnostic(stage, if (e is DownloadHttpFailure) "HTTP " + e.status else e.javaClass.simpleName)
-            return jobs.change(job.id, if (e is DownloadPaused || !active()) DownloadJobState.PAUSED else DownloadJobState.FAILED)
+            val paused = e is DownloadPaused || !active()
+            if (paused && e !is DownloadHttpFailure) rememberPausedCatalog(job, recent)
+            return jobs.change(job.id, if (paused) DownloadJobState.PAUSED else DownloadJobState.FAILED)
                 ?: throw e
         } finally {
             // Do not delete verified track inputs on a failed mux or interrupted transfer.

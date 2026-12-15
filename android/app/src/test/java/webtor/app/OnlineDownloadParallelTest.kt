@@ -94,13 +94,12 @@ class OnlineDownloadParallelTest {
         val recovered = AtomicInteger()
         val worker = OnlineDownloadTransfer(DownloadTransport { _, range, _ ->
             val r = requireNotNull(range)
-            if (r.length > OnlineDownloadPolicy.BLOCK_BYTES) { recovered.incrementAndGet(); response(r) }
-            else if (r.first == OnlineDownloadPolicy.BLOCK_BYTES)
+            if (r.first == OnlineDownloadPolicy.BLOCK_BYTES && recovered.getAndIncrement() == 0)
                 Response(206, url, tag, "bytes ${r.first}-${r.last}/${data.size}", r.length, ByteArrayInputStream(ByteArray(12)))
             else response(r)
         }, true)
         assertArrayEquals(data, worker.run(url, store, 3_000_000).readBytes())
-        assertEquals(1, recovered.get())
+        assertEquals(2, recovered.get())
     }
     @Test fun sequentialTruncationRecoversAndTimeoutRetriesBounded() = withStore { store ->
         var attempts = 0
@@ -121,5 +120,41 @@ class OnlineDownloadParallelTest {
         val small = data.copyOf(20_333)
         val worker = OnlineDownloadTransfer(DownloadTransport { _, range, _ -> response(range, bytes = small) }, true)
         assertArrayEquals(small, worker.run(url, store, 3_000_000).readBytes())
+    }
+
+    @Test fun persistedSparseBlocksAreNotDownloadedAgain() = withStore { store ->
+        val b = OnlineDownloadPolicy.BLOCK_BYTES
+        val hash = java.security.MessageDigest.getInstance("SHA-256").digest(url.toByteArray())
+            .joinToString("") { "%02x".format(it.toInt() and 255) }
+        java.io.RandomAccessFile(store.partial, "rw").use { f ->
+            f.write(data, 0, b.toInt())
+            f.seek(2 * b); f.write(data, (2 * b).toInt(), b.toInt())
+            f.fd.sync()
+        }
+        store.write(DownloadCheckpoint(hash, tag, data.size.toLong(), b, false, listOf(2)))
+        assertEquals(2 * b, requireNotNull(store.read()).savedBytes)
+        val requested = java.util.Collections.synchronizedList(mutableListOf<Long>())
+        val worker = OnlineDownloadTransfer(DownloadTransport { _, range, etag ->
+            val r = requireNotNull(range)
+            assertEquals(tag, etag)
+            requested.add(r.first)
+            response(r)
+        }, true)
+        assertArrayEquals(data, worker.run(url, store, 3_000_000).readBytes())
+        assertFalse(requested.contains(2 * b))
+        assertFalse(requested.contains(0L))
+        assertTrue(requireNotNull(store.read()).complete)
+    }
+
+    @Test fun sparseCheckpointRejectsInvalidBlocks() = withStore { store ->
+        val b = OnlineDownloadPolicy.BLOCK_BYTES
+        java.io.RandomAccessFile(store.partial, "rw").use { it.setLength(data.size.toLong()) }
+        val base = DownloadCheckpoint("a".repeat(64), tag, data.size.toLong(), b, false)
+        for (invalid in listOf(listOf(1), listOf(-1), listOf(2, 2), listOf(9))) {
+            assertTrue(runCatching { store.write(base.copy(blocks = invalid)) }.isFailure)
+        }
+        store.write(base.copy(blocks = listOf(2)))
+        java.io.RandomAccessFile(store.partial, "rw").use { it.setLength(b) }
+        assertNull(store.read())
     }
 }

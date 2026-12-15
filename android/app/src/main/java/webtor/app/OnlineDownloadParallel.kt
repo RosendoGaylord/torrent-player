@@ -45,20 +45,20 @@ internal class OnlineDownloadParallel(private val transport: DownloadTransport) 
             file.seek(start)
             file.write(initial.second)
             var firstBytes = start + initial.second.size
-            val remaining = (saved?.blocks ?: emptyList()).toMutableList()
+            val priorBlocks = saved?.blocks.orEmpty()
+            var consumed = 0
             // The probe filled the first gap; coalesce any following saved blocks.
-            while (remaining.isNotEmpty() && remaining.first().toLong() * OnlineDownloadPolicy.BLOCK_BYTES == firstBytes) {
+            while (consumed < priorBlocks.size && priorBlocks[consumed].toLong() * OnlineDownloadPolicy.BLOCK_BYTES == firstBytes) {
                 firstBytes += minOf(OnlineDownloadPolicy.BLOCK_BYTES, total - firstBytes)
-                remaining.removeAt(0)
+                consumed++
             }
+            val remaining = priorBlocks.drop(consumed)
+            if (firstBytes == total) file.setLength(total)
             file.fd.sync()
             val first = checkpoint.copy(bytes = firstBytes, complete = firstBytes == total, blocks = remaining)
             store.write(first)
             progress(first.savedBytes, total)
-            if (firstBytes == total) {
-                file.setLength(total); file.fd.sync()
-                return store.partial
-            }
+            if (firstBytes == total) return store.partial
 
             var committed = first.savedBytes
             var lastCheckpoint = System.nanoTime()

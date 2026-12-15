@@ -1,3 +1,4 @@
+// CineTor adaptation, 2026-12-15: bounded parser allocations; original GPLv3 source in third_party/newpipe-download/v0.29.3.
 package org.schabi.newpipe.streams;
 
 import org.schabi.newpipe.streams.io.SharpStream;
@@ -271,7 +272,8 @@ public class Mp4DashReader {
         if (b.size == 1) {
             b.size = stream.readLong();
         }
-
+        if (b.size < stream.position() - b.offset || b.size > Long.MAX_VALUE - b.offset)
+            throw new IOException("Invalid MP4 box size");
         return b;
     }
 
@@ -285,7 +287,8 @@ public class Mp4DashReader {
     }
 
     private byte[] readFullBox(final Box ref) throws IOException {
-        // full box reading is limited to 2 GiB, and should be enough
+        // CineTor: cap untrusted metadata allocations before narrowing to int.
+        if (ref.size < 8 || ref.size > 16L * 1024 * 1024) throw new IOException("Unsupported MP4 metadata size");
         final int size = (int) ref.size;
 
         final ByteBuffer buffer = ByteBuffer.allocate(size);
@@ -445,7 +448,10 @@ public class Mp4DashReader {
         if (hasFlag(obj.bFlags, 0x0800)) {
             obj.entriesRowSize += 4;
         }
-        obj.bEntries = new byte[obj.entriesRowSize * obj.entryCount];
+        final long entriesSize = (long) obj.entriesRowSize * obj.entryCount;
+        if (obj.entryCount < 0 || obj.entryCount > 1_000_000 || entriesSize > 16L * 1024 * 1024)
+            throw new IOException("Unsupported MP4 fragment table");
+        obj.bEntries = new byte[(int) entriesSize];
 
         if (hasFlag(obj.bFlags, 0x0001)) {
             obj.dataOffset = stream.readInt();
@@ -476,7 +482,9 @@ public class Mp4DashReader {
 
     private int[] parseFtyp(final Box ref) throws IOException {
         int i = 0;
-        final int[] list = new int[(int) ((ref.offset + ref.size - stream.position() - 4) / 4)];
+        final long count = (ref.offset + ref.size - stream.position() - 4) / 4;
+        if (count < 1 || count > 1024) throw new IOException("Unsupported MP4 brand table");
+        final int[] list = new int[(int) count];
 
         list[i++] = stream.readInt(); // major brand
 
@@ -926,6 +934,8 @@ public class Mp4DashReader {
 
             final Mp4DashSample sample = new Mp4DashSample();
             sample.info = moof.traf.trun.getAbsoluteEntry(i++, moof.traf.tfhd);
+            if (sample.info.sampleSize < 0 || sample.info.sampleSize > 16 * 1024 * 1024)
+                throw new IOException("Unsupported MP4 sample size");
             sample.data = new byte[sample.info.sampleSize];
 
             if (data.read(sample.data) != sample.info.sampleSize) {
