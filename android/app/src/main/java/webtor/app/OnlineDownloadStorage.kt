@@ -193,7 +193,12 @@ internal object OnlineDownloadStorage {
                     if (read <= 0) { equal = false; break }
                     offset += read
                 }
-                if (equal) for (i in 0 until n) if (x[i] != y[i]) { equal = false; break }
+                // Full blocks use the runtime's optimized array equality; a partial
+                // final block still compares exactly the bytes read, never stale tails.
+                if (equal) {
+                    if (n == x.size) equal = x.contentEquals(y)
+                    else for (i in 0 until n) if (x[i] != y[i]) { equal = false; break }
+                }
             }
             equal
         } }
