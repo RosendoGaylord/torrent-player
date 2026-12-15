@@ -41,9 +41,14 @@ internal class OnlineDownloadJobs(private val root: File) {
         require(capacity in DownloadConcurrency.choices)
         if (jobs.count { it.state == DownloadJobState.RUNNING } >= capacity) return null
         val next = jobs.firstOrNull { it.state == DownloadJobState.QUEUED && it.id !in draining } ?: return null
-        return change(next.id, DownloadJobState.RUNNING)
+        return transition(next.id, DownloadJobState.RUNNING)
     }
     @Synchronized fun change(id: String, state: DownloadJobState): OnlineDownloadJob? {
+        // Only claim() can admit a new transfer after checking session capacity.
+        if (state == DownloadJobState.RUNNING) return null
+        return transition(id, state)
+    }
+    private fun transition(id: String, state: DownloadJobState): OnlineDownloadJob? {
         val old = jobs.firstOrNull { it.id == id } ?: return null
         val allowed = when (old.state) {
             DownloadJobState.QUEUED -> setOf(DownloadJobState.RUNNING, DownloadJobState.PAUSED)
