@@ -57,6 +57,26 @@ class OnlineDownloadJobsTest {
         } finally { dir.deleteRecursively() }
     }
 
+    @Test fun eachConfiguredLimitQueuesOverflowAndBackfillsOneSlot() {
+        assertEquals(3, DownloadConcurrency.DEFAULT)
+        for (value in listOf(-1, 0, 7, 9, Int.MAX_VALUE))
+            assertEquals(3, DownloadConcurrency.normalize(value))
+        for (slots in listOf(1, 2, 3, 4, 5, 6, 8)) {
+            assertEquals(slots, DownloadConcurrency.normalize(slots))
+            assertEquals(minOf(slots * 3, 12), DownloadBudget(slots).requests.availablePermits())
+            val dir = kotlin.io.path.createTempDirectory().toFile()
+            try {
+                val q = OnlineDownloadJobs(dir)
+                val items = (0..slots).map { q.add(page, "video $it", DownloadChoice(video, audio)) }
+                repeat(slots) { assertEquals(items[it].id, q.claim(slots)?.id) }
+                assertNull(q.claim(slots))
+                assertNotNull(q.change(items.first().id, DownloadJobState.PAUSED))
+                assertEquals(items.last().id, q.claim(slots)?.id)
+                assertEquals(slots, q.list().count { it.state == DownloadJobState.RUNNING })
+            } finally { dir.deleteRecursively() }
+        }
+    }
+
     @Test fun twoIndependentClaimsWithPauseDrainAndCrashRecovery() {
         val dir = kotlin.io.path.createTempDirectory().toFile()
         try {
