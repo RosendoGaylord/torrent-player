@@ -23,3 +23,34 @@ internal object OnlineDownloadRate {
         if (bytes < 0 || total < bytes || total <= 0 || speed <= 0) null
         else (total - bytes) / speed + if ((total - bytes) % speed == 0L) 0 else 1
 }
+
+/** Shared virtual clock for all response bodies. No sleeping under the lock. */
+internal class DownloadBudget {
+    val requests = java.util.concurrent.Semaphore(OnlineDownloadPolicy.MAX_CONNECTIONS, true)
+    private var next: Long? = null
+    @Synchronized fun reserve(bytes: Int, limit: Long, now: Long): Long {
+        if (limit == 0L) {
+            next = null
+            return now
+        }
+        val start = maxOf(now, next ?: now)
+        return (start + OnlineDownloadRate.remainingNanos(bytes, 0L, limit)).also { next = it }
+    }
+}
+
+internal class DownloadGrouping(initial: Int) {
+    private var span = initial.coerceIn(1, 4)
+    private var fast = 0
+    @Synchronized fun observe(bytes: Long, elapsed: Long): Int {
+        if (elapsed >= 1_500_000_000L) {
+            span = maxOf(1, span / 2)
+            fast = 0
+        } else if (elapsed in 1..350_000_000L && bytes >= span * OnlineDownloadPolicy.BLOCK_BYTES) {
+            if (++fast >= 3) {
+                span = minOf(4, span + 1)
+                fast = 0
+            }
+        } else fast = 0
+        return span
+    }
+}
