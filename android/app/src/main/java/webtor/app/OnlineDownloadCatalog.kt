@@ -29,6 +29,9 @@ internal class OnlineDownloadCatalog(val page: String, val title: String, tracks
         audio.filter { (video.format == DownloadFormat.MP4 && it.format == DownloadFormat.M4A) ||
             (video.format == DownloadFormat.WEBM && it.format == DownloadFormat.WEBM_AUDIO) }
 
+    // Dialog-only lookup uses the same unambiguous representation as download resolution.
+    fun trackForSize(key: DownloadTrackKey): DownloadTrack? = unique[key]
+
     fun resolve(choice: DownloadChoice): List<DownloadTrack>? {
         val primary = unique[choice.primary] ?: return null
         if (primary.key.kind != DownloadTrackKind.VIDEO)
