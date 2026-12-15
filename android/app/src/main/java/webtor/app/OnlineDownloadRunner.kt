@@ -13,7 +13,8 @@ internal fun interface OnlineDownloadAssembler {
 
 /** One claim at a time. All outputs remain private until a separate publisher commits them. */
 internal class OnlineDownloadRunner(private val jobs: OnlineDownloadJobs,
-    private val transport: DownloadTransport, private val assembler: OnlineDownloadAssembler) {
+    private val transport: DownloadTransport, private val assembler: OnlineDownloadAssembler,
+    private val parallel: Boolean = false, private val diagnostic: (String, String) -> Unit = { _, _ -> }) {
     fun readyFile(job: OnlineDownloadJob): File? {
         if (jobs.list().none { it.id == job.id && it.state == DownloadJobState.READY }) return null
         return File(jobs.directory(job.id), "media." + job.choice.primary.format.extension).takeIf { it.isFile && it.length() > 0 }
@@ -24,6 +25,12 @@ internal class OnlineDownloadRunner(private val jobs: OnlineDownloadJobs,
         if (!active()) return null
         val job = jobs.claim() ?: return null
         var cleanup: File? = null
+        var stage = "prepare"
+        var started = System.nanoTime()
+        fun enter(next: String) {
+            diagnostic(stage, "elapsedMs=" + (System.nanoTime() - started) / 1_000_000)
+            stage = next; started = System.nanoTime()
+        }
         fun checkActive() { if (!active()) throw DownloadPaused() }
         try {
             val dir = jobs.directory(job.id)
@@ -31,16 +38,18 @@ internal class OnlineDownloadRunner(private val jobs: OnlineDownloadJobs,
             val staged = File(dir, "assembly.part")
             cleanup = staged
             checkActive()
+            enter("catalog")
             val catalog = resolve(job.page)
             if (catalog.page != job.page) throw IOException("Media identity changed")
             val tracks = catalog.resolve(job.choice) ?: throw IOException("Selected representation unavailable")
+            enter("transfer")
             var completed = 0L
             val files = tracks.mapIndexed { index, track ->
                 checkActive()
                 val store = DownloadCheckpointStore(File(dir, "track-$index"))
                 val available = maxBytes - completed
                 if (available <= 0) throw IOException("Job size limit reached")
-                val file = OnlineDownloadTransfer(transport).run(track.url, store, available, active) { n, total ->
+                val file = OnlineDownloadTransfer(transport, parallel).run(track.url, store, available, active) { n, total ->
                     progress(job.id, completed + n, if (tracks.size == 1) total else -1L)
                 }
                 completed += file.length()
@@ -48,16 +57,20 @@ internal class OnlineDownloadRunner(private val jobs: OnlineDownloadJobs,
             }
             checkActive()
             Files.deleteIfExists(staged.toPath())
+            enter("assembly")
             assembler.assemble(job.choice, files, staged, active)
+            enter("publish")
             checkActive()
             if (!staged.isFile || staged.length() !in 1..maxBytes) throw IOException("Invalid assembled media")
             FileOutputStream(staged, true).use { it.fd.sync() }
             Files.move(staged.toPath(), output.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            enter("ready")
             return jobs.change(job.id, DownloadJobState.READY) ?: throw IOException("Job state changed")
         } catch (e: kotlinx.coroutines.CancellationException) {
             jobs.change(job.id, DownloadJobState.PAUSED)
             throw e
         } catch (e: Exception) {
+            diagnostic(stage, if (e is DownloadHttpFailure) "HTTP " + e.status else e.javaClass.simpleName)
             return jobs.change(job.id, if (e is DownloadPaused || !active()) DownloadJobState.PAUSED else DownloadJobState.FAILED)
                 ?: throw e
         } finally {
