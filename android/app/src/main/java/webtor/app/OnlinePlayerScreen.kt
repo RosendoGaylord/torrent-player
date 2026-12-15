@@ -721,6 +721,9 @@ internal fun OnlinePlayerScreen(
                                 }
                                 DropdownMenu(expanded = actions, onDismissRequest = { actions = false }) {
                                     DropdownMenuItem(text = { Text("Play next") }, onClick = { actions = false; onQueueEnqueue(entry.id, true) })
+                                    DropdownMenuItem(text = { Text("Download") },
+                                        leadingIcon = { Icon(Icons.Default.Download, null) },
+                                        onClick = { actions = false; downloadTarget = item })
                                     DropdownMenuItem(text = { Text("Save to playlist") }, onClick = { actions = false; playlistTarget = item })
                                     if (entry.origin == QueueOrigin.RELATED) {
                                         DropdownMenuItem(text = { Text("Add to queue") }, onClick = { actions = false; onQueueEnqueue(entry.id, false) })
