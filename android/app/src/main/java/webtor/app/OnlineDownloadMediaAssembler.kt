@@ -43,23 +43,27 @@ internal object OnlineDownloadMediaAssembler : OnlineDownloadAssembler {
             throw IOException("Unsupported protected or partial sample")
         return if (flags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0
     }
-    private fun verify(file: File, kinds: List<String>, active: () -> Boolean): Map<String, Long> {
+    /** Fast path: inspect container tracks and the first sample of each, not every sample.
+     * Later corrupt or missing samples are not guaranteed to be detected by this check. */
+    private fun validateTracks(file: File, kinds: List<String>, active: () -> Boolean) {
+        activeOrThrow(active)
         val extractor = open(file)
         try {
             val tracks = kinds.map { select(extractor, it) }
             if (extractor.trackCount != tracks.size) throw IOException("Unexpected extra media tracks")
-            val counts = tracks.associate { it.index to 0L }.toMutableMap()
-            tracks.forEach { extractor.selectTrack(it.index) }
-            while (extractor.sampleTrackIndex >= 0) {
+            for (track in tracks) {
                 activeOrThrow(active)
-                sampleFlags(extractor)
-                val index = extractor.sampleTrackIndex
-                if (index !in counts) throw IOException("Unexpected sample track")
-                counts[index] = counts.getValue(index) + 1
-                if (!extractor.advance()) break
+                extractor.selectTrack(track.index)
+                try {
+                    if (extractor.sampleTrackIndex != track.index || extractor.sampleTime < 0)
+                        throw IOException("Empty or invalid media track")
+                    sampleFlags(extractor)
+                    if (Build.VERSION.SDK_INT >= 28 && extractor.sampleSize <= 0)
+                        throw IOException("Empty media sample")
+                } finally {
+                    extractor.unselectTrack(track.index)
+                }
             }
-            if (counts.values.any { it == 0L }) throw IOException("Empty media track")
-            return kinds.zip(tracks.map { counts.getValue(it.index) }).toMap()
         } finally { extractor.release() }
     }
     private fun requireContainer(file: File, format: DownloadFormat) {
@@ -89,11 +93,14 @@ internal object OnlineDownloadMediaAssembler : OnlineDownloadAssembler {
         requireContainer(inputs[0], primary.format)
         val kinds = if (primary.kind == DownloadTrackKind.AUDIO) listOf("audio/") else listOf("video/", "audio/")
         if (choice.secondary != null) requireContainer(inputs[1], choice.secondary.format)
-        val expected = timed("inputVerify") {
-            if (choice.secondary != null) verify(inputs[0], listOf("video/"), active) +
-                verify(inputs[1], listOf("audio/"), active) else verify(inputs[0], kinds, active)
+        timed("inputTracks") {
+            if (choice.secondary != null) {
+                validateTracks(inputs[0], listOf("video/"), active)
+                validateTracks(inputs[1], listOf("audio/"), active)
+            } else validateTracks(inputs[0], kinds, active)
         }
         if (choice.secondary == null && primary.format != DownloadFormat.M4A) {
+            val expectedBytes = inputs[0].length()
             FileInputStream(inputs[0]).use { input ->
                 FileOutputStream(output).use { out ->
                     val buffer = ByteArray(OnlineDownloadPolicy.BUFFER_BYTES)
@@ -107,6 +114,7 @@ internal object OnlineDownloadMediaAssembler : OnlineDownloadAssembler {
                     out.fd.sync()
                 }
             }
+            if (output.length() != expectedBytes) throw IOException("Incomplete media copy")
         } else {
             // Exact sample size is available on API 28+. Never guess and truncate older devices' samples.
             if (Build.VERSION.SDK_INT < 28) throw IOException("This media combination requires Android 9 or newer")
@@ -115,8 +123,7 @@ internal object OnlineDownloadMediaAssembler : OnlineDownloadAssembler {
             try {
                 timed("newPipeMux") { NewPipeDownloadMuxer.assemble(choice, inputs, output, active) }
                 requireContainer(output, primary.format)
-                if (timed("outputVerify") { verify(output, kinds, active) } != expected)
-                    throw IOException("NewPipe sample counts differ")
+                timed("outputTracks") { validateTracks(output, kinds, active) }
                 return
             } catch (e: DownloadPaused) { throw e }
             catch (e: Exception) {
@@ -127,8 +134,7 @@ internal object OnlineDownloadMediaAssembler : OnlineDownloadAssembler {
             timed("platformMux") { mux(choice, inputs, output, active) }
         }
         requireContainer(output, primary.format)
-        if (timed("outputVerify") { verify(output, kinds, active) } != expected)
-            throw IOException("Assembled track sample counts differ")
+        timed("outputTracks") { validateTracks(output, kinds, active) }
     }
     @androidx.annotation.RequiresApi(28)
     private fun mux(choice: DownloadChoice, inputs: List<File>, output: File, active: () -> Boolean) {
