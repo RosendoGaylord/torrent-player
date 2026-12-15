@@ -56,7 +56,10 @@ internal class OnlineDownloadHttpTransport(
     private val cancelled = AtomicBoolean(false)
     private val current = LinkedHashSet<Call>()
 
-    private fun release(call: Call) { synchronized(current) { current.remove(call) } }
+    var budget = DownloadBudget()
+    private fun release(call: Call) {
+        if (synchronized(current) { current.remove(call) }) budget.requests.release()
+    }
 
     fun cancel() {
         cancelled.set(true)
@@ -67,12 +70,15 @@ internal class OnlineDownloadHttpTransport(
     private fun checkActive() {
         if (cancelled.get() || !allowed()) throw DownloadPaused()
     }
-    private fun pace(bytes: Int, started: Long) {
+    private fun pace(bytes: Int) {
         if (bytes <= 0) return
+        val limit = limitBytes()
+        val deadline = budget.reserve(bytes, limit, clock())
+        if (limit == 0L) return
         while (true) {
             checkActive()
-            val remaining = OnlineDownloadRate.remainingNanos(bytes, (System.nanoTime() - started).coerceAtLeast(0), limitBytes())
-            if (remaining == 0L) return
+            val remaining = deadline - clock()
+            if (remaining <= 0L || limitBytes() == 0L) return
             try { Thread.sleep(minOf(100L, (remaining + 999999) / 1000000)) }
             catch (_: InterruptedException) { Thread.currentThread().interrupt(); throw DownloadPaused() }
         }
@@ -80,19 +86,18 @@ internal class OnlineDownloadHttpTransport(
     private fun paced(source: InputStream): InputStream = object : InputStream() {
         override fun read(): Int {
             checkActive()
-            val start = System.nanoTime()
             val value = source.read()
-            if (value >= 0) pace(1, start)
+            if (value >= 0) pace(1)
             checkActive()
             return value
         }
         override fun read(b: ByteArray, off: Int, len: Int): Int {
             checkActive()
             val start = System.nanoTime()
-            val n = source.read(b, off, minOf(len, OnlineDownloadPolicy.BUFFER_BYTES))
+            val n = source.read(b, off, minOf(len, if (limitBytes() > 0) 8192 else OnlineDownloadPolicy.BUFFER_BYTES))
             add(8, clock() - start)
             if (n > 0) received.addAndGet(n.toLong())
-            pace(n, start)
+            pace(n)
             checkActive()
             return n
         }
@@ -115,12 +120,24 @@ internal class OnlineDownloadHttpTransport(
                 }
             }.get().build()
         val call = currentClient().newCall(request)
-        synchronized(current) {
-            if (cancelled.get()) throw DownloadPaused()
-            if (current.size >= OnlineDownloadPolicy.MAX_CONNECTIONS) throw IOException("Transfer connection limit")
-            current.add(call)
-            add(5)
-            synchronized(stats) { stats[6] = maxOf(stats[6], current.size.toLong()) }
+        // One fair, service-wide bound, including resumed and sequential requests.
+        try {
+            while (!budget.requests.tryAcquire(100, java.util.concurrent.TimeUnit.MILLISECONDS)) checkActive()
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+            throw DownloadPaused()
+        }
+        try {
+            checkActive()
+            synchronized(current) {
+                if (cancelled.get()) throw DownloadPaused()
+                current.add(call)
+                add(5)
+                synchronized(stats) { stats[6] = maxOf(stats[6], current.size.toLong()) }
+            }
+        } catch (e: Exception) {
+            budget.requests.release()
+            throw e
         }
         if (cancelled.get()) call.cancel()
         try {
