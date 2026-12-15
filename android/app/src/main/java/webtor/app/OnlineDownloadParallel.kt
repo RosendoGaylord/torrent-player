@@ -120,6 +120,7 @@ internal class OnlineDownloadParallel(private val transport: DownloadTransport, 
             var lastCheckpoint = System.nanoTime()
             val isTransferActive = active
             val reportProgress = progress
+            val grouping = DownloadGrouping(span)
             lateinit var mission: CineTorDownloadMission
             mission = CineTorDownloadMission(total, OnlineDownloadPolicy.BLOCK_BYTES.toInt(), firstBytes, remaining.toIntArray(),
                 object : CineTorDownloadMission.Transfer {
@@ -127,6 +128,7 @@ internal class OnlineDownloadParallel(private val transport: DownloadTransport, 
                     override fun fetch(first: Long, last: Long): ByteArray {
                         checkActive()
                         val range = OnlineDownloadPolicy.ByteRange(first, last)
+                        val began = System.nanoTime()
                         return transport.open(url, range, checkpoint.etag).use { response ->
                             if (response.code != 206) throw DownloadHttpFailure(response.code)
                             if (!checkpoint.matchesResource(digest(response.resource), response) ||
@@ -134,6 +136,8 @@ internal class OnlineDownloadParallel(private val transport: DownloadTransport, 
                                     response.contentRange, response.validator, response.length, response.encoding) != OnlineDownloadPolicy.Decision.ACCEPT)
                                 throw IOException("Range representation changed")
                             readExact(response, range.length.toInt(), isTransferActive)
+                        }.also {
+                            mission.setRequestBlocks(grouping.observe(range.length, System.nanoTime() - began))
                         }
                     }
                     override fun write(offset: Long, data: ByteArray) {
