@@ -18,32 +18,36 @@ import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
-import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.ConcurrentHashMap
 
 internal data class OnlineDownloadProgress(val id: String, val bytes: Long, val total: Long, val speed: Long)
 
 /** Process-wide owner; private staging is excluded from Android backup. */
 internal object OnlineDownloadRuntime {
     @Volatile private var repository: OnlineDownloadJobs? = null
-    private val updates = MutableStateFlow<OnlineDownloadProgress?>(null)
-    val progress = updates.asStateFlow()
+    data class Live(val sample: OnlineDownloadProgress? = null, val estimate: Long? = null,
+        val processing: Boolean = false, val graph: List<Long> = emptyList())
+    private val updates = MutableStateFlow<Map<String, Live>>(emptyMap())
+    val live = updates.asStateFlow()
+    @Synchronized fun change(id: String, transform: (Live) -> Live) {
+        val old = updates.value
+        updates.value = old + (id to transform(old[id] ?: Live()))
+    }
+    @Synchronized fun clear(id: String) { updates.value = updates.value - id }
     private val messages = MutableStateFlow<String?>(null)
     val message = messages.asStateFlow()
     fun setMessage(value: String?) { messages.value = value }
     val workerLock = Mutex()
     val storageLock = Mutex()
-    val phase = MutableStateFlow<String?>(null)
-    val estimatedTotal = MutableStateFlow<Pair<String, Long>?>(null)
     val saving = MutableStateFlow<String?>(null)
     @Synchronized fun jobs(context: Context): OnlineDownloadJobs =
         repository ?: OnlineDownloadJobs(File(context.applicationContext.noBackupFilesDir, "online-downloads"))
             .also { repository = it }
-    fun update(value: OnlineDownloadProgress?) { updates.value = value }
     fun start(context: Context) {
         ContextCompat.startForegroundService(context, Intent(context, OnlineDownloadService::class.java).setAction("run"))
     }
-    fun pause(context: Context) {
-        context.startService(Intent(context, OnlineDownloadService::class.java).setAction("pause"))
+    fun pause(context: Context, id: String) {
+        context.startService(Intent(context, OnlineDownloadService::class.java).setAction("pause").putExtra("id", id))
     }
     fun readyFile(context: Context, job: OnlineDownloadJob): File? {
         val q = jobs(context)
@@ -57,7 +61,18 @@ internal object OnlineDownloadRuntime {
 class OnlineDownloadService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val running = AtomicBoolean(false)
-    private val transport = AtomicReference<OnlineDownloadHttpTransport?>(null)
+    private class Lane {
+        val paused = AtomicBoolean()
+        @Volatile var http: OnlineDownloadHttpTransport? = null
+        fun pause() { paused.set(true); http?.cancel() }
+    }
+    private val lanes = ConcurrentHashMap<String, Lane>()
+    private val budget = DownloadBudget()
+    private val pendingStart = AtomicBoolean()
+    private fun stopDownloads() {
+        running.set(false)
+        lanes.values.forEach { it.pause() }
+    }
     private var worker: Job? = null
     private var destroyed = false
     private val rate = AtomicLong(0)
@@ -85,12 +100,22 @@ class OnlineDownloadService : Service() {
     }
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == "pause") {
-            running.set(false); transport.get()?.cancel()
+            val id = intent.getStringExtra("id")
+            if (id == null) {
+                pendingStart.set(false)
+                stopDownloads()
+            } else lanes[id]?.pause()
             if (worker == null) stopSelf()
             return START_NOT_STICKY
         }
         if (intent?.action != "run") { if (worker == null) stopSelf(); return START_NOT_STICKY }
-        if (worker != null) return START_NOT_STICKY
+        if (worker != null) {
+            pendingStart.set(true)
+            return START_NOT_STICKY
+        }
+        return startQueue()
+    }
+    private fun startQueue(): Int {
         try { startForeground(NOTIFICATION, notification()) }
         catch (_: RuntimeException) { stopSelf(); return START_NOT_STICKY }
         val options = OnlineDownloadOptions.read(this)
@@ -119,7 +144,8 @@ class OnlineDownloadService : Service() {
                 while (running.get()) {
                     if (!networkAllowed()) {
                         OnlineDownloadRuntime.setMessage("Wi-Fi connection changed. Download paused; use Resume when ready.")
-                        running.set(false); transport.get()?.cancel()
+                        pendingStart.set(false)
+                        stopDownloads()
                         break
                     }
                     refreshRate()
@@ -130,65 +156,44 @@ class OnlineDownloadService : Service() {
                 withContext(Dispatchers.IO) {
                     OnlineDownloadRuntime.workerLock.withLock {
                         val q = OnlineDownloadRuntime.jobs(applicationContext)
-                        while (running.get() && q.list().any { it.state == DownloadJobState.QUEUED }) {
-                            val root = noBackupFilesDir
-                            // Conservatively reserve output-sized staging space plus 128 MiB.
-                            val limit = minOf(32L * 1024 * 1024 * 1024, (root.usableSpace - 128L * 1024 * 1024) / 2)
-                            if (limit <= 0) {
-                                OnlineDownloadRuntime.setMessage("Not enough free storage to start a download.")
-                                break
-                            }
-                            if (!networkAllowed()) { OnlineDownloadRuntime.setMessage("Waiting for Wi-Fi. Use Start or Resume."); break }
-                            val boundClient = network?.let { wifi.client(it) }
-                            val http = OnlineDownloadHttpTransport({ boundClient ?: AppDns.onlineClient() }, { rate.get() }, { running.get() && networkAllowed() })
-                            transport.set(http)
-                            if (!running.get()) http.cancel()
-                            var lastTime = SystemClock.elapsedRealtime()
-                            var lastBytes = 0L
-                            // Preserve aggregate rate/priority behavior: parallel only with both caps disabled.
-                            val parallel = options.limitKiB == 0 && !options.prioritizePlayback
-                            OnlineDownloadRuntime.phase.value = null
-                            OnlineDownloadRuntime.estimatedTotal.value = null
-                            val runner = OnlineDownloadRunner(q, http, OnlineDownloadMediaAssembler, parallel) { stage, detail ->
-                                if (stage == "transfer" && detail.startsWith("elapsedMs=")) OnlineDownloadRuntime.phase.value = "Processing"
-                                android.util.Log.i("CineTorDownload", "$stage: $detail")
-                            }
-                            runner.estimate = { id, total -> OnlineDownloadRuntime.estimatedTotal.value = id to total }
-                            try {
-                                val result = runner.runNext(limit, NewPipeMediaProvider::downloadCatalog, { running.get() && networkAllowed() }) { id, bytes, total ->
-                                    val now = SystemClock.elapsedRealtime()
-                                    if (now - lastTime >= 1000 || bytes == total) {
-                                        val received = http.received.get()
-                                        val speed = ((received - lastBytes).toDouble() * 1000 /
-                                            (now - lastTime).coerceAtLeast(1)).toLong()
-                                        val p = OnlineDownloadProgress(id, bytes, total, speed)
-                                        OnlineDownloadRuntime.update(p)
-                                        notifications.notify(NOTIFICATION, notification(p))
-                                        lastTime = now; lastBytes = received
-                                    }
-                                }
-                                if (result == null) break
-                                if (result.state == DownloadJobState.READY) {
-                                    OnlineDownloadRuntime.saving.value = result.id
-                                    try {
-                                        OnlineDownloadRuntime.storageLock.withLock {
-                                            OnlineDownloadStorage.publish(applicationContext, result)
-                                        }
-                                    } catch (e: CancellationException) { throw e }
-                                    catch (_: Exception) {
-                                        OnlineDownloadRuntime.setMessage("Download complete. Automatic save unavailable; use Save in Library.")
-                                    } finally { OnlineDownloadRuntime.saving.value = null }
-                                }
-                                OnlineDownloadRuntime.phase.value = null
-                                if (!networkAllowed()) {
-                                    OnlineDownloadRuntime.setMessage("Wi-Fi connection changed. Use Resume when ready.")
+                        coroutineScope {
+                            while (running.get()) {
+                                pendingStart.set(false)
+                                val limit = minOf(32L * 1024 * 1024 * 1024,
+                                    (noBackupFilesDir.usableSpace - 128L * 1024 * 1024) / 4)
+                                if (limit <= 0) {
+                                    OnlineDownloadRuntime.setMessage("Not enough free storage to start a download.")
                                     break
                                 }
-                            } finally {
-                                android.util.Log.i("CineTorDownload", http.summary())
-                                transport.compareAndSet(http, null)
-                                http.cancel()
-                                boundClient?.connectionPool?.evictAll()
+                                if (!networkAllowed()) break
+                                val job = if (lanes.size < 2) q.claim(2, lanes.keys.toSet()) else null
+                                if (job == null) {
+                                    if (lanes.isEmpty() && q.list().none { it.state == DownloadJobState.QUEUED }) break
+                                    delay(200)
+                                    continue
+                                }
+                                val lane = Lane()
+                                lanes[job.id] = lane
+                                launch(start = CoroutineStart.UNDISPATCHED) {
+                                    try {
+                                        yield()
+                                        val bound = network?.let { wifi.client(it) }
+                                        try {
+                                            download(q, job, limit, lane, bound, ::networkAllowed)
+                                        } finally { bound?.connectionPool?.evictAll() }
+                                    } catch (e: CancellationException) { throw e }
+                                    catch (e: Exception) {
+                                        android.util.Log.i("CineTorDownload", "worker=" + e.javaClass.simpleName)
+                                    } finally {
+                                        try {
+                                            if (q.list().any { it.id == job.id && it.state == DownloadJobState.RUNNING })
+                                                q.change(job.id, DownloadJobState.PAUSED)
+                                        } finally {
+                                            OnlineDownloadRuntime.clear(job.id)
+                                            lanes.remove(job.id, lane)
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -197,13 +202,11 @@ class OnlineDownloadService : Service() {
             catch (_: Exception) { OnlineDownloadRuntime.setMessage("Download stopped. Check network and storage, then try again.") }
             finally {
                 monitor.cancel()
-                OnlineDownloadRuntime.update(null)
-                OnlineDownloadRuntime.phase.value = null
-                OnlineDownloadRuntime.estimatedTotal.value = null
-                OnlineDownloadRuntime.saving.value = null
                 running.set(false)
                 worker = null
-                if (!destroyed) {
+                if (!destroyed && pendingStart.getAndSet(false)) {
+                    startQueue()
+                } else if (!destroyed) {
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()
                 }
@@ -211,16 +214,75 @@ class OnlineDownloadService : Service() {
         }
         return START_NOT_STICKY
     }
+    private suspend fun download(q: OnlineDownloadJobs, job: OnlineDownloadJob, limit: Long,
+        lane: Lane, bound: okhttp3.OkHttpClient?, networkAllowed: () -> Boolean) {
+        fun active() = running.get() && !lane.paused.get() && networkAllowed()
+        val http = OnlineDownloadHttpTransport({ bound ?: AppDns.onlineClient() }, { rate.get() }, ::active)
+        http.budget = budget
+        lane.http = http
+        val id = job.id
+        var lastTime = SystemClock.elapsedRealtime()
+        var lastBytes = 0L
+        try {
+            val runner = OnlineDownloadRunner(q, http, OnlineDownloadMediaAssembler, true) { stage, detail ->
+                if (stage == "transfer" && detail.startsWith("elapsedMs="))
+                    OnlineDownloadRuntime.change(id) { it.copy(processing = true) }
+                android.util.Log.i("CineTorDownload", "$stage: $detail")
+            }
+            runner.estimate = { _, total -> OnlineDownloadRuntime.change(id) { it.copy(estimate = total) } }
+            val result = runner.runClaimed(job, limit, NewPipeMediaProvider::downloadCatalog, ::active) { _, bytes, total ->
+                val now = SystemClock.elapsedRealtime()
+                if (now - lastTime >= 1000 || bytes == total) {
+                    val received = http.received.get()
+                    val speed = (received - lastBytes) * 1000L / (now - lastTime).coerceAtLeast(1L)
+                    val sample = OnlineDownloadProgress(id, bytes, total, speed)
+                    OnlineDownloadRuntime.change(id) {
+                        it.copy(sample = sample, graph = (it.graph + speed).takeLast(30))
+                    }
+                    val samples = OnlineDownloadRuntime.live.value.values.mapNotNull { it.sample }
+                    val sum = samples.sumOf { it.bytes }
+                    val size = if (samples.all { it.total > 0 }) samples.sumOf { it.total } else -1L
+                    notifications.notify(NOTIFICATION, notification(OnlineDownloadProgress(id, sum, size, 0)))
+                    lastTime = now
+                    lastBytes = received
+                }
+            }
+            if (result.state == DownloadJobState.PAUSED) {
+                val reason = when {
+                    lane.paused.get() && running.get() -> "item"
+                    !networkAllowed() -> "network-policy"
+                    !running.get() -> "service"
+                    else -> "interrupted"
+                }
+                android.util.Log.i("CineTorDownload", "pause=$reason")
+            }
+            if (result.state == DownloadJobState.READY) {
+                OnlineDownloadRuntime.storageLock.withLock {
+                    OnlineDownloadRuntime.saving.value = id
+                    try {
+                        OnlineDownloadStorage.publish(applicationContext, result)
+                    } catch (e: CancellationException) { throw e }
+                    catch (_: Exception) {
+                        OnlineDownloadRuntime.setMessage("Download complete. Automatic save unavailable; use Save in Library.")
+                    } finally { OnlineDownloadRuntime.saving.value = null }
+                }
+            }
+        } finally {
+            android.util.Log.i("CineTorDownload", http.summary())
+            http.cancel()
+            lane.http = null
+        }
+    }
     override fun onTimeout(startId: Int, fgsType: Int) {
-        running.set(false)
-        transport.get()?.cancel()
+        pendingStart.set(false)
+        stopDownloads()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
     override fun onDestroy() {
         destroyed = true
-        running.set(false)
-        transport.get()?.cancel()
+        pendingStart.set(false)
+        stopDownloads()
         scope.cancel()
         super.onDestroy()
     }
