@@ -8,6 +8,7 @@ import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.IOException
 import java.io.EOFException
+import java.net.ProtocolException
 import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.io.InputStream
@@ -73,7 +74,7 @@ internal class DownloadPaused : IOException("Download paused")
 
 /** A bounded sequential worker. Higher-level scheduling and cancellation of blocked calls are separate. */
 internal class OnlineDownloadTransfer(private val transport: DownloadTransport,
-    private val parallel: Boolean = false) {
+    private val parallel: Boolean = false, private val diagnostic: (String) -> Unit = {}) {
     private fun digest(url: String) = MessageDigest.getInstance("SHA-256")
         .digest(url.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it.toInt() and 255) }
 
@@ -87,6 +88,7 @@ internal class OnlineDownloadTransfer(private val transport: DownloadTransport,
                 if (!active()) throw DownloadPaused()
                 if (!transient(e) || attempt >= 2) throw e
                 attempt++
+                diagnostic("retry=$attempt category=" + e.javaClass.simpleName)
                 // Bounded retry for transport interruption only, never HTTP refusal or TLS failure.
                 repeat(attempt * 5) {
                     if (!active()) throw DownloadPaused()
@@ -112,6 +114,7 @@ internal class OnlineDownloadTransfer(private val transport: DownloadTransport,
                 val decision = OnlineDownloadPolicy.validateResume(range, saved.total, saved.etag, response.code,
                     response.contentRange, response.etag, response.length, response.encoding)
                 if (decision == OnlineDownloadPolicy.Decision.ACCEPT && isOnlineMediaUrl(response.resource) && digest(response.resource) == saved.resource) {
+                    diagnostic("mode=verified-resume")
                     return copy(response, store, saved, maxBytes, active, progress)
                 }
                 if (decision == OnlineDownloadPolicy.Decision.REJECT) throw DownloadHttpFailure(response.code)
@@ -120,9 +123,15 @@ internal class OnlineDownloadTransfer(private val transport: DownloadTransport,
         }
         checkActive()
         if (parallel && (saved == null || saved.bytes == 0L || saved.etag == null)) {
-            OnlineDownloadParallel(transport).tryRun(url, store, maxBytes, active, progress)?.let { return it }
+            diagnostic("mode=range-probe")
+            OnlineDownloadParallel(transport).tryRun(url, store, maxBytes, active, progress)?.let {
+                diagnostic("mode=verified-range-batches completed")
+                return it
+            }
+            diagnostic("mode=range-probe fallback")
         }
         checkActive()
+        diagnostic("mode=sequential")
         transport.open(url, null, null).use { response ->
             if (response.code != 200) throw DownloadHttpFailure(response.code)
             if (!isOnlineMediaUrl(response.resource) || (!response.encoding.isNullOrBlank() && !response.encoding.equals("identity", true)))
@@ -143,22 +152,32 @@ internal class OnlineDownloadTransfer(private val transport: DownloadTransport,
             var written = initial.bytes
             var committed = written
             var lastCheckpoint = System.nanoTime()
+            var readNanos = 0L
+            var writeNanos = 0L
+            var checkpointNanos = 0L
             val buffer = ByteArray(OnlineDownloadPolicy.BUFFER_BYTES)
             fun checkpoint() {
+                val t = System.nanoTime()
                 file.fd.sync()
                 store.write(initial.copy(bytes = written))
+                checkpointNanos += System.nanoTime() - t
                 committed = written
                 lastCheckpoint = System.nanoTime()
             }
             try {
                 while (true) {
                     if (!active()) throw DownloadPaused()
-                    val n = response.body.read(buffer)
+                    val readStart = System.nanoTime()
+                    val n = try { response.body.read(buffer) }
+                    catch (e: ProtocolException) { throw EOFException("Interrupted response body").apply { initCause(e) } }
+                    finally { readNanos += System.nanoTime() - readStart }
                     if (n == -1) break
                     if (n == 0) throw IOException("Empty read")
                     if (n.toLong() > maxBytes - written || (initial.total >= 0 && n.toLong() > initial.total - written))
                         throw IOException("Response exceeds expected size")
+                    val writeStart = System.nanoTime()
                     file.write(buffer, 0, n); written += n
+                    writeNanos += System.nanoTime() - writeStart
                     // Bound crash rollback without forcing an fsync on every 512 KiB at high rates.
                     if (written - committed >= 4L * 1024 * 1024 ||
                         System.nanoTime() - lastCheckpoint >= 2_000_000_000L) checkpoint()
@@ -166,12 +185,17 @@ internal class OnlineDownloadTransfer(private val transport: DownloadTransport,
                 }
                 if (!active()) throw DownloadPaused()
                 if (written == 0L || (initial.total >= 0 && written != initial.total)) throw EOFException("Incomplete download")
+                val t = System.nanoTime()
                 file.fd.sync()
                 store.write(initial.copy(total = written, bytes = written, complete = true))
+                checkpointNanos += System.nanoTime() - t
             } catch (e: IOException) {
-                if ((e is DownloadPaused || transient(e)) && written > committed &&
+                if ((e is DownloadPaused || transient(e) || !active()) && written > committed &&
                     (initial.total < 0 || written < initial.total)) checkpoint()
                 throw e
+            } finally {
+                diagnostic("bytes=" + (written - initial.bytes) + " readMs=" + readNanos / 1_000_000 +
+                    " writeMs=" + writeNanos / 1_000_000 + " checkpointMs=" + checkpointNanos / 1_000_000)
             }
         }
         return store.partial
