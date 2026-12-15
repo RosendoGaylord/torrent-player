@@ -14,8 +14,8 @@ internal fun interface OnlineDownloadAssembler {
 /** One claim at a time. All outputs remain private until a separate publisher commits them. */
 internal class OnlineDownloadRunner(private val jobs: OnlineDownloadJobs,
     private val transport: DownloadTransport, private val assembler: OnlineDownloadAssembler,
-    private val parallel: Boolean = false, private val estimate: (String, Long) -> Unit = { _, _ -> },
-    private val diagnostic: (String, String) -> Unit = { _, _ -> }) {
+    private val parallel: Boolean = false, private val diagnostic: (String, String) -> Unit = { _, _ -> }) {
+    var estimate: (String, Long) -> Unit = { _, _ -> }
     private data class RecentCatalog(val catalog: OnlineDownloadCatalog, val fetchedAt: Long)
     companion object {
         // Only paused jobs, process-local, bounded and short-lived. Never persisted.
@@ -99,6 +99,9 @@ internal class OnlineDownloadRunner(private val jobs: OnlineDownloadJobs,
             if (!staged.isFile || staged.length() !in 1..maxBytes) throw IOException("Invalid assembled media")
             FileOutputStream(staged, true).use { it.fd.sync() }
             Files.move(staged.toPath(), output.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            // The marker allows the UI to recover a save interrupted by process death.
+            // Older READY jobs have no marker, so prior manual exports are not duplicated.
+            FileOutputStream(File(dir, "auto-save")).use { it.fd.sync() }
             enter("ready")
             return jobs.change(job.id, DownloadJobState.READY) ?: throw IOException("Job state changed")
         } catch (e: kotlinx.coroutines.CancellationException) {

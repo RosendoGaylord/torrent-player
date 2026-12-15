@@ -74,6 +74,11 @@ internal object OnlineDownloadStorage {
     private fun deleteExact(context: Context, receipt: PublishedDownload) {
         val uri = Uri.parse(receipt.uri)
         val resolver = context.contentResolver
+        if (receipt.complete) {
+            val currentSize = size(context, uri)
+            if (currentSize != null && currentSize != receipt.bytes)
+                throw IOException("Saved file has changed; refusing automatic deletion")
+        }
         val deleted = if (receipt.mediaStore) resolver.delete(uri, null, null) > 0
             else DocumentsContract.deleteDocument(resolver, uri)
         if (!deleted) {
@@ -93,8 +98,17 @@ internal object OnlineDownloadStorage {
         val dir = jobs.directory(job.id)
         val prior = PublishedDownload.read(dir)
         if (prior == null && File(dir, "published").exists()) throw IOException("Invalid publication receipt; private file retained")
-        if (prior?.complete == true) return prior
         val source = File(dir, "media." + job.choice.primary.format.extension)
+        if (prior?.complete == true) {
+            // A crash may have occurred after committing the receipt but before cleanup.
+            if (source.isFile) {
+                if (!identical(context, Uri.parse(prior.uri), source))
+                    throw IOException("Saved file changed; private original retained")
+                cleanupPrivate(dir, source)
+            }
+            File(dir, "auto-save").delete()
+            return prior
+        }
         if (!source.isFile || source.length() <= 0) throw IOException("Completed file unavailable")
         val resolver = context.contentResolver
         val tree = folder(context)
@@ -149,9 +163,8 @@ internal object OnlineDownloadStorage {
             val complete = record.copy(complete = true)
             complete.write(dir)
             // Public copy is verified and the receipt is durable. Avoid duplicate storage.
-            source.delete()
-            dir.listFiles()?.filter { it.name.startsWith("track-") || it.name == "assembly.part" }
-                ?.forEach { it.deleteRecursively() }
+            cleanupPrivate(dir, source)
+            File(dir, "auto-save").delete()
             return complete
         } catch (e: Exception) {
             // Keep the private output and the receipt for an explicit retry.
@@ -160,6 +173,11 @@ internal object OnlineDownloadStorage {
         }
     }
 
+    private fun cleanupPrivate(dir: File, source: File) {
+        source.delete()
+        dir.listFiles()?.filter { it.name.startsWith("track-") || it.name == "assembly.part" }
+            ?.forEach { it.deleteRecursively() }
+    }
     private suspend fun identical(context: Context, uri: Uri, source: File): Boolean {
         val input = context.contentResolver.openInputStream(uri) ?: return false
         return input.use { a -> source.inputStream().use { b ->

@@ -172,6 +172,8 @@ private fun OnlineDownloadsContent(embedded: Boolean = false, modifier: Modifier
     var jobs by remember { mutableStateOf<List<OnlineDownloadJob>>(emptyList()) }
     var saved by remember { mutableStateOf<Map<String, OnlineDownloadSavedProgress>>(emptyMap()) }
     var published by remember { mutableStateOf<Map<String, PublishedDownload>>(emptyMap()) }
+    var pendingSaves by remember { mutableStateOf<Set<String>>(emptySet()) }
+    val triedSaves = remember { mutableSetOf<String>() }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<OnlineDownloadJob?>(null) }
@@ -215,9 +217,12 @@ private fun OnlineDownloadsContent(embedded: Boolean = false, modifier: Modifier
                 repository.savedProgress(job.id)?.let { job.id to it }
             }.toMap(), entries.filter { it.state == DownloadJobState.READY }.mapNotNull { job ->
                 runCatching { OnlineDownloadStorage.receipt(context, job) }.getOrNull()?.let { job.id to it }
-            }.toMap())
+            }.toMap() to entries.filter { it.state == DownloadJobState.READY && runCatching {
+                java.io.File(repository.directory(it.id), "auto-save").isFile
+            }.getOrDefault(false) }.map { it.id }.toSet())
         }
-        jobs = snapshot.first; saved = snapshot.second; published = snapshot.third
+        jobs = snapshot.first; saved = snapshot.second; published = snapshot.third.first
+        pendingSaves = snapshot.third.second
     }
     LaunchedEffect(Unit) {
         while (true) {
@@ -236,6 +241,21 @@ private fun OnlineDownloadsContent(embedded: Boolean = false, modifier: Modifier
             catch (e: CancellationException) { throw e }
             catch (_: Exception) { error = "Download action could not be completed. Check file access and free space." }
             finally { busy = false }
+        }
+    }
+    // Recover a pending publication once per Library visit. Do not compete with
+    // a running transfer, and serialize with the service's publication.
+    LaunchedEffect(pendingSaves, saving, busy, jobs) {
+        if (busy || saving != null || jobs.any { it.state == DownloadJobState.RUNNING }) return@LaunchedEffect
+        val job = jobs.firstOrNull { it.id in pendingSaves && it.id !in triedSaves } ?: return@LaunchedEffect
+        triedSaves.add(job.id)
+        action {
+            OnlineDownloadRuntime.saving.value = job.id
+            try {
+                withContext(Dispatchers.IO) { OnlineDownloadRuntime.storageLock.withLock {
+                    OnlineDownloadStorage.publish(context, job)
+                } }
+            } finally { OnlineDownloadRuntime.saving.value = null }
         }
     }
     fun play(job: OnlineDownloadJob) {
@@ -439,7 +459,7 @@ private fun OnlineDownloadsContent(embedded: Boolean = false, modifier: Modifier
                         Text("Saved progress · resume depends on server validation.", style = MaterialTheme.typography.labelSmall)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         when (job.state) {
-                            DownloadJobState.RUNNING -> FilledTonalButton(enabled = !busy && !processing,
+                            DownloadJobState.RUNNING -> FilledTonalButton(enabled = !busy,
                                 onClick = { action { OnlineDownloadRuntime.pause(context) } }) {
                                 Icon(Icons.Default.Pause, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Pause")
                             }
@@ -551,18 +571,23 @@ private fun OnlineDownloadThumbnail(job: OnlineDownloadJob, receipt: PublishedDo
                     val retriever = android.media.MediaMetadataRetriever()
                     try {
                         retriever.setDataSource(context, uri)
-                        retriever.getScaledFrameAtTime(0L, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 160, 90)
+                        if (Build.VERSION.SDK_INT >= 27) retriever.getScaledFrameAtTime(0L, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 160, 90) else null
                     } finally { retriever.release() }
                 }
             }.getOrNull()
         } else null
     }
+    // Reuse the existing bounded, fixed-host thumbnail cache. Active downloads
+    // never start an additional image request; paused entries may load a poster.
+    val poster = if (bitmap == null && !ready && job.state != DownloadJobState.RUNNING)
+        rememberOnlineThumbnail(job.page).bitmap else cachedOnlineDownloadThumbnail(job.page)
+    val artwork = bitmap ?: poster
     val shape = RoundedCornerShape(12.dp)
     Box(Modifier.size(width = 86.dp, height = 58.dp).clip(shape)
         .background(Brush.linearGradient(listOf(Color(0xFF7C3AED), Color(0xFF667EEA))))
         .then(if (ready) Modifier.clickable(onClick = onPlay) else Modifier), contentAlignment = Alignment.Center) {
-        bitmap?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
-        if (bitmap == null || ready) Icon(if (job.choice.primary.kind == DownloadTrackKind.AUDIO) Icons.Default.MusicNote else Icons.Default.PlayArrow,
+        artwork?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+        if (artwork == null || ready) Icon(if (job.choice.primary.kind == DownloadTrackKind.AUDIO) Icons.Default.MusicNote else Icons.Default.PlayArrow,
             contentDescription = if (ready) "Play" else null, tint = Color.White, modifier = Modifier.size(26.dp))
     }
 }

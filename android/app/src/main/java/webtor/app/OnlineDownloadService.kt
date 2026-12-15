@@ -149,11 +149,11 @@ class OnlineDownloadService : Service() {
                             val parallel = options.limitKiB == 0 && !options.prioritizePlayback
                             OnlineDownloadRuntime.phase.value = null
                             OnlineDownloadRuntime.estimatedTotal.value = null
-                            val runner = OnlineDownloadRunner(q, http, OnlineDownloadMediaAssembler, parallel,
-                                estimate = { id, total -> OnlineDownloadRuntime.estimatedTotal.value = id to total }) { stage, detail ->
+                            val runner = OnlineDownloadRunner(q, http, OnlineDownloadMediaAssembler, parallel) { stage, detail ->
                                 if (stage == "transfer" && detail.startsWith("elapsedMs=")) OnlineDownloadRuntime.phase.value = "Processing"
                                 android.util.Log.i("CineTorDownload", "$stage: $detail")
                             }
+                            runner.estimate = { id, total -> OnlineDownloadRuntime.estimatedTotal.value = id to total }
                             try {
                                 val result = runner.runNext(limit, NewPipeMediaProvider::downloadCatalog, { running.get() && networkAllowed() }) { id, bytes, total ->
                                     val now = SystemClock.elapsedRealtime()

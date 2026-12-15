@@ -70,3 +70,7 @@ internal fun rememberOnlineThumbnail(page: String): CineArtwork {
     }
     return state
 }
+
+/** Memory-only lookup for active download cards: no new network traffic. */
+internal fun cachedOnlineDownloadThumbnail(page: String): Bitmap? =
+    OnlineDiscoveryPolicy.thumbnail(page)?.let { OnlineThumbnailCache.cached(it) }
