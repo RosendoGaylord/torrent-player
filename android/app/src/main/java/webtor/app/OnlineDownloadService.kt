@@ -51,7 +51,8 @@ class OnlineDownloadService : Service() {
     private val running = AtomicBoolean(false)
     private val transport = AtomicReference<OnlineDownloadHttpTransport?>(null)
     private var worker: Job? = null
-    private val notifications by lazy { getSystemService(NotificationManager::class.java) }
+    private var destroyed = false
+    private val notifications by lazy { getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager }
     override fun onBind(intent: Intent?): IBinder? = null
     override fun onCreate() {
         super.onCreate()
@@ -126,8 +127,10 @@ class OnlineDownloadService : Service() {
                 OnlineDownloadRuntime.update(null)
                 running.set(false)
                 worker = null
-                stopForeground(STOP_FOREGROUND_REMOVE)
-                stopSelf()
+                if (!destroyed) {
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopSelf()
+                }
             }
         }
         return START_NOT_STICKY
@@ -139,6 +142,7 @@ class OnlineDownloadService : Service() {
         stopSelf()
     }
     override fun onDestroy() {
+        destroyed = true
         running.set(false)
         transport.get()?.cancel()
         scope.cancel()

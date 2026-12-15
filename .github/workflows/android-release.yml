@@ -17,6 +17,7 @@ on:
   push:
     branches:
       - karmugilen/rust-engine
+      - cinetor/v166-online-download
     paths:
       - 'android/**'
       - 'engine-rs/**'
