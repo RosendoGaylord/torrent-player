@@ -14,6 +14,25 @@ class OnlineQueueControllerTest {
         assertEquals("b", q.ended(token)?.title)
         assertNull(q.ended(token))
     }
+    @Test fun restoreMixedLegacyQueueWithoutLosingPlayableItems() {
+        val q = OnlineQueueController(item("a"), listOf(item("b")))
+        val snapshot = q.snapshot()
+        val old = OnlineResult("https://soundcloud.com/a/b", "old", "", 60)
+        val retired = QueueEntry("old-id", old.page, QueueOrigin.USER)
+        val s = snapshot.state.copy(explicit = snapshot.state.explicit + retired,
+            priority = listOf(retired.id), history = listOf(retired), forward = listOf(retired),
+            played = snapshot.state.played + retired.id, visited = snapshot.state.visited + old.page)
+        val mixed = OnlineQueueSnapshot(s, snapshot.metadata + (old.page to old))
+        val restored = requireNotNull(OnlineQueueController.restore(mixed))
+        assertEquals("a", restored.item()?.title)
+        assertEquals(listOf("b"), restored.upcoming().map { it.second.title })
+        assertTrue(restored.state.history.isEmpty())
+        assertTrue(restored.state.forward.isEmpty())
+        assertTrue(restored.state.priority.isEmpty())
+        assertFalse(retired.id in restored.state.played)
+        assertFalse(old.page in restored.state.visited)
+        assertNull(OnlineQueueController.restore(mixed.copy(state = s.copy(current = retired))))
+    }
     @Test fun explicitPriorityAndBackground() {
         val q = OnlineQueueController(item("a"), listOf(item("b")))
         q.append(item("c"), true)

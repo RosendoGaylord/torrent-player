@@ -5,7 +5,7 @@ import java.util.Locale
 
 /** Stable application-owned boundary. Extractor objects never escape the adapter. */
 internal enum class OnlineService(val label: String, val serviceId: Int) {
-    YouTube("YouTube", 0), SoundCloud("SoundCloud", 1), MediaCCC("media.ccc.de", 2), Bandcamp("Bandcamp", 4);
+    YouTube("YouTube", 0), MediaCCC("media.ccc.de", 2);
 
     companion object {
         fun fromPage(raw: String): OnlineService? {
@@ -16,9 +16,7 @@ internal enum class OnlineService(val label: String, val serviceId: Int) {
             fun under(domain: String) = host == domain || host.endsWith(".$domain")
             return when {
                 under("youtube.com") || host == "youtu.be" -> YouTube
-                under("soundcloud.com") -> SoundCloud
                 host == "media.ccc.de" -> MediaCCC
-                under("bandcamp.com") -> Bandcamp
                 else -> null
             }
         }
@@ -28,6 +26,16 @@ internal enum class OnlineService(val label: String, val serviceId: Int) {
 private fun validOnlineUrl(uri: URI): Boolean =
     uri.scheme.equals("https", true) && !uri.host.isNullOrBlank() &&
         uri.rawUserInfo == null && (uri.port == -1 || uri.port == 443)
+
+/** Read-only compatibility for saved queues created before v165; not a playable provider. */
+internal fun isRetiredOnlinePage(raw: String): Boolean {
+    if (raw.length > 4096) return false
+    val uri = try { URI(raw.trim()) } catch (_: Exception) { return false }
+    if (!validOnlineUrl(uri)) return false
+    val host = uri.host.lowercase(Locale.ROOT)
+    return host == "soundcloud.com" || host.endsWith(".soundcloud.com") ||
+        host == "bandcamp.com" || host.endsWith(".bandcamp.com")
+}
 
 internal fun isOnlineMediaUrl(raw: String?): Boolean {
     if (raw.isNullOrBlank() || raw.length > 32_768) return false

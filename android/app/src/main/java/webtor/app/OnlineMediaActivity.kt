@@ -87,6 +87,7 @@ internal fun OnlineMediaContent(modifier: Modifier = Modifier, bottomContentPadd
     val scope = rememberCoroutineScope()
     var query by rememberSaveable { mutableStateOf("") }
     var service by rememberSaveable { mutableStateOf(OnlineService.YouTube.name) }
+    val selectedService = OnlineService.entries.firstOrNull { it.name == service } ?: OnlineService.YouTube
     var maxHeight by rememberSaveable { mutableIntStateOf(1080) }
     var results by remember { mutableStateOf<List<OnlineResult>>(emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -135,7 +136,7 @@ internal fun OnlineMediaContent(modifier: Modifier = Modifier, bottomContentPadd
         busy = true
         job = scope.launch {
             try {
-                val found = NewPipeMediaProvider.search(OnlineService.valueOf(service), term)
+                val found = NewPipeMediaProvider.search(selectedService, term)
                 if (generation == token) {
                     results = found
                     if (found.isEmpty()) error = "No playable results on this page."
@@ -299,7 +300,7 @@ internal fun OnlineMediaContent(modifier: Modifier = Modifier, bottomContentPadd
                     Text("Search provider", style = MaterialTheme.typography.labelMedium)
                     Box {
                         SettingsOutlinedButton(onClick = { sourceMenu = true }, modifier = Modifier.fillMaxWidth()) {
-                            Text(OnlineService.valueOf(service).label)
+                            Text(selectedService.label)
                         }
                         DropdownMenu(expanded = sourceMenu, onDismissRequest = { sourceMenu = false }) {
                             OnlineService.entries.forEach { item ->

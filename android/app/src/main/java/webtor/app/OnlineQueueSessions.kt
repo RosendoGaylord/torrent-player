@@ -72,7 +72,7 @@ internal object OnlineQueueSessions {
             for (i in 0 until items.length()) {
                 val item = items.getJSONObject(i)
                 val page = item.getString("page")
-                if (OnlineService.fromPage(page) == null) return null
+                if (OnlineService.fromPage(page) == null && !isRetiredOnlinePage(page)) return null
                 metadata[page] = OnlineResult(page, item.getString("title").take(500), item.getString("uploader").take(250), item.getLong("duration"))
             }
             val state = OnlineQueueState(entry(json.getJSONObject("current")), entries("explicit"),

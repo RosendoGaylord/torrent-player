@@ -6,7 +6,15 @@ import org.junit.Test
 class OnlineMediaPolicyTest {
     @Test fun strictPageValidation() {
         assertEquals(OnlineService.YouTube, OnlineService.fromPage("https://www.youtube.com/watch?v=abc"))
-        assertEquals(OnlineService.SoundCloud, OnlineService.fromPage("https://soundcloud.com/a/b"))
+        assertEquals(listOf("YouTube", "media.ccc.de"), OnlineService.entries.map { it.label })
+        assertEquals(listOf(0, 2), OnlineService.entries.map { it.serviceId })
+        assertEquals(OnlineService.MediaCCC, OnlineService.fromPage("https://media.ccc.de/v/test"))
+        assertNull(OnlineService.fromPage("https://soundcloud.com/a/b"))
+        assertNull(OnlineService.fromPage("https://artist.bandcamp.com/track/test"))
+        assertTrue(isRetiredOnlinePage("https://soundcloud.com/a/b"))
+        assertTrue(isRetiredOnlinePage("https://artist.bandcamp.com/track/test"))
+        assertFalse(isRetiredOnlinePage("https://soundcloud.com.evil.test/a/b"))
+        assertFalse(isRetiredOnlinePage("http://soundcloud.com/a/b"))
         assertNull(OnlineService.fromPage("https://youtube.com.evil.test/watch"))
         assertNull(OnlineService.fromPage("https://evil.test@youtube.com/watch"))
         assertNull(OnlineService.fromPage("http://youtube.com/watch"))

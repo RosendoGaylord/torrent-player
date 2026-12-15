@@ -97,7 +97,7 @@ private data class OnlinePlayerPalette(
     val foreground: Color, val secondary: Color, val accent: Color,
     val background: List<Color>, val panel: List<Color>, val flatPanel: Color,
     val tile: List<Color>, val edge: Color, val highlight: Color,
-    val icon: List<Color>, val chip: List<Color>,
+    val icon: List<Color>,
     val track: Color, val buffered: Color, val thumb: Color,
 )
 
@@ -111,7 +111,6 @@ private fun onlinePlayerPalette(): OnlinePlayerPalette {
             listOf(Color(0xF0372854), Color(0xEA19152C)), Color(0xFF1D1727),
             listOf(Color(0xFF35264C), Color(0xFF1B162B)), Color(0xFF7654AC), Color(0xFFC4B5FD),
             listOf(Color(0xD93F3350), Color(0xB51C1528)),
-            listOf(Color.White.copy(alpha = 0.15f), Color.White.copy(alpha = 0.05f)),
             Color.White.copy(alpha = 0.13f), Color(0xFF9682B0), Color(0xFFF6F1FF))
         else OnlinePlayerPalette(false,
             Color(0xFF20182F), Color(0xFF5F536F), Color(0xFF7134C9),
@@ -119,7 +118,6 @@ private fun onlinePlayerPalette(): OnlinePlayerPalette {
             listOf(Color(0xF8FFFFFF), Color(0xE8F4EEFF)), Color(0xFFF7F3FF),
             listOf(Color.White, Color(0xFFF0EAFB)), Color(0xFFBBA5E0), Color.White,
             listOf(Color.White, Color(0xFFECE4FA)),
-            listOf(Color(0xFAFFFFFF), Color(0xE6F0E8FC)),
             Color(0xFFD9D0E9), Color(0xFFA99AC6), Color.White)
     }
 }
@@ -1008,20 +1006,6 @@ private fun OnlineQueueThumbnail(page: String) {
             Icon(Icons.Default.PlayArrow, contentDescription = null, tint = palette.secondary,
                 modifier = Modifier.size(22.dp))
         }
-    }
-}
-
-@Composable
-private fun OnlineChip(label: String, description: String, enabled: Boolean = true, onClick: () -> Unit) {
-    val source = remember { MutableInteractionSource() }
-    val palette = onlinePlayerPalette()
-    Box(Modifier.heightIn(min = 44.dp).settingsPress(source).clip(CircleShape)
-        .background(Brush.verticalGradient(palette.chip))
-        .border(1.dp, palette.edge.copy(alpha = if (palette.dark) 0.5f else 0.75f), CircleShape)
-        .clickable(enabled = enabled, onClickLabel = description, interactionSource = source, indication = null, onClick = onClick)
-        .padding(horizontal = 16.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
-        Text(label, color = palette.foreground.copy(alpha = if (enabled) 1f else 0.4f), style = MaterialTheme.typography.labelLarge,
-            maxLines = 1)
     }
 }
 

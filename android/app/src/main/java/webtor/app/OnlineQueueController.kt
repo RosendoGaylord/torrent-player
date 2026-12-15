@@ -33,12 +33,25 @@ internal class OnlineQueueController(initial: OnlineResult, initialItems: List<O
             val s = snapshot.state
             val all = (s.explicit + s.current + s.history + s.forward).distinctBy { it.id }
             if (s.explicit.size > OnlineQueuePolicy.MAX_ENTRIES || all.size > OnlineQueuePolicy.MAX_ENTRIES + 1 ||
-                all.any { e -> snapshot.metadata[e.mediaKey]?.let { it.page == e.mediaKey && OnlineService.fromPage(it.page) != null } != true }) return null
-            val initial = snapshot.metadata[s.current.mediaKey] ?: return null
+                all.any { e -> snapshot.metadata[e.mediaKey]?.let {
+                    it.page == e.mediaKey && (OnlineService.fromPage(it.page) != null || isRetiredOnlinePage(it.page))
+                } != true }) return null
+            // Never apply the saved position of a removed service to a different item.
+            val initial = snapshot.metadata[s.current.mediaKey]?.takeIf { OnlineService.fromPage(it.page) != null } ?: return null
+            val retired = all.filter { isRetiredOnlinePage(it.mediaKey) }.map { it.id }.toSet()
+            val compatible = s.copy(
+                explicit = s.explicit.filterNot { it.id in retired },
+                history = s.history.filterNot { it.id in retired },
+                forward = s.forward.filterNot { it.id in retired },
+                played = s.played - retired,
+                priority = s.priority.filterNot { it in retired },
+                visited = s.visited.filterNot(::isRetiredOnlinePage),
+                related = emptyList(), foreground = false, generation = 1L,
+            )
             return OnlineQueueController(initial).apply {
                 metadata.clear()
-                metadata.putAll(snapshot.metadata)
-                state = s.copy(related = emptyList(), foreground = false, generation = 1L)
+                metadata.putAll(snapshot.metadata.filterKeys { OnlineService.fromPage(it) != null })
+                state = compatible
                 prune()
             }
         }

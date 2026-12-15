@@ -22,8 +22,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 internal fun playOnlinePlaylist(context: Context, items: List<OnlineResult>, maxHeight: Int) {
-    val first = items.firstOrNull() ?: return
-    val session = OnlineQueueSessions.prepare(first, items.drop(1), playlist = true)
+    val playable = items.filter { OnlineService.fromPage(it.page) != null }
+    val first = playable.firstOrNull() ?: return
+    val session = OnlineQueueSessions.prepare(first, playable.drop(1), playlist = true)
     context.startActivity(Intent(context, OnlinePlaybackActivity::class.java)
         .putExtra("page", first.page).putExtra("title", first.title)
         .putExtra("queueSession", session).putExtra("playlistPlayback", true)
@@ -137,9 +138,10 @@ internal fun OnlinePlaylistsDialog(
                     }
                     "detail" -> {
                         Text("${entries.size} saved items", style = MaterialTheme.typography.labelMedium)
+                        val playable = entries.map { it.item }.filter { OnlineService.fromPage(it.page) != null }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(enabled = !busy && entries.isNotEmpty(), onClick = { onPlay(entries.map { it.item }) }) { Text("Play all") }
-                            OutlinedButton(enabled = !busy && entries.isNotEmpty(), onClick = { onPlay(entries.map { it.item }.shuffled()) }) { Text("Shuffle") }
+                            Button(enabled = !busy && playable.isNotEmpty(), onClick = { onPlay(playable) }) { Text("Play all") }
+                            OutlinedButton(enabled = !busy && playable.isNotEmpty(), onClick = { onPlay(playable.shuffled()) }) { Text("Shuffle") }
                         }
                         if (selected?.id != OnlinePlaylistPolicy.FAVORITES) Row {
                             TextButton(enabled = !busy, onClick = { name = selected?.name.orEmpty(); mode = "rename" }) { Text("Rename") }
@@ -149,9 +151,12 @@ internal fun OnlinePlaylistsDialog(
                         LazyColumn(Modifier.heightIn(max = height)) {
                             itemsIndexed(entries, key = { _, e -> e.id }) { index, entry ->
                                 var menu by remember { mutableStateOf(false) }
+                                val supported = OnlineService.fromPage(entry.item.page) != null
                                 ListItem(headlineContent = { Text(entry.item.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                                    supportingContent = { Text(entry.item.uploader, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                    modifier = Modifier.clickable(enabled = !busy) { onPlay(entries.drop(index).map { it.item }) },
+                                    supportingContent = { Text(if (supported) entry.item.uploader else "Provider no longer supported", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                    modifier = Modifier.clickable(enabled = !busy && supported) {
+                                        onPlay(entries.drop(index).map { it.item }.filter { OnlineService.fromPage(it.page) != null })
+                                    },
                                     trailingContent = {
                                         Box {
                                             TextButton(enabled = !busy, onClick = { menu = true }) { Text("⋮") }
