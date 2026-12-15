@@ -158,7 +158,6 @@ internal fun OnlinePlayerScreen(
     var menu by remember { mutableStateOf<OnlineMenu?>(null) }
     var playlistTarget by remember { mutableStateOf<OnlineResult?>(null) }
     var downloadTarget by remember { mutableStateOf<OnlineResult?>(null) }
-    var downloadsOpen by remember { mutableStateOf(false) }
     var interactionEpoch by remember { mutableIntStateOf(0) }
     var position by remember { mutableLongStateOf(0L) }
     var duration by remember { mutableLongStateOf(0L) }
@@ -754,10 +753,8 @@ internal fun OnlinePlayerScreen(
         OnlinePlaylistsDialog(onDismiss = { playlistTarget = null; showControls() }, saveItem = item)
     }
     downloadTarget?.let { item ->
-        OnlineDownloadDialog(item, onDismiss = { downloadTarget = null; showControls() },
-            onManage = { downloadTarget = null; downloadsOpen = true })
+        OnlineDownloadDialog(item, onDismiss = { downloadTarget = null; showControls() })
     }
-    if (downloadsOpen) OnlineDownloadsDialog(onDismiss = { downloadsOpen = false; showControls() })
     if (menu == OnlineMenu.Diagnostics) {
         OnlineDiagnosticsDialog(diagnostics, onDismiss = { menu = null; showControls() })
     } else menu?.let { type ->
