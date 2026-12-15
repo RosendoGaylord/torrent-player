@@ -68,6 +68,22 @@ internal object NewPipeDownloadMuxer {
 internal class PrivateSharpStream(file: File, private val writable: Boolean,
     private val limit: Long, private val active: () -> Boolean) : SharpStream() {
     private var handle: RandomAccessFile? = RandomAccessFile(file, if (writable) "rw" else "r")
+    // Input files are complete, private and immutable for the lifetime of assembly.
+    // Only read-only sources get read-ahead; writable random access remains unchanged.
+    private val readBuffer = if (writable) null else ByteArray(128 * 1024)
+    private var readPosition = 0L
+    private var bufferStart = -1L
+    private var bufferLength = 0
+
+    private fun bufferedAvailable(f: RandomAccessFile): Int {
+        val buffer = checkNotNull(readBuffer)
+        if (readPosition < bufferStart || readPosition - bufferStart >= bufferLength) {
+            f.seek(readPosition)
+            bufferStart = readPosition
+            bufferLength = f.read(buffer).coerceAtLeast(0)
+        }
+        return (bufferLength - (readPosition - bufferStart).toInt()).coerceAtLeast(0)
+    }
     private fun open(): RandomAccessFile {
         if (!active()) throw DownloadPaused()
         return handle ?: throw IOException("Stream closed")
@@ -77,17 +93,41 @@ internal class PrivateSharpStream(file: File, private val writable: Boolean,
         if (!writable || count < 0L || count > limit - f.filePointer) throw IOException("Staging bound exceeded")
         return f
     }
-    override fun read(): Int = open().read()
-    override fun read(buffer: ByteArray): Int = open().read(buffer)
-    override fun read(buffer: ByteArray, offset: Int, count: Int): Int = open().read(buffer, offset, count)
+    override fun read(): Int {
+        val f = open()
+        val buffer = readBuffer ?: return f.read()
+        if (bufferedAvailable(f) == 0) return -1
+        val value = buffer[(readPosition - bufferStart).toInt()].toInt() and 255
+        readPosition++
+        return value
+    }
+    override fun read(buffer: ByteArray): Int = read(buffer, 0, buffer.size)
+    override fun read(buffer: ByteArray, offset: Int, count: Int): Int {
+        val f = open()
+        val cache = readBuffer ?: return f.read(buffer, offset, count)
+        if (offset < 0 || count < 0 || offset > buffer.size - count) throw IndexOutOfBoundsException()
+        if (count == 0) return 0
+        var done = 0
+        while (done < count) {
+            val n = minOf(count - done, bufferedAvailable(open()))
+            if (n == 0) break
+            System.arraycopy(cache, (readPosition - bufferStart).toInt(), buffer, offset + done, n)
+            readPosition += n
+            done += n
+        }
+        return if (done == 0) -1 else done
+    }
     override fun skip(amount: Long): Long {
         if (amount < 0) throw IOException("Negative skip")
         val f = open()
-        val n = minOf(amount, (f.length() - f.filePointer).coerceAtLeast(0L))
-        f.seek(f.filePointer + n)
+        val position = if (writable) f.filePointer else readPosition
+        val n = minOf(amount, (f.length() - position).coerceAtLeast(0L))
+        if (writable) f.seek(position + n) else readPosition += n
         return n
     }
-    override fun available(): Long = open().let { (it.length() - it.filePointer).coerceAtLeast(0L) }
+    override fun available(): Long = open().let {
+        (it.length() - if (writable) it.filePointer else readPosition).coerceAtLeast(0L)
+    }
     override fun rewind() = seek(0)
     override fun isClosed(): Boolean = handle == null
     override fun close() { val f = handle; handle = null; f?.close() }
@@ -107,7 +147,7 @@ internal class PrivateSharpStream(file: File, private val writable: Boolean,
     override fun seek(offset: Long) {
         val f = open()
         if (offset !in 0L..(if (writable) limit else f.length())) throw IOException("Invalid seek")
-        f.seek(offset)
+        if (writable) f.seek(offset) else readPosition = offset
     }
     override fun length(): Long = open().length()
 }
