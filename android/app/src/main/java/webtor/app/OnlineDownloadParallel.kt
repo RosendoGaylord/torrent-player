@@ -3,6 +3,7 @@ package webtor.app
 import java.io.EOFException
 import java.io.IOException
 import java.io.RandomAccessFile
+import java.net.ProtocolException
 import java.security.MessageDigest
 import java.util.concurrent.Callable
 import java.util.concurrent.ExecutionException
@@ -86,7 +87,8 @@ internal class OnlineDownloadParallel(private val transport: DownloadTransport) 
         var offset = 0
         while (offset < size) {
             if (!active() || Thread.currentThread().isInterrupted) throw DownloadPaused()
-            val n = response.body.read(bytes, offset, minOf(OnlineDownloadPolicy.BUFFER_BYTES, size - offset))
+            val n = try { response.body.read(bytes, offset, minOf(OnlineDownloadPolicy.BUFFER_BYTES, size - offset)) }
+            catch (e: ProtocolException) { throw EOFException("Interrupted range body").apply { initCause(e) } }
             if (n < 0) throw EOFException("Truncated range")
             if (n == 0) throw IOException("Empty range read")
             offset += n
