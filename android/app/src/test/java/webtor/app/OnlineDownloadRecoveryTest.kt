@@ -12,7 +12,7 @@ import org.junit.Test
 class OnlineDownloadRecoveryTest {
     private val old = "https://cdn.example.org/media?ticket=one"
     private val renewed = "https://cdn.example.org/media?ticket=two"
-    private val data = ByteArray(3_456_789) { (it % 239).toByte() }
+    private val data = ByteArray(3_756_789) { (it % 239).toByte() }
     private val sha = MessageDigest.getInstance("SHA-256").digest(data)
     private val tag = "\"track-1\""
 
@@ -106,6 +106,27 @@ class OnlineDownloadRecoveryTest {
                 response(url, r)
             }, true)
             assertArrayEquals(data, resumed.run(old, DownloadCheckpointStore(dir), 4000000).readBytes())
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test fun expensiveRequestsSelectOneValidatedTail() {
+        val dir = kotlin.io.path.createTempDirectory().toFile()
+        try {
+            val calls = mutableListOf<Long>()
+            val worker = OnlineDownloadTransfer(DownloadTransport { url, range, conditional ->
+                val r = requireNotNull(range)
+                calls.add(r.first)
+                if (r.first > 0) {
+                    assertEquals(tag, conditional)
+                    assertEquals(data.lastIndex.toLong(), r.last)
+                }
+                object : DownloadResponse by response(url, r) {
+                    override val headerNanos = 1_000_000_000L
+                    override val exchangeNanos = headerNanos
+                }
+            }, true)
+            assertArrayEquals(data, worker.run(old, DownloadCheckpointStore(dir), 4000000).readBytes())
+            assertEquals(listOf(0L, OnlineDownloadPolicy.BLOCK_BYTES), calls)
         } finally { dir.deleteRecursively() }
     }
 

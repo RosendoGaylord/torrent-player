@@ -183,6 +183,7 @@ internal interface DownloadResponse : Closeable {
     val representation: String? get() = null
     val protocol: String get() = "unknown"
     val headerNanos: Long get() = 0L
+    val exchangeNanos: Long get() = 0L
     val code: Int
     val resource: String // exact final HTTPS URL, memory only
     val etag: String?
@@ -273,36 +274,44 @@ internal class OnlineDownloadTransfer(private val transport: DownloadTransport,
             " validator=" + OnlineDownloadPolicy.validatorKind(saved?.etag) + " parallel=" + parallel)
         // A completed private track belongs to its job's immutable selected identity.
         if (saved?.complete == true && saved.bytes in 1..maxBytes && store.partial.length() == saved.bytes) return store.partial
+        fun tail(prefix: DownloadCheckpoint): File? {
+            checkActive()
+            require(prefix.blocks.isEmpty())
+            val range = OnlineDownloadPolicy.ByteRange(prefix.bytes, prefix.total - 1)
+            transport.open(url, range, prefix.etag).use { response ->
+                if (response.code == 200) return receiveFull(response, store, prefix, maxBytes, active, progress)
+                val decision = OnlineDownloadPolicy.validateResume(range, prefix.total, prefix.etag, response.code,
+                    response.contentRange, response.validator, response.length, response.encoding)
+                val sameResource = prefix.matchesResource(digest(response.resource), response)
+                diagnostic("resume response=" + response.code + " decision=" + decision + " sameResource=" + sameResource +
+                    " validator=" + OnlineDownloadPolicy.validatorKind(response.validator))
+                if (decision == OnlineDownloadPolicy.Decision.ACCEPT && sameResource) {
+                    diagnostic("mode=verified-resume")
+                    return copy(response, store, prefix.copy(resource = digest(response.resource)), maxBytes, active, progress)
+                }
+                if (decision == OnlineDownloadPolicy.Decision.REJECT) throw DownloadHttpFailure(response.code)
+                // A changed resource or a non-resumable response must never be appended.
+            }
+            return null
+        }
+        fun measuredTail(prefix: DownloadCheckpoint): File =
+            tail(prefix) ?: throw IOException("Range representation changed")
         if (saved != null && (parallel || saved.blocks.isNotEmpty()) && saved.savedBytes > 0 && saved.bytes < saved.total &&
             saved.total <= maxBytes && saved.etag != null) {
             diagnostic("mode=verified-block-resume")
             OnlineDownloadParallel(transport, diagnostic, if (parallel) OnlineDownloadPolicy.MAX_CONNECTIONS else 1)
-                .tryRun(url, store, maxBytes, active, progress, saved, full = {
+                .tryRun(url, store, maxBytes, active, progress, saved, tail = ::measuredTail, full = {
                 receiveFull(it, store, saved, maxBytes, active, progress)
             })?.let { return it }
             // Changed or unavailable representation: do not reuse sparse blocks.
         }
         else if (saved != null && saved.bytes > 0 && saved.bytes < saved.total && saved.total <= maxBytes && saved.etag != null) {
-            val range = OnlineDownloadPolicy.ByteRange(saved.bytes, saved.total - 1)
-            transport.open(url, range, saved.etag).use { response ->
-                if (response.code == 200) return receiveFull(response, store, saved, maxBytes, active, progress)
-                val decision = OnlineDownloadPolicy.validateResume(range, saved.total, saved.etag, response.code,
-                    response.contentRange, response.validator, response.length, response.encoding)
-                val sameResource = saved.matchesResource(digest(response.resource), response)
-                diagnostic("resume response=" + response.code + " decision=" + decision + " sameResource=" + sameResource +
-                    " validator=" + OnlineDownloadPolicy.validatorKind(response.validator))
-                if (decision == OnlineDownloadPolicy.Decision.ACCEPT && sameResource) {
-                    diagnostic("mode=verified-resume")
-                    return copy(response, store, saved.copy(resource = digest(response.resource)), maxBytes, active, progress)
-                }
-                if (decision == OnlineDownloadPolicy.Decision.REJECT) throw DownloadHttpFailure(response.code)
-                // A changed resource or a non-resumable response must never be appended.
-            }
+            tail(saved)?.let { return it }
         }
         checkActive()
         if (parallel && (saved == null || saved.savedBytes == 0L)) {
             diagnostic("mode=range-probe")
-            OnlineDownloadParallel(transport, diagnostic).tryRun(url, store, maxBytes, active, progress, full = {
+            OnlineDownloadParallel(transport, diagnostic).tryRun(url, store, maxBytes, active, progress, tail = ::measuredTail, full = {
                 diagnostic("mode=sequential reason=range-ignored")
                 receiveFull(it, store, null, maxBytes, active, progress)
             })?.let {

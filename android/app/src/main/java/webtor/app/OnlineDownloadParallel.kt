@@ -16,6 +16,7 @@ internal class OnlineDownloadParallel(private val transport: DownloadTransport, 
 
     fun tryRun(url: String, store: DownloadCheckpointStore, maxBytes: Long,
         active: () -> Boolean, progress: (Long, Long) -> Unit, saved: DownloadCheckpoint? = null,
+        tail: (DownloadCheckpoint) -> java.io.File,
         full: ((DownloadResponse) -> java.io.File)? = null): java.io.File? {
         fun checkActive() { if (!active() || Thread.currentThread().isInterrupted) throw DownloadPaused() }
         checkActive()
@@ -24,6 +25,7 @@ internal class OnlineDownloadParallel(private val transport: DownloadTransport, 
             minOf(saved.total - 1, (start / OnlineDownloadPolicy.BLOCK_BYTES + 1) * OnlineDownloadPolicy.BLOCK_BYTES - 1)
         val probe = OnlineDownloadPolicy.ByteRange(start, end)
         var span = 1
+        var preferTail = false
         val initial = transport.open(url, probe, saved?.etag).use { response ->
             diagnostic("probe response=" + response.code + " validator=" + OnlineDownloadPolicy.validatorKind(response.validator) +
                 " resume=" + (saved != null))
@@ -74,6 +76,15 @@ internal class OnlineDownloadParallel(private val transport: DownloadTransport, 
             val available = (parsed.total - expected.last - 1) / OnlineDownloadPolicy.BLOCK_BYTES
             if (response.headerNanos > readNs && expected.length == OnlineDownloadPolicy.BLOCK_BYTES)
                 span = (available / OnlineDownloadPolicy.MAX_CONNECTIONS).coerceIn(1, 4).toInt()
+            if (span > 1 && saved?.blocks.isNullOrEmpty()) {
+                // Compare one streaming request with waves of grouped requests.
+                // Assume perfect scaling across sockets, so ties keep parallelism.
+                val blocks = (parsed.total - expected.last - 1).toDouble() / OnlineDownloadPolicy.BLOCK_BYTES
+                val waves = kotlin.math.ceil(blocks / (span * maxWorkers))
+                val latency = response.exchangeNanos
+                preferTail = latency > 0 && readNs > 0 &&
+                    latency + blocks * readNs < waves * (latency + span * readNs.toDouble())
+            }
             diagnostic("protocol=${response.protocol} headersMs=${response.headerNanos / 1000000} probeReadMs=${readNs / 1000000}")
             Pair(checkpoint, bytes)
         }
@@ -101,6 +112,10 @@ internal class OnlineDownloadParallel(private val transport: DownloadTransport, 
             progress(first.savedBytes, total)
             if (firstBytes == total) return store.partial
 
+            if (preferTail && remaining.isEmpty()) {
+                diagnostic("mode=verified-stream reason=request-latency")
+                return tail(first)
+            }
             var committed = first.savedBytes
             var lastCheckpoint = System.nanoTime()
             val isTransferActive = active

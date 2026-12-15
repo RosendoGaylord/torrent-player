@@ -139,6 +139,9 @@ internal class OnlineDownloadHttpTransport(
                 override val code = response.code
                 override val protocol = response.protocol.toString()
                 override val headerNanos = elapsed
+                // Exclude DNS, TCP and TLS setup from the estimate for a reused socket.
+                override val exchangeNanos = ((response.receivedResponseAtMillis - response.sentRequestAtMillis)
+                    .coerceIn(0L, elapsed / 1_000_000L)) * 1_000_000L
                 override val resource = response.request.url.toString()
                 override val etag = response.header("ETag")
                 override val lastModified = response.header("Last-Modified")
