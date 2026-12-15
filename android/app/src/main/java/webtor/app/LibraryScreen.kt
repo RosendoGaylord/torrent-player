@@ -89,6 +89,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -119,6 +121,14 @@ fun LibraryScreen(
     var streamMode by remember { mutableStateOf(streamPrefs.getBoolean("stream_mode", false)) }
     var activeTab by rememberSaveable { mutableStateOf(0) }
     var onlineDownloads by rememberSaveable { mutableStateOf(false) }
+    val downloadPager = rememberPagerState(initialPage = if (onlineDownloads) 1 else 0, pageCount = { 2 })
+    val downloadScope = rememberCoroutineScope()
+    LaunchedEffect(downloadPager) {
+        snapshotFlow { downloadPager.settledPage }.collect { onlineDownloads = it == 1 }
+    }
+    fun showDownloadsPage(page: Int) {
+        downloadScope.launch { downloadPager.animateScrollToPage(page) }
+    }
     var previousPrimaryTab by rememberSaveable { mutableStateOf(0) }
     val onlineStateHolder = rememberSaveableStateHolder()
     var onlineOptionsOpen by remember { mutableStateOf(false) }
@@ -132,7 +142,7 @@ fun LibraryScreen(
 
     val inSelectionMode = selectedKeys.isNotEmpty()
     BackHandler(enabled = activeTab == 2 && !inSelectionMode) { activeTab = previousPrimaryTab }
-    BackHandler(enabled = activeTab == 1 && onlineDownloads && !inSelectionMode) { onlineDownloads = false }
+    BackHandler(enabled = activeTab == 1 && onlineDownloads && !inSelectionMode) { showDownloadsPage(0) }
     val listState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
 
     LaunchedEffect(state.message) {
@@ -308,13 +318,7 @@ fun LibraryScreen(
                     .padding(top = padding.calculateTopPadding()),
             ) {
             if (activeTab == 1 && !inSelectionMode) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    FilterChip(selected = !onlineDownloads, onClick = { onlineDownloads = false }, label = { Text("Torrents") })
-                    FilterChip(selected = onlineDownloads, onClick = { onlineDownloads = true }, label = { Text("Online downloads") })
-                }
+                DownloadLibraryTabs(downloadPager.currentPage, ::showDownloadsPage)
             }
             if (activeTab == 0 && !inSelectionMode) {
                 SearchTabContent(
@@ -342,12 +346,8 @@ fun LibraryScreen(
                         onDismissOptions = { onlineOptionsOpen = false },
                     )
                 }
-            } else if (activeTab == 1 && onlineDownloads && !inSelectionMode) {
-                OnlineDownloadsPanel(
-                    modifier = Modifier.fillMaxSize(),
-                    bottomContentPadding = 112.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
-                )
             } else {
+        val torrentsContent: @Composable () -> Unit = {
         val smallLayout = state.homeLayout == HomeLayout.Small
         LazyColumn(
             state = listState,
@@ -669,6 +669,22 @@ fun LibraryScreen(
                 )
             }
         }
+        }
+        if (activeTab == 1 && !inSelectionMode) {
+            HorizontalPager(
+                state = downloadPager,
+                modifier = Modifier.fillMaxSize(),
+                verticalAlignment = Alignment.Top,
+            ) { page ->
+                if (page == 0) torrentsContent()
+                else onlineStateHolder.SaveableStateProvider("online-downloads") {
+                    OnlineDownloadsPanel(
+                        modifier = Modifier.fillMaxSize(),
+                        bottomContentPadding = 112.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+                    )
+                }
+            }
+        } else torrentsContent()
             }
         }
             if (!inSelectionMode) {
@@ -1511,4 +1527,34 @@ private fun StatusMark(entry: DownloadEntry) {
         fontWeight = FontWeight.SemiBold,
         color = fg,
     )
+}
+
+@Composable
+private fun DownloadLibraryTabs(selected: Int, onSelect: (Int) -> Unit) {
+    val purple = Color(0xFF8B5CF6)
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val shape = RoundedCornerShape(22.dp)
+    BoxWithConstraints(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp)
+            .clip(shape).background(MaterialTheme.colorScheme.surface.copy(alpha = if (dark) .36f else .52f))
+            .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = .65f), purple.copy(alpha = .22f))), shape)
+            .padding(4.dp)
+    ) {
+        val half = maxWidth / 2
+        val offset by animateDpAsState(if (selected == 0) 0.dp else half, spring(dampingRatio = Spring.DampingRatioNoBouncy), label = "download-tab")
+        Box(Modifier.offset(x = offset).width(half).height(46.dp).clip(RoundedCornerShape(18.dp))
+            .background(Brush.horizontalGradient(listOf(Color(0xFF7C3AED), Color(0xFFA855F7)))))
+        Row(Modifier.fillMaxWidth().height(46.dp)) {
+            listOf("Torrents", "Online downloads").forEachIndexed { index, label ->
+                Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(18.dp))
+                    .selectable(selected == index, role = Role.Tab, onClick = { onSelect(index) }),
+                    contentAlignment = Alignment.Center) {
+                    Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (selected == index) Color.White else MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        }
+    }
 }

@@ -63,6 +63,9 @@ internal class OnlineDownloadJobs(private val root: File) {
         val job = jobs.firstOrNull { it.id == id } ?: return null
         val dir = File(root, id)
         if (job.state == DownloadJobState.READY) {
+            PublishedDownload.read(dir)?.takeIf { it.complete }?.let {
+                return OnlineDownloadSavedProgress(it.bytes, it.bytes)
+            }
             val output = File(dir, "media." + job.choice.primary.format.extension)
             val size = output.length()
             return if (output.isFile && size > 0) OnlineDownloadSavedProgress(size, size) else null

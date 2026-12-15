@@ -152,6 +152,12 @@
         </provider>
 
         <provider
+            android:name=".OnlineDownloadFileProvider"
+            android:authorities="${applicationId}.onlinefiles"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
+        <provider
             android:name=".PlaybackProvider"
             android:authorities="${applicationId}.playback"
             android:exported="false"

@@ -67,7 +67,10 @@ class OnlineDownloadJobsTest {
                 if (failAssembly) throw IOException("fixture failure")
                 inputs.single().copyTo(output)
             })
-            val catalog = OnlineDownloadCatalog(page, "A", listOf(DownloadTrack(audio, url)))
+            var estimated: Long? = null
+            runner.estimate = { id, total -> if (id == job.id) estimated = total }
+            // Deliberately incorrect hint: it must never determine transfer integrity.
+            val catalog = OnlineDownloadCatalog(page, "A", listOf(DownloadTrack(audio, url, 1300L)))
             assertEquals(DownloadJobState.FAILED, runner.runNext(2000, { catalog }, { true })?.state)
             assertNull(runner.readyFile(job))
             assertTrue(DownloadCheckpointStore(File(q.directory(job.id), "track-0")).read()?.complete == true)
@@ -75,7 +78,9 @@ class OnlineDownloadJobsTest {
             failAssembly = false
             assertEquals(DownloadJobState.READY, runner.runNext(2000, { catalog }, { true })?.state)
             assertEquals(1, calls)
+            assertEquals(1300L, estimated)
             assertArrayEquals(data, requireNotNull(runner.readyFile(job)).readBytes())
+            assertTrue(File(q.directory(job.id), "auto-save").isFile)
         } finally { dir.deleteRecursively() }
     }
 
