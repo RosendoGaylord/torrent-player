@@ -9,17 +9,20 @@ import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
 
 internal data class OnlineDownloadOptions(val wifiOnly: Boolean = false,
-    val limitKiB: Int = 0, val prioritizePlayback: Boolean = true) {
+    val limitKiB: Int = 0, val prioritizePlayback: Boolean = true,
+    val simultaneous: Int = DownloadConcurrency.DEFAULT) {
     fun save(context: Context) {
         context.getSharedPreferences("online_download_options", Context.MODE_PRIVATE).edit()
             .putBoolean("wifi", wifiOnly).putInt("limit", OnlineDownloadRate.normalize(limitKiB))
-            .putBoolean("priority", prioritizePlayback).apply()
+            .putBoolean("priority", prioritizePlayback)
+            .putInt("simultaneous", DownloadConcurrency.normalize(simultaneous)).apply()
     }
     companion object {
         fun read(context: Context): OnlineDownloadOptions {
             val prefs = context.getSharedPreferences("online_download_options", Context.MODE_PRIVATE)
             return OnlineDownloadOptions(prefs.getBoolean("wifi", false),
-                OnlineDownloadRate.normalize(prefs.getInt("limit", 0)), prefs.getBoolean("priority", true))
+                OnlineDownloadRate.normalize(prefs.getInt("limit", 0)), prefs.getBoolean("priority", true),
+                DownloadConcurrency.normalize(prefs.getInt("simultaneous", DownloadConcurrency.DEFAULT)))
         }
     }
 }
