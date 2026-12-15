@@ -244,7 +244,7 @@ private fun DiscoveryRail(title: String, items: List<OnlineResult>,
 }
 
 @Composable
-private fun OnlineDiscoveryImage(item: OnlineResult, modifier: Modifier) {
+internal fun OnlineDiscoveryImage(item: OnlineResult, modifier: Modifier) {
     val artwork = rememberOnlineThumbnail(item.page)
     Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
         val bitmap = artwork.bitmap
