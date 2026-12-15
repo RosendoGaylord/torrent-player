@@ -157,6 +157,10 @@
             android:exported="false"
             android:grantUriPermissions="true" />
 
+        <service android:name=".OnlineDownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
         <service android:name=".OnlineBackgroundService"
             android:exported="false"
             android:stopWithTask="false"

@@ -95,6 +95,7 @@ internal fun OnlineMediaContent(modifier: Modifier = Modifier, bottomContentPadd
     var job by remember { mutableStateOf<Job?>(null) }
     var generation by remember { mutableIntStateOf(0) }
     var playlists by remember { mutableStateOf(false) }
+    var downloadsOpen by remember { mutableStateOf(false) }
     var saveTarget by remember { mutableStateOf<OnlineResult?>(null) }
     var searching by remember { mutableStateOf(false) }
     fun play(page: String, selected: OnlineResult? = null, source: List<OnlineResult> = results) {
@@ -334,6 +335,9 @@ internal fun OnlineMediaContent(modifier: Modifier = Modifier, bottomContentPadd
                     SettingsOutlinedButton(onClick = { onDismissOptions(); playlists = true }, modifier = Modifier.fillMaxWidth()) {
                         Text("Playlists & Favorites")
                     }
+                    SettingsOutlinedButton(onClick = { onDismissOptions(); downloadsOpen = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Online downloads")
+                    }
                     savedQueue?.let { saved ->
                         SettingsOutlinedButton(onClick = {
                             val current = saved.queue.item() ?: return@SettingsOutlinedButton
@@ -351,6 +355,7 @@ internal fun OnlineMediaContent(modifier: Modifier = Modifier, bottomContentPadd
             },
             confirmButton = { TextButton(onClick = onDismissOptions) { Text("Close") } })
     }
+    if (downloadsOpen) OnlineDownloadsDialog(onDismiss = { downloadsOpen = false })
     if (playlists) OnlinePlaylistsDialog(onDismiss = { playlists = false },
         onPlay = { items -> playlists = false; playOnlinePlaylist(context, items, maxHeight) })
     saveTarget?.let { item -> OnlinePlaylistsDialog(onDismiss = { saveTarget = null }, saveItem = item) }

@@ -1,0 +1,68 @@
+package webtor.app
+
+import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+
+/** Implementations must reject incompatible, encrypted or invalid media. */
+internal fun interface OnlineDownloadAssembler {
+    fun assemble(choice: DownloadChoice, inputs: List<File>, output: File, active: () -> Boolean)
+}
+
+/** One claim at a time. All outputs remain private until a separate publisher commits them. */
+internal class OnlineDownloadRunner(private val jobs: OnlineDownloadJobs,
+    private val transport: DownloadTransport, private val assembler: OnlineDownloadAssembler) {
+    fun readyFile(job: OnlineDownloadJob): File? {
+        if (jobs.list().none { it.id == job.id && it.state == DownloadJobState.READY }) return null
+        return File(jobs.directory(job.id), "media." + job.choice.primary.format.extension).takeIf { it.isFile && it.length() > 0 }
+    }
+    suspend fun runNext(maxBytes: Long, resolve: suspend (String) -> OnlineDownloadCatalog,
+        active: () -> Boolean, progress: (String, Long, Long) -> Unit = { _, _, _ -> }): OnlineDownloadJob? {
+        require(maxBytes > 0)
+        if (!active()) return null
+        val job = jobs.claim() ?: return null
+        var cleanup: File? = null
+        fun checkActive() { if (!active()) throw DownloadPaused() }
+        try {
+            val dir = jobs.directory(job.id)
+            val output = File(dir, "media." + job.choice.primary.format.extension)
+            val staged = File(dir, "assembly.part")
+            cleanup = staged
+            checkActive()
+            val catalog = resolve(job.page)
+            if (catalog.page != job.page) throw IOException("Media identity changed")
+            val tracks = catalog.resolve(job.choice) ?: throw IOException("Selected representation unavailable")
+            var completed = 0L
+            val files = tracks.mapIndexed { index, track ->
+                checkActive()
+                val store = DownloadCheckpointStore(File(dir, "track-$index"))
+                val available = maxBytes - completed
+                if (available <= 0) throw IOException("Job size limit reached")
+                val file = OnlineDownloadTransfer(transport).run(track.url, store, available, active) { n, total ->
+                    progress(job.id, completed + n, if (tracks.size == 1) total else -1L)
+                }
+                completed += file.length()
+                file
+            }
+            checkActive()
+            Files.deleteIfExists(staged.toPath())
+            assembler.assemble(job.choice, files, staged, active)
+            checkActive()
+            if (!staged.isFile || staged.length() !in 1..maxBytes) throw IOException("Invalid assembled media")
+            FileOutputStream(staged, true).use { it.fd.sync() }
+            Files.move(staged.toPath(), output.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            return jobs.change(job.id, DownloadJobState.READY) ?: throw IOException("Job state changed")
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            jobs.change(job.id, DownloadJobState.PAUSED)
+            throw e
+        } catch (e: Exception) {
+            return jobs.change(job.id, if (e is DownloadPaused || !active()) DownloadJobState.PAUSED else DownloadJobState.FAILED)
+                ?: throw e
+        } finally {
+            // Do not delete verified track inputs on a failed mux or interrupted transfer.
+            runCatching { cleanup?.let { Files.deleteIfExists(it.toPath()) } }
+        }
+    }
+}

@@ -7,6 +7,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.schabi.newpipe.extractor.NewPipe
+import org.schabi.newpipe.extractor.MediaFormat
 import org.schabi.newpipe.extractor.downloader.Downloader
 import org.schabi.newpipe.extractor.downloader.Request
 import org.schabi.newpipe.extractor.downloader.Response
@@ -61,6 +62,51 @@ internal object NewPipeMediaProvider : OnlineMediaProvider {
             val result = SearchInfo.getInfo(source, source.searchQHFactory.fromQuery(query.trim().take(300)))
             result.relatedItems.filterIsInstance<StreamInfoItem>().mapNotNull { resultItem(service, it) }
                 .distinctBy { it.page }.take(80)
+        }
+    }
+
+    /** Download-only catalog; the existing playback resolver and selection remain unchanged. */
+    suspend fun downloadCatalog(page: String): OnlineDownloadCatalog = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            val service = OnlineService.fromPage(page) ?: throw IOException("Unsupported online media page")
+            initializedExtractor
+            val source = NewPipe.getService(service.serviceId)
+            if (source.getLinkTypeByUrl(page) != org.schabi.newpipe.extractor.StreamingService.LinkType.STREAM)
+                throw IOException("Open an individual media page")
+            val info = StreamInfo.getInfo(source, page)
+            if (info.streamType !in setOf(StreamType.VIDEO_STREAM, StreamType.AUDIO_STREAM))
+                throw IOException("Download is unavailable for this stream type")
+            val canonical = source.streamLHFactory.fromUrl(page).url
+            if (OnlineService.fromPage(canonical) != service) throw IOException("Unsupported media page")
+            fun usable(stream: Stream) = stream.isUrl && stream.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP &&
+                isOnlineMediaUrl(stream.content)
+            val tracks = ArrayList<DownloadTrack>()
+            for (v in info.videoStreams + info.videoOnlyStreams) {
+                if (!usable(v)) continue
+                val format = when (v.format) {
+                    MediaFormat.MPEG_4 -> DownloadFormat.MP4
+                    MediaFormat.WEBM -> DownloadFormat.WEBM
+                    else -> continue
+                }
+                val height = v.height.takeIf { it > 0 } ?: Regex("([0-9]+)p").find(v.resolution)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+                tracks.add(DownloadTrack(DownloadTrackKey(v.id.orEmpty(), if (v.isVideoOnly) DownloadTrackKind.VIDEO else DownloadTrackKind.MUXED,
+                    format, v.codec.orEmpty(), height, v.fps.coerceAtLeast(0), v.bitrate.coerceAtLeast(0)), v.content))
+            }
+            for (a in info.audioStreams) {
+                if (!usable(a)) continue
+                val format = when (a.format) {
+                    MediaFormat.M4A -> DownloadFormat.M4A
+                    MediaFormat.WEBMA, MediaFormat.WEBMA_OPUS -> DownloadFormat.WEBM_AUDIO
+                    MediaFormat.MP3 -> DownloadFormat.MP3
+                    MediaFormat.OGG -> DownloadFormat.OGG
+                    MediaFormat.OPUS -> DownloadFormat.OPUS
+                    else -> continue
+                }
+                tracks.add(DownloadTrack(DownloadTrackKey(a.id.orEmpty(), DownloadTrackKind.AUDIO, format,
+                    a.codec.orEmpty(), bitrate = a.averageBitrate.coerceAtLeast(0), audioId = a.audioTrackId.orEmpty(),
+                    language = a.audioLocale?.toLanguageTag().orEmpty(), audioType = a.audioTrackType?.toString().orEmpty()), a.content))
+            }
+            OnlineDownloadCatalog(canonical, info.name, tracks)
         }
     }
 

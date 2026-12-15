@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.PlayCircleOutline
 import androidx.compose.material.icons.filled.PlaylistAdd
+import androidx.compose.material.icons.filled.Download
 import android.content.res.Configuration
 import androidx.compose.foundation.Image
 import androidx.compose.ui.platform.LocalConfiguration
@@ -156,6 +157,8 @@ internal fun OnlinePlayerScreen(
     val currentFullscreen by rememberUpdatedState(onFullscreen)
     var menu by remember { mutableStateOf<OnlineMenu?>(null) }
     var playlistTarget by remember { mutableStateOf<OnlineResult?>(null) }
+    var downloadTarget by remember { mutableStateOf<OnlineResult?>(null) }
+    var downloadsOpen by remember { mutableStateOf(false) }
     var interactionEpoch by remember { mutableIntStateOf(0) }
     var position by remember { mutableLongStateOf(0L) }
     var duration by remember { mutableLongStateOf(0L) }
@@ -660,6 +663,8 @@ internal fun OnlinePlayerScreen(
                                 onClick = { onQueueAutoplay(!queueState.autoplay) })
                             if (currentItem != null) OnlineQueueAction(Icons.Default.PlaylistAdd, "Save current video to playlist",
                                 onClick = { playlistTarget = currentItem })
+                            if (currentItem != null) OnlineQueueAction(Icons.Default.Download, "Download media",
+                                onClick = { downloadTarget = currentItem })
                         }
                         Spacer(Modifier.height(4.dp))
                         HorizontalDivider(color = palette.edge.copy(alpha = 0.35f))
@@ -748,6 +753,11 @@ internal fun OnlinePlayerScreen(
     playlistTarget?.let { item ->
         OnlinePlaylistsDialog(onDismiss = { playlistTarget = null; showControls() }, saveItem = item)
     }
+    downloadTarget?.let { item ->
+        OnlineDownloadDialog(item, onDismiss = { downloadTarget = null; showControls() },
+            onManage = { downloadTarget = null; downloadsOpen = true })
+    }
+    if (downloadsOpen) OnlineDownloadsDialog(onDismiss = { downloadsOpen = false; showControls() })
     if (menu == OnlineMenu.Diagnostics) {
         OnlineDiagnosticsDialog(diagnostics, onDismiss = { menu = null; showControls() })
     } else menu?.let { type ->
