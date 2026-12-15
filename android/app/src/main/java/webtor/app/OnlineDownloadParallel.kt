@@ -14,17 +14,23 @@ internal class OnlineDownloadParallel(private val transport: DownloadTransport) 
         .digest(url.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it.toInt() and 255) }
 
     fun tryRun(url: String, store: DownloadCheckpointStore, maxBytes: Long,
-        active: () -> Boolean, progress: (Long, Long) -> Unit): java.io.File? {
+        active: () -> Boolean, progress: (Long, Long) -> Unit, saved: DownloadCheckpoint? = null): java.io.File? {
         fun checkActive() { if (!active() || Thread.currentThread().isInterrupted) throw DownloadPaused() }
         checkActive()
-        val probe = OnlineDownloadPolicy.ByteRange(0, OnlineDownloadPolicy.BLOCK_BYTES - 1)
-        val initial = transport.open(url, probe, null).use { response ->
-            if (response.code == 200 || response.code == 416) return null
+        val start = saved?.bytes ?: 0L
+        val end = if (saved == null) OnlineDownloadPolicy.BLOCK_BYTES - 1 else
+            minOf(saved.total - 1, (start / OnlineDownloadPolicy.BLOCK_BYTES + 1) * OnlineDownloadPolicy.BLOCK_BYTES - 1)
+        val probe = OnlineDownloadPolicy.ByteRange(start, end)
+        val initial = transport.open(url, probe, saved?.etag).use { response ->
+            if (response.code in setOf(200, 412, 416)) return null
             if (response.code != 206) throw DownloadHttpFailure(response.code)
             val parsed = OnlineDownloadPolicy.parseRange(response.contentRange) ?: return null
             val tag = OnlineDownloadPolicy.strongEtag(response.etag) ?: return null
             if (parsed.total > maxBytes || !isOnlineMediaUrl(response.resource)) return null
-            val expected = OnlineDownloadPolicy.ByteRange(0, minOf(probe.last, parsed.total - 1))
+            if (saved != null && (saved.resource != digest(response.resource) || saved.etag != tag ||
+                saved.total != parsed.total)) return null
+            if (parsed.total <= start) return null
+            val expected = OnlineDownloadPolicy.ByteRange(start, minOf(probe.last, parsed.total - 1))
             if (OnlineDownloadPolicy.validateResume(expected, parsed.total, tag, response.code,
                     response.contentRange, response.etag, response.length, response.encoding) != OnlineDownloadPolicy.Decision.ACCEPT) return null
             Pair(DownloadCheckpoint(digest(response.resource), tag, parsed.total, 0, false),
@@ -33,21 +39,33 @@ internal class OnlineDownloadParallel(private val transport: DownloadTransport) 
         val checkpoint = initial.first
         val total = checkpoint.total
         checkActive()
-        store.reset()
+        if (saved == null) store.reset()
         RandomAccessFile(store.partial, "rw").use { file ->
             checkActive()
+            file.seek(start)
             file.write(initial.second)
-            val firstBytes = initial.second.size.toLong()
+            var firstBytes = start + initial.second.size
+            val remaining = (saved?.blocks ?: emptyList()).toMutableList()
+            // The probe filled the first gap; coalesce any following saved blocks.
+            while (remaining.isNotEmpty() && remaining.first().toLong() * OnlineDownloadPolicy.BLOCK_BYTES == firstBytes) {
+                firstBytes += minOf(OnlineDownloadPolicy.BLOCK_BYTES, total - firstBytes)
+                remaining.removeAt(0)
+            }
             file.fd.sync()
-            store.write(checkpoint.copy(bytes = firstBytes, complete = firstBytes == total))
-            progress(firstBytes, total)
-            if (firstBytes == total) return store.partial
+            val first = checkpoint.copy(bytes = firstBytes, complete = firstBytes == total, blocks = remaining)
+            store.write(first)
+            progress(first.savedBytes, total)
+            if (firstBytes == total) {
+                file.setLength(total); file.fd.sync()
+                return store.partial
+            }
 
-            var committed = firstBytes
+            var committed = first.savedBytes
             var lastCheckpoint = System.nanoTime()
             val isTransferActive = active
             val reportProgress = progress
-            val mission = CineTorDownloadMission(total, OnlineDownloadPolicy.BLOCK_BYTES.toInt(), firstBytes,
+            lateinit var mission: CineTorDownloadMission
+            mission = CineTorDownloadMission(total, OnlineDownloadPolicy.BLOCK_BYTES.toInt(), firstBytes, remaining.toIntArray(),
                 object : CineTorDownloadMission.Transfer {
                     override fun active(): Boolean = isTransferActive()
                     override fun fetch(first: Long, last: Long): ByteArray {
@@ -63,19 +81,21 @@ internal class OnlineDownloadParallel(private val transport: DownloadTransport) 
                         }
                     }
                     override fun write(offset: Long, data: ByteArray) {
-                        // Mission serializes writes; out-of-order data is not a durable resume point.
+                        // Mission serializes writes; only synced verified blocks enter the checkpoint.
                         file.seek(offset)
                         file.write(data)
                     }
                     override fun progress(contiguousBytes: Long) {
-                        if (contiguousBytes - committed >= 4L * 1024 * 1024 ||
-                            (contiguousBytes > committed && System.nanoTime() - lastCheckpoint >= 2_000_000_000L)) {
+                        val downloaded = mission.downloadedBytes()
+                        if (downloaded - committed >= 4L * 1024 * 1024 ||
+                            (downloaded > committed && System.nanoTime() - lastCheckpoint >= 2_000_000_000L)) {
                             file.fd.sync()
-                            store.write(checkpoint.copy(bytes = contiguousBytes, complete = false))
-                            committed = contiguousBytes
+                            store.write(checkpoint.copy(bytes = contiguousBytes, complete = false,
+                                blocks = mission.completedBlocks().toList()))
+                            committed = downloaded
                             lastCheckpoint = System.nanoTime()
                         }
-                        reportProgress(contiguousBytes, total)
+                        reportProgress(downloaded, total)
                     }
                 })
             val workers = List(OnlineDownloadPolicy.MAX_CONNECTIONS) { CineTorDownloadRunnable(mission, it + 1) }
@@ -103,9 +123,10 @@ internal class OnlineDownloadParallel(private val transport: DownloadTransport) 
                     }
                 }
                 val prefix = mission.contiguousBytes()
-                file.setLength(prefix)
+                if (prefix == total) file.setLength(total)
                 file.fd.sync()
-                store.write(checkpoint.copy(bytes = prefix, complete = prefix == total))
+                store.write(checkpoint.copy(bytes = prefix, complete = prefix == total,
+                    blocks = mission.completedBlocks().toList()))
                 if (interrupted) Thread.currentThread().interrupt()
             }
             if (interrupted || !active()) throw DownloadPaused()

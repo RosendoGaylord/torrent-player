@@ -37,8 +37,13 @@ public final class CineTorDownloadMission {
     private int nextCandidate;
     private int firstIncomplete;
     private long contiguous;
+    private long downloaded;
 
     public CineTorDownloadMission(long length, int blockSize, long prefix, Transfer transfer) {
+        this(length, blockSize, prefix, new int[0], transfer);
+    }
+
+    public CineTorDownloadMission(long length, int blockSize, long prefix, int[] completed, Transfer transfer) {
         if (length <= 0 || blockSize != 512 * 1024 || prefix < 0 || prefix > length
                 || (length - 1) / blockSize >= 65536)
             throw new IllegalArgumentException("Invalid block mission");
@@ -49,10 +54,20 @@ public final class CineTorDownloadMission {
         this.blocks = new int[count];
         this.blockAcquired = new boolean[count];
         this.contiguous = prefix;
+        this.downloaded = prefix;
         for (int i = 0; i < count; i++) {
             long start = (long) i * blockSize;
             long size = Math.min(blockSize, length - start);
             blocks[i] = prefix >= start + size ? -1 : (int) Math.max(0L, prefix - start);
+        }
+        int previous = -1;
+        for (int index : completed) {
+            long start = (long) index * blockSize;
+            if (index <= previous || index < 0 || index >= count || start <= prefix)
+                throw new IllegalArgumentException("Invalid saved block");
+            blocks[index] = -1;
+            downloaded += Math.min(blockSize, length - start);
+            previous = index;
         }
         while (firstIncomplete < count && blocks[firstIncomplete] < 0) firstIncomplete++;
         nextCandidate = firstIncomplete;
@@ -109,6 +124,7 @@ public final class CineTorDownloadMission {
                     || data.length != end(block) - start(block) + 1)
                 throw new IOException("Invalid verified block");
             transfer.write(start(block), data);
+            downloaded += data.length;
             releaseBlock(block.position, -1);
             while (firstIncomplete < blocks.length && blocks[firstIncomplete] < 0) {
                 firstIncomplete++;
@@ -132,6 +148,21 @@ public final class CineTorDownloadMission {
 
     public long contiguousBytes() {
         synchronized (LOCK) { return contiguous; }
+    }
+
+    public long downloadedBytes() {
+        synchronized (LOCK) { return downloaded; }
+    }
+
+    public int[] completedBlocks() {
+        synchronized (LOCK) {
+            int count = 0;
+            for (int i = firstIncomplete + 1; i < blocks.length; i++) if (blocks[i] < 0) count++;
+            int[] result = new int[count];
+            int j = 0;
+            for (int i = firstIncomplete + 1; i < blocks.length; i++) if (blocks[i] < 0) result[j++] = i;
+            return result;
+        }
     }
 
     public List<Throwable> failures() {

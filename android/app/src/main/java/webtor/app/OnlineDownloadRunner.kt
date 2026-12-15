@@ -44,13 +44,19 @@ internal class OnlineDownloadRunner(private val jobs: OnlineDownloadJobs,
             val tracks = catalog.resolve(job.choice) ?: throw IOException("Selected representation unavailable")
             enter("transfer")
             var completed = 0L
+            val knownTotals = tracks.indices.map { index ->
+                val trackDir = File(dir, "track-$index")
+                if (trackDir.isDirectory) DownloadCheckpointStore(trackDir).read()?.total?.takeIf { it > 0 } else null
+            }.toMutableList()
             val files = tracks.mapIndexed { index, track ->
                 checkActive()
                 val store = DownloadCheckpointStore(File(dir, "track-$index"))
                 val available = maxBytes - completed
                 if (available <= 0) throw IOException("Job size limit reached")
                 val file = OnlineDownloadTransfer(transport, parallel) { diagnostic("transfer", it) }.run(track.url, store, available, active) { n, total ->
-                    progress(job.id, completed + n, if (tracks.size == 1) total else -1L)
+                    knownTotals[index] = total.takeIf { it > 0 }
+                    val combined = if (knownTotals.all { it != null }) knownTotals.sumOf { it ?: 0L } else -1L
+                    progress(job.id, completed + n, combined)
                 }
                 completed += file.length()
                 file

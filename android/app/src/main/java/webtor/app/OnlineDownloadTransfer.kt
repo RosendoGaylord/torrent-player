@@ -19,7 +19,12 @@ import java.security.MessageDigest
 
 /** One owner per app-private track directory. No signed URLs stored on disk. */
 internal data class DownloadCheckpoint(val resource: String, val etag: String?, val total: Long,
-    val bytes: Long, val complete: Boolean)
+    val bytes: Long, val complete: Boolean, val blocks: List<Int> = emptyList()) {
+    // bytes is the verified contiguous prefix; blocks are durable non-contiguous full blocks.
+    val savedBytes: Long get() = bytes + blocks.sumOf { index ->
+        minOf(OnlineDownloadPolicy.BLOCK_BYTES, total - index.toLong() * OnlineDownloadPolicy.BLOCK_BYTES)
+    }
+}
 internal class DownloadCheckpointStore(private val directory: File) {
     val partial = File(directory, "track.part")
     private val state = File(directory, "checkpoint")
@@ -27,24 +32,49 @@ internal class DownloadCheckpointStore(private val directory: File) {
     init { require(directory.isDirectory || directory.mkdirs()) }
     fun read(): DownloadCheckpoint? = try {
         DataInputStream(FileInputStream(state)).use { input ->
-            if (input.readInt() != 1) throw IOException("Unknown checkpoint")
+            val version = input.readInt()
+            if (version !in 1..2) throw IOException("Unknown checkpoint")
             val key = input.readUTF()
             val etag = input.readUTF().ifEmpty { null }
             val total = input.readLong()
             val bytes = input.readLong()
             val done = input.readBoolean()
-            DownloadCheckpoint(key, etag, total, bytes, done).takeIf {
+            val blocks = if (version == 2) {
+                val count = input.readInt()
+                if (count !in 0..65536) throw IOException("Invalid block count")
+                List(count) { input.readInt() }
+            } else emptyList()
+            DownloadCheckpoint(key, etag, total, bytes, done, blocks).takeIf {
                 key.matches(Regex("[0-9a-f]{64}")) && (etag == null || OnlineDownloadPolicy.strongEtag(etag) == etag) &&
                     total >= -1 && bytes >= 0 && (total == -1L || bytes <= total) &&
-                    (!done || total == bytes) && input.read() == -1 && partial.isFile && partial.length() >= bytes
+                    (!done || total == bytes) && input.read() == -1 && partial.isFile && partial.length() >= bytes &&
+                    validBlocks(it, partial.length())
             }
         }
     } catch (_: IOException) { null }
+    private fun validBlocks(value: DownloadCheckpoint, fileLength: Long): Boolean {
+        if (value.blocks.isEmpty()) return true
+        if (value.complete || value.etag == null || value.total !in 1L..(32L * 1024 * 1024 * 1024) ||
+            value.bytes >= value.total || value.blocks.size > 65536) return false
+        var previous = -1
+        for (index in value.blocks) {
+            if (index <= previous || index < 0) return false
+            val range = OnlineDownloadPolicy.block(value.total, index.toLong()) ?: return false
+            if (range.first <= value.bytes || range.last >= fileLength) return false
+            previous = index
+        }
+        return value.savedBytes <= value.total
+    }
     fun write(value: DownloadCheckpoint) {
+        require(validBlocks(value, partial.length()))
         FileOutputStream(next).use { file ->
             val out = DataOutputStream(file)
-            out.writeInt(1); out.writeUTF(value.resource); out.writeUTF(value.etag.orEmpty())
+            out.writeInt(if (value.blocks.isEmpty()) 1 else 2); out.writeUTF(value.resource); out.writeUTF(value.etag.orEmpty())
             out.writeLong(value.total); out.writeLong(value.bytes); out.writeBoolean(value.complete)
+            if (value.blocks.isNotEmpty()) {
+                out.writeInt(value.blocks.size)
+                value.blocks.forEach { out.writeInt(it) }
+            }
             out.flush(); file.fd.sync()
         }
         Files.move(next.toPath(), state.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
@@ -108,6 +138,12 @@ internal class OnlineDownloadTransfer(private val transport: DownloadTransport,
         val saved = store.read()
         // A completed private track belongs to its job's immutable selected identity.
         if (saved?.complete == true && saved.bytes in 1..maxBytes && store.partial.length() == saved.bytes) return store.partial
+        if (parallel && saved != null && saved.savedBytes > 0 && !saved.complete &&
+            saved.total <= maxBytes && saved.etag != null) {
+            diagnostic("mode=verified-block-resume")
+            OnlineDownloadParallel(transport).tryRun(url, store, maxBytes, active, progress, saved)?.let { return it }
+            // Changed or unavailable representation: do not reuse sparse blocks.
+        }
         if (saved != null && saved.bytes > 0 && saved.bytes < saved.total && saved.total <= maxBytes && saved.etag != null) {
             val range = OnlineDownloadPolicy.ByteRange(saved.bytes, saved.total - 1)
             transport.open(url, range, saved.etag).use { response ->
@@ -115,14 +151,17 @@ internal class OnlineDownloadTransfer(private val transport: DownloadTransport,
                     response.contentRange, response.etag, response.length, response.encoding)
                 if (decision == OnlineDownloadPolicy.Decision.ACCEPT && isOnlineMediaUrl(response.resource) && digest(response.resource) == saved.resource) {
                     diagnostic("mode=verified-resume")
-                    return copy(response, store, saved, maxBytes, active, progress)
+                    val prefixOnly = saved.copy(blocks = emptyList())
+                    // Invalidate sparse metadata before truncation, including on process death.
+                    if (saved.blocks.isNotEmpty()) store.write(prefixOnly)
+                    return copy(response, store, prefixOnly, maxBytes, active, progress)
                 }
                 if (decision == OnlineDownloadPolicy.Decision.REJECT) throw DownloadHttpFailure(response.code)
                 // A changed resource or a non-resumable response must never be appended.
             }
         }
         checkActive()
-        if (parallel && (saved == null || saved.bytes == 0L || saved.etag == null)) {
+        if (parallel && (saved == null || saved.savedBytes == 0L || saved.etag == null)) {
             diagnostic("mode=range-probe")
             OnlineDownloadParallel(transport).tryRun(url, store, maxBytes, active, progress)?.let {
                 diagnostic("mode=verified-newpipe-workers completed")
@@ -141,6 +180,7 @@ internal class OnlineDownloadTransfer(private val transport: DownloadTransport,
             store.reset()
             val initial = DownloadCheckpoint(digest(response.resource), OnlineDownloadPolicy.strongEtag(response.etag), total, 0, false)
             store.write(initial)
+            progress(0, total)
             return copy(response, store, initial, maxBytes, active, progress)
         }
     }
@@ -150,6 +190,7 @@ internal class OnlineDownloadTransfer(private val transport: DownloadTransport,
         RandomAccessFile(store.partial, "rw").use { file ->
             file.setLength(initial.bytes); file.seek(initial.bytes)
             var written = initial.bytes
+            progress(written, initial.total)
             var committed = written
             var lastCheckpoint = System.nanoTime()
             var readNanos = 0L

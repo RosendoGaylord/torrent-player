@@ -73,7 +73,7 @@ internal class OnlineDownloadJobs(private val root: File) {
             if (trackDir.isDirectory) DownloadCheckpointStore(trackDir).read() else null
         }
         if (checkpoints.all { it == null }) return null
-        val bytes = checkpoints.sumOf { it?.bytes ?: 0L }
+        val bytes = checkpoints.sumOf { it?.savedBytes ?: 0L }
         val total = if (checkpoints.all { it != null && it.total > 0 })
             checkpoints.sumOf { requireNotNull(it).total } else null
         return OnlineDownloadSavedProgress(bytes, total)
