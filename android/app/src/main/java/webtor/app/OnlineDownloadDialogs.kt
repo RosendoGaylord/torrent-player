@@ -250,6 +250,7 @@ private fun OnlineDownloadsContent(embedded: Boolean = false, modifier: Modifier
     val saving by OnlineDownloadRuntime.saving.collectAsState()
     val serviceMessage by OnlineDownloadRuntime.message.collectAsState()
     var options by remember { mutableStateOf(OnlineDownloadOptions.read(context)) }
+    var slotsMenu by remember { mutableStateOf(false) }
     var limitMenu by remember { mutableStateOf(false) }
     var location by remember { mutableStateOf(OnlineDownloadStorage.location(context)) }
     fun updateOptions(value: OnlineDownloadOptions) { options = value; value.save(context) }
@@ -374,6 +375,21 @@ private fun OnlineDownloadsContent(embedded: Boolean = false, modifier: Modifier
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text("Prioritize playback", Modifier.weight(1f))
                             Switch(checked = options.prioritizePlayback, onCheckedChange = { updateOptions(options.copy(prioritizePlayback = it)) })
+                        }
+                        Box {
+                            TextButton(onClick = { slotsMenu = true }) {
+                                Text("Simultaneous downloads: ${options.simultaneous}")
+                            }
+                            DropdownMenu(expanded = slotsMenu, onDismissRequest = { slotsMenu = false }) {
+                                DownloadConcurrency.choices.forEach { slots ->
+                                    DropdownMenuItem(text = {
+                                        Text(if (slots == DownloadConcurrency.DEFAULT) "$slots (Default)" else slots.toString())
+                                    }, onClick = {
+                                        updateOptions(options.copy(simultaneous = slots))
+                                        slotsMenu = false
+                                    })
+                                }
+                            }
                         }
                         Box {
                             TextButton(onClick = { limitMenu = true }) {
