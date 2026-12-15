@@ -67,7 +67,7 @@ class OnlineDownloadService : Service() {
         fun pause() { paused.set(true); http?.cancel() }
     }
     private val lanes = ConcurrentHashMap<String, Lane>()
-    private val budget = DownloadBudget()
+    private lateinit var budget: DownloadBudget
     private val pendingStart = AtomicBoolean()
     private fun stopDownloads() {
         running.set(false)
@@ -119,6 +119,8 @@ class OnlineDownloadService : Service() {
         try { startForeground(NOTIFICATION, notification()) }
         catch (_: RuntimeException) { stopSelf(); return START_NOT_STICKY }
         val options = OnlineDownloadOptions.read(this)
+        val capacity = options.simultaneous
+        budget = DownloadBudget(capacity)
         val wifi = OnlineDownloadWifi(this)
         val network = if (options.wifiOnly) wifi.current() else null
         if (options.wifiOnly && network == null) {
@@ -160,13 +162,13 @@ class OnlineDownloadService : Service() {
                             while (running.get()) {
                                 pendingStart.set(false)
                                 val limit = minOf(32L * 1024 * 1024 * 1024,
-                                    (noBackupFilesDir.usableSpace - 128L * 1024 * 1024) / 4)
+                                    (noBackupFilesDir.usableSpace - 128L * 1024 * 1024) / (2L * capacity))
                                 if (limit <= 0) {
                                     OnlineDownloadRuntime.setMessage("Not enough free storage to start a download.")
                                     break
                                 }
                                 if (!networkAllowed()) break
-                                val job = if (lanes.size < 2) q.claim(2, lanes.keys.toSet()) else null
+                                val job = if (lanes.size < capacity) q.claim(capacity, lanes.keys.toSet()) else null
                                 if (job == null) {
                                     if (lanes.isEmpty() && q.list().none { it.state == DownloadJobState.QUEUED }) break
                                     delay(200)
