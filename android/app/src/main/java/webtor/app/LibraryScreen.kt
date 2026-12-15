@@ -116,6 +116,9 @@ fun LibraryScreen(
     onHomeLayout: (HomeLayout) -> Unit = {},
 ) {
     val snackbar = remember { SnackbarHostState() }
+    val tabFeedback = rememberSettingsFeedback()
+    val mini = OnlinePlaybackOwner.active?.takeIf { it.backgroundPlayback && !it.isVisible }
+    val miniInset = if (mini != null) 78.dp else 0.dp
     val streamCtx = LocalContext.current
     val streamPrefs = remember { streamCtx.getSharedPreferences("torrent_search_prefs", android.content.Context.MODE_PRIVATE) }
     var streamMode by remember { mutableStateOf(streamPrefs.getBoolean("stream_mode", false)) }
@@ -295,7 +298,7 @@ fun LibraryScreen(
         floatingActionButton = {
             if (!inSelectionMode && activeTab == 1 && !onlineDownloads && state.library.isNotEmpty()) {
                 ExtendedFloatingActionButton(
-                    modifier = Modifier.padding(bottom = 78.dp),
+                    modifier = Modifier.padding(bottom = 78.dp + miniInset),
                     onClick = onAdd,
                     icon = { Icon(Icons.Default.Add, contentDescription = null) },
                     text = {
@@ -335,13 +338,13 @@ fun LibraryScreen(
                         onSelectMagnet(magnet)
                     },
                     modifier = Modifier.fillMaxSize(),
-                    bottomContentPadding = 112.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+                    bottomContentPadding = 112.dp + miniInset + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
                 )
             } else if (activeTab == 2 && !inSelectionMode) {
                 onlineStateHolder.SaveableStateProvider("online-media") {
                     OnlineMediaContent(
                         modifier = Modifier.fillMaxSize(),
-                        bottomContentPadding = 112.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+                        bottomContentPadding = 112.dp + miniInset + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
                         optionsOpen = onlineOptionsOpen,
                         onDismissOptions = { onlineOptionsOpen = false },
                     )
@@ -356,7 +359,7 @@ fun LibraryScreen(
                 start = if (smallLayout) 12.dp else 16.dp,
                 end = if (smallLayout) 12.dp else 16.dp,
                 top = 8.dp,
-                bottom = if (inSelectionMode) 8.dp else 112.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+                bottom = if (inSelectionMode) 8.dp else 112.dp + miniInset + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
             ),
             verticalArrangement = Arrangement.spacedBy(if (smallLayout) 6.dp else 10.dp),
         ) {
@@ -680,7 +683,7 @@ fun LibraryScreen(
                 else onlineStateHolder.SaveableStateProvider("online-downloads") {
                     OnlineDownloadsPanel(
                         modifier = Modifier.fillMaxSize(),
-                        bottomContentPadding = 112.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+                        bottomContentPadding = 112.dp + miniInset + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
                     )
                 }
             }
@@ -723,6 +726,10 @@ fun LibraryScreen(
                 val inactiveContent = if (isDark)
                     Color(0xFFD8CFF0)
                 else Color(0xFF59476F)
+
+                if (mini != null) OnlineMiniPlayer(mini, Modifier.align(Alignment.BottomCenter)
+                    .navigationBarsPadding().padding(start = 18.dp, end = 18.dp, bottom = 96.dp)
+                    .widthIn(max = 520.dp).fillMaxWidth())
 
                 BoxWithConstraints(
                     modifier = Modifier
@@ -837,6 +844,7 @@ fun LibraryScreen(
                                     indication = null,
                                     role = Role.Tab,
                                     onClick = {
+                                        tabFeedback()
                                         if (idx == 3) {
                                             onSettings()
                                         } else {
@@ -1531,6 +1539,7 @@ private fun StatusMark(entry: DownloadEntry) {
 
 @Composable
 private fun DownloadLibraryTabs(selected: Int, onSelect: (Int) -> Unit) {
+    val feedback = rememberSettingsFeedback()
     val purple = Color(0xFF8B5CF6)
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val shape = RoundedCornerShape(22.dp)
@@ -1547,7 +1556,7 @@ private fun DownloadLibraryTabs(selected: Int, onSelect: (Int) -> Unit) {
         Row(Modifier.fillMaxWidth().height(46.dp)) {
             listOf("Torrents", "Online downloads").forEachIndexed { index, label ->
                 Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(18.dp))
-                    .selectable(selected == index, role = Role.Tab, onClick = { onSelect(index) }),
+                    .selectable(selected == index, role = Role.Tab, onClick = { feedback(); onSelect(index) }),
                     contentAlignment = Alignment.Center) {
                     Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         fontWeight = FontWeight.SemiBold,

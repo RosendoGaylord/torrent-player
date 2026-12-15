@@ -95,6 +95,14 @@ class OnlinePlaybackActivity : ComponentActivity() {
     }
     }
 
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        // Notification/mini player return uses the same session; a stale Activity
+        // must never attach itself to a different active playback session.
+        setIntent(intent)
+        if (::controller.isInitialized && intent.getStringExtra("queueSession") != controller.sessionId) finish()
+    }
+
     private fun setFullscreenMode(enabled: Boolean) {
         fullscreen = enabled
         requestedOrientation = if (enabled) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE

@@ -24,6 +24,9 @@ internal object OnlineBackgroundPolicy {
     fun keepPlaying(enabled: Boolean, serviceReady: Boolean, serviceRequested: Boolean): Boolean =
         enabled && (serviceReady || serviceRequested)
 
+    fun keepAfterDetach(enabled: Boolean, serviceReady: Boolean, serviceRequested: Boolean): Boolean =
+        keepPlaying(enabled, serviceReady, serviceRequested)
+
     fun evict(visible: Boolean, serviceReady: Boolean, elapsed: Long, lowMemory: Boolean): Boolean =
         !visible && !serviceReady && (lowMemory || elapsed >= RETAIN_MS)
 }

@@ -5,10 +5,13 @@ import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 
 /** Main-thread-only owner; one online queue/player across Activity recreation and notification return. */
 internal object OnlinePlaybackOwner {
-    var active: OnlinePlaybackSession? = null
+    var active by mutableStateOf<OnlinePlaybackSession?>(null)
         private set
 
     private var observerInstalled = false

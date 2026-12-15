@@ -79,7 +79,7 @@ internal class OnlinePlaybackSession(private val context: Context) {
     private var refreshed = false
     var resumeAt = 0L
     private var foreground = false
-    var desiredPlay = true
+    var desiredPlay by mutableStateOf(true)
     private var startupWatch: Job? = null
     private var startupRecoveryUsed = false
     private var preferSegmented = true
@@ -92,7 +92,7 @@ internal class OnlinePlaybackSession(private val context: Context) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var viewToken: Any? = null
-    private var visible = false
+    private var visible by mutableStateOf(false)
     private var closed = false
     private var retention: Job? = null
     private var serviceReady = false
@@ -196,7 +196,8 @@ internal class OnlinePlaybackSession(private val context: Context) {
         if (closed || viewToken !== token) return
         hide(token)
         viewToken = null
-        if (finishing) OnlinePlaybackOwner.close(this)
+        if (finishing && !OnlineBackgroundPolicy.keepAfterDetach(backgroundPlayback, serviceReady, serviceRequested))
+            OnlinePlaybackOwner.close(this)
     }
 
     private fun pauseAndRetain() {
@@ -266,8 +267,8 @@ internal class OnlinePlaybackSession(private val context: Context) {
         }
     }
 
-    private fun ensureService() {
-        if (closed || !visible || !backgroundPlayback || serviceReady || serviceRequested) return
+    private fun ensureService(fromVisibleMiniPlayer: Boolean = false) {
+        if (closed || (!visible && !fromVisibleMiniPlayer) || !backgroundPlayback || serviceReady || serviceRequested) return
         serviceRequested = true
         try {
             ContextCompat.startForegroundService(context, Intent(context, OnlineBackgroundService::class.java)
@@ -322,6 +323,24 @@ internal class OnlinePlaybackSession(private val context: Context) {
             mediaQueue.newAttempt()
             transition(mediaQueue.item())
         } else p.playWhenReady = play
+    }
+
+    /** User action from MainActivity while it is visible. Reuse the live session;
+     * an idle, stopped service may need to be started again. */
+    fun miniToggle() {
+        if (closed || !backgroundPlayback) return
+        if (desiredPlay && foreground) { playPause(false); return }
+        foreground = true
+        mediaQueue.foreground(true)
+        activeQueueGeneration = mediaQueue.state.generation
+        retention?.cancel()
+        ensureService(fromVisibleMiniPlayer = true)
+        if (!OnlineBackgroundPolicy.keepPlaying(backgroundPlayback, serviceReady, serviceRequested)) {
+            pauseAndRetain()
+            return
+        }
+        playPause(true)
+        player?.let(::applyVideoPreference)
     }
 
     fun togglePlay() = playPause(!desiredPlay)

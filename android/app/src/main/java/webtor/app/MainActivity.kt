@@ -12,7 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.AlertDialog
@@ -142,6 +142,10 @@ class MainActivity : ComponentActivity() {
             ) {
                 ThemedScreenContainer {
                     Surface(Modifier.fillMaxSize(), color = Color.Transparent) {
+                        val mini = OnlinePlaybackOwner.active?.takeIf { it.backgroundPlayback && !it.isVisible }
+                        val showStandaloneMini = mini != null && !state.addSheetOpen && (searchOpen || state.screen == Screen.Settings || state.screen == Screen.Files || (state.screen == Screen.Prepare && state.prepare != null))
+                        Column(Modifier.fillMaxSize()) {
+                        Box(Modifier.weight(1f).fillMaxWidth()) {
                         if (searchOpen) {
                         SearchScreen(
                             onBack = { searchOpen = false },
@@ -225,6 +229,10 @@ class MainActivity : ComponentActivity() {
                             }
                             Screen.Library -> LibraryLayer(state, onSearch = { searchOpen = true })
                         }
+                        }
+                        }
+                        if (showStandaloneMini && mini != null) OnlineMiniPlayer(mini,
+                            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp))
                         }
                     if (state.addSheetOpen) {
                         val prefetch = state.prepare?.takeIf {
