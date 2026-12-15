@@ -7,6 +7,9 @@ import java.io.FileOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.IOException
+import java.io.EOFException
+import java.net.SocketException
+import java.net.SocketTimeoutException
 import java.io.InputStream
 import java.io.RandomAccessFile
 import java.nio.file.Files
@@ -69,13 +72,35 @@ internal class DownloadHttpFailure(val status: Int) : IOException("Download HTTP
 internal class DownloadPaused : IOException("Download paused")
 
 /** A bounded sequential worker. Higher-level scheduling and cancellation of blocked calls are separate. */
-internal class OnlineDownloadTransfer(private val transport: DownloadTransport) {
+internal class OnlineDownloadTransfer(private val transport: DownloadTransport,
+    private val parallel: Boolean = false) {
     private fun digest(url: String) = MessageDigest.getInstance("SHA-256")
         .digest(url.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it.toInt() and 255) }
 
     fun run(url: String, store: DownloadCheckpointStore, maxBytes: Long,
         active: () -> Boolean = { true }, progress: (Long, Long) -> Unit = { _, _ -> }): File {
         require(isOnlineMediaUrl(url) && maxBytes > 0)
+        var attempt = 0
+        while (true) {
+            try { return runOnce(url, store, maxBytes, active, progress) }
+            catch (e: IOException) {
+                if (!active()) throw DownloadPaused()
+                if (!transient(e) || attempt >= 2) throw e
+                attempt++
+                // Bounded retry for transport interruption only, never HTTP refusal or TLS failure.
+                repeat(attempt * 5) {
+                    if (!active()) throw DownloadPaused()
+                    try { Thread.sleep(100) }
+                    catch (_: InterruptedException) { Thread.currentThread().interrupt(); throw DownloadPaused() }
+                }
+            }
+        }
+    }
+
+    private fun transient(e: IOException) = e is SocketTimeoutException || e is SocketException || e is EOFException
+
+    private fun runOnce(url: String, store: DownloadCheckpointStore, maxBytes: Long,
+        active: () -> Boolean, progress: (Long, Long) -> Unit): File {
         fun checkActive() { if (!active()) throw DownloadPaused() }
         checkActive()
         val saved = store.read()
@@ -92,6 +117,10 @@ internal class OnlineDownloadTransfer(private val transport: DownloadTransport) 
                 if (decision == OnlineDownloadPolicy.Decision.REJECT) throw DownloadHttpFailure(response.code)
                 // A changed resource or a non-resumable response must never be appended.
             }
+        }
+        checkActive()
+        if (parallel && (saved == null || saved.bytes == 0L || saved.etag == null)) {
+            OnlineDownloadParallel(transport).tryRun(url, store, maxBytes, active, progress)?.let { return it }
         }
         checkActive()
         transport.open(url, null, null).use { response ->
@@ -113,11 +142,13 @@ internal class OnlineDownloadTransfer(private val transport: DownloadTransport) 
             file.setLength(initial.bytes); file.seek(initial.bytes)
             var written = initial.bytes
             var committed = written
+            var lastCheckpoint = System.nanoTime()
             val buffer = ByteArray(OnlineDownloadPolicy.BUFFER_BYTES)
             fun checkpoint() {
                 file.fd.sync()
                 store.write(initial.copy(bytes = written))
                 committed = written
+                lastCheckpoint = System.nanoTime()
             }
             try {
                 while (true) {
@@ -128,15 +159,18 @@ internal class OnlineDownloadTransfer(private val transport: DownloadTransport) 
                     if (n.toLong() > maxBytes - written || (initial.total >= 0 && n.toLong() > initial.total - written))
                         throw IOException("Response exceeds expected size")
                     file.write(buffer, 0, n); written += n
-                    if (written - committed >= OnlineDownloadPolicy.BLOCK_BYTES) checkpoint()
+                    // Bound crash rollback without forcing an fsync on every 512 KiB at high rates.
+                    if (written - committed >= 4L * 1024 * 1024 ||
+                        System.nanoTime() - lastCheckpoint >= 2_000_000_000L) checkpoint()
                     progress(written, initial.total)
                 }
                 if (!active()) throw DownloadPaused()
-                if (written == 0L || (initial.total >= 0 && written != initial.total)) throw IOException("Incomplete download")
+                if (written == 0L || (initial.total >= 0 && written != initial.total)) throw EOFException("Incomplete download")
                 file.fd.sync()
                 store.write(initial.copy(total = written, bytes = written, complete = true))
-            } catch (e: DownloadPaused) {
-                if (written > committed && (initial.total < 0 || written < initial.total)) checkpoint()
+            } catch (e: IOException) {
+                if ((e is DownloadPaused || transient(e)) && written > committed &&
+                    (initial.total < 0 || written < initial.total)) checkpoint()
                 throw e
             }
         }
