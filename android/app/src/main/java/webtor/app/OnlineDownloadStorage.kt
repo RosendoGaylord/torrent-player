@@ -102,8 +102,8 @@ internal object OnlineDownloadStorage {
         if (prior?.complete == true) {
             // A crash may have occurred after committing the receipt but before cleanup.
             if (source.isFile) {
-                if (!identical(context, Uri.parse(prior.uri), source))
-                    throw IOException("Saved file changed; private original retained")
+                OnlineDownloadPublishPolicy.requireSize(prior.bytes, source.length())
+                OnlineDownloadPublishPolicy.requireSize(prior.bytes, publishedSize(context, Uri.parse(prior.uri)))
                 cleanupPrivate(dir, source)
             }
             File(dir, "auto-save").delete()
@@ -136,25 +136,18 @@ internal object OnlineDownloadStorage {
         }
         require(record.bytes == source.length())
         val uri = Uri.parse(record.uri)
-        // A previous process may have completed the public copy before recording it.
-        // Always compare the exact bytes before treating it as committed.
+        // Incomplete receipts are recopied from the private original, never accepted
+        // just because an interrupted destination happens to have the expected length.
         try {
-            val alreadyCopied = size(context, uri) == record.bytes && identical(context, uri, source)
-            if (!alreadyCopied) {
-                resolver.openOutputStream(uri, "wt")?.use { out ->
-                    source.inputStream().use { input ->
-                        val buffer = ByteArray(256 * 1024)
-                        while (true) {
-                            coroutineContext.ensureActive()
-                            val n = input.read(buffer)
-                            if (n < 0) break
-                            out.write(buffer, 0, n)
-                        }
-                        out.flush()
+            val copyContext = coroutineContext
+            resolver.openOutputStream(uri, "wt")?.use { out ->
+                source.inputStream().use { input ->
+                    OnlineDownloadPublishPolicy.copyExact(input, out, record.bytes) {
+                        copyContext.ensureActive()
                     }
-                } ?: throw IOException("Cannot write destination")
-                if (!identical(context, uri, source)) throw IOException("Saved file verification failed")
-            }
+                }
+            } ?: throw IOException("Cannot write destination")
+            OnlineDownloadPublishPolicy.requireSize(record.bytes, publishedSize(context, uri))
             if (record.mediaStore && Build.VERSION.SDK_INT >= 29) {
                 if (resolver.update(uri, ContentValues().apply {
                     put(MediaStore.MediaColumns.IS_PENDING, 0)
@@ -162,7 +155,7 @@ internal object OnlineDownloadStorage {
             }
             val complete = record.copy(complete = true)
             complete.write(dir)
-            // Public copy is verified and the receipt is durable. Avoid duplicate storage.
+            // Copy completed, size checked, and receipt is durable. Avoid duplicate storage.
             cleanupPrivate(dir, source)
             File(dir, "auto-save").delete()
             return complete
@@ -178,31 +171,12 @@ internal object OnlineDownloadStorage {
         dir.listFiles()?.filter { it.name.startsWith("track-") || it.name == "assembly.part" }
             ?.forEach { it.deleteRecursively() }
     }
-    private suspend fun identical(context: Context, uri: Uri, source: File): Boolean {
-        val input = context.contentResolver.openInputStream(uri) ?: return false
-        return input.use { a -> source.inputStream().use { b ->
-            val x = ByteArray(64 * 1024); val y = ByteArray(64 * 1024)
-            var equal = true
-            while (equal) {
-                coroutineContext.ensureActive()
-                val n = b.read(y)
-                if (n < 0) { equal = a.read() == -1; break }
-                var offset = 0
-                while (offset < n) {
-                    val read = a.read(x, offset, n - offset)
-                    if (read <= 0) { equal = false; break }
-                    offset += read
-                }
-                // Full blocks use the runtime's optimized array equality; a partial
-                // final block still compares exactly the bytes read, never stale tails.
-                if (equal) {
-                    if (n == x.size) equal = x.contentEquals(y)
-                    else for (i in 0 until n) if (x[i] != y[i]) { equal = false; break }
-                }
+    private fun publishedSize(context: Context, uri: Uri): Long? =
+        size(context, uri)?.takeIf { it >= 0 } ?:
+            context.contentResolver.openFileDescriptor(uri, "r")?.use { descriptor ->
+                descriptor.statSize.takeIf { it >= 0 }
             }
-            equal
-        } }
-    }
+
     fun playbackUri(context: Context, job: OnlineDownloadJob): Uri =
         receipt(context, job)?.let { Uri.parse(it.uri) } ?: Uri.Builder().scheme("content")
             .authority(context.packageName + ".onlinefiles").appendPath(job.id).build()
