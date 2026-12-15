@@ -125,7 +125,7 @@ internal class OnlineDownloadTransfer(private val transport: DownloadTransport,
         if (parallel && (saved == null || saved.bytes == 0L || saved.etag == null)) {
             diagnostic("mode=range-probe")
             OnlineDownloadParallel(transport).tryRun(url, store, maxBytes, active, progress)?.let {
-                diagnostic("mode=verified-range-batches completed")
+                diagnostic("mode=verified-newpipe-workers completed")
                 return it
             }
             diagnostic("mode=range-probe fallback")

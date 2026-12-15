@@ -32,6 +32,7 @@ internal class OnlineDownloadParallel(private val transport: DownloadTransport) 
         }
         val checkpoint = initial.first
         val total = checkpoint.total
+        checkActive()
         store.reset()
         RandomAccessFile(store.partial, "rw").use { file ->
             checkActive()
