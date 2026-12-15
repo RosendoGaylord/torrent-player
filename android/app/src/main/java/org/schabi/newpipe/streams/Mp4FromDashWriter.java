@@ -1,3 +1,4 @@
+// CineTor adaptation 2026-12-15: preserve decode timing and write media duration from fragment samples. Original GPLv3 source is in third_party/newpipe-download/v0.29.3.
 package org.schabi.newpipe.streams;
 
 import org.schabi.newpipe.streams.Mp4DashReader.Hdlr;
@@ -160,7 +161,7 @@ public class Mp4FromDashWriter {
         long totalSampleSize = 0;
         final int[] sampleExtra = new int[readers.length];
         final int[] defaultMediaTime = new int[readers.length];
-        final int[] defaultSampleDuration = new int[readers.length];
+        final long[] trackDuration = new long[readers.length];
         final int[] sampleCount = new int[readers.length];
 
         final TablesInfo[] tablesInfo = new TablesInfo[tracks.length];
@@ -181,6 +182,7 @@ public class Mp4FromDashWriter {
             int samplesSize = 0;
             int sampleSizeChanges = 0;
             int compositionOffsetLast = -1;
+            final ArrayList<Integer> timing = new ArrayList<>();
 
             Mp4DashChunk chunk;
             while ((chunk = readers[i].getNextChunk(true)) != null) {
@@ -190,7 +192,6 @@ public class Mp4FromDashWriter {
                 }
 
                 read += chunk.moof.traf.trun.chunkSize;
-                sampleExtra[i] += chunk.moof.traf.trun.chunkDuration; // calculate track duration
 
                 TrunEntry info;
                 while ((info = chunk.getNextSampleInfo()) != null) {
@@ -198,8 +199,18 @@ public class Mp4FromDashWriter {
                         tablesInfo[i].stss++;
                     }
 
-                    if (info.sampleDuration > defaultSampleDuration[i]) {
-                        defaultSampleDuration[i] = info.sampleDuration;
+                    // CineTor: preserve actual decode durations, not composition offsets
+                    // or a guessed constant maximum sample duration.
+                    if (info.sampleDuration <= 0) throw new IOException("Missing sample duration");
+                    trackDuration[i] = Math.addExact(trackDuration[i], info.sampleDuration);
+                    final int n = timing.size();
+                    if (n > 0 && timing.get(n - 1) == info.sampleDuration
+                            && timing.get(n - 2) < Integer.MAX_VALUE) {
+                        timing.set(n - 2, timing.get(n - 2) + 1);
+                    } else {
+                        if (n >= 131072) throw new IOException("Excessive timing table");
+                        timing.add(1);
+                        timing.add(info.sampleDuration);
                     }
 
                     tablesInfo[i].stsz++;
@@ -219,8 +230,11 @@ public class Mp4FromDashWriter {
                 }
             }
 
+            if (timing.isEmpty()) throw new IOException("Empty timing table");
+            tablesInfo[i].sttsEntries = new int[timing.size()];
+            for (int j = 0; j < timing.size(); j++) tablesInfo[i].sttsEntries[j] = timing.get(j);
             if (defaultMediaTime[i] < 1) {
-                defaultMediaTime[i] = defaultSampleDuration[i];
+                defaultMediaTime[i] = timing.get(1);
             }
 
             readers[i].rewind();
@@ -244,9 +258,18 @@ public class Mp4FromDashWriter {
                 tablesInfo[i].stss = -1; // for audio tracks (all samples are keyframes)
             }
 
-            // ensure track duration
-            if (tracks[i].trak.tkhd.duration < 1) {
-                tracks[i].trak.tkhd.duration = sampleExtra[i]; // this never should happen
+            // Fragmented sources commonly leave tkhd/mdhd durations zero.
+            // makeMoov expects media timescale units, so use the actual stts sum.
+            if (tracks[i].trak.mdia.mdhdTimeScale <= 0) throw new IOException("Invalid media timescale");
+            tracks[i].trak.tkhd.duration = trackDuration[i];
+            final ByteBuffer mdhd = ByteBuffer.wrap(tracks[i].trak.mdia.mdhd);
+            final int version = mdhd.get(8) & 0xff;
+            if (version == 0 && mdhd.capacity() >= 28 && trackDuration[i] <= 0xffffffffL) {
+                mdhd.putInt(24, (int) trackDuration[i]);
+            } else if (version == 1 && mdhd.capacity() >= 40) {
+                mdhd.putLong(32, trackDuration[i]);
+            } else {
+                throw new IOException("Unsupported media duration");
             }
         }
 
@@ -287,7 +310,8 @@ public class Mp4FromDashWriter {
         // write tables: stts stsc sbgp
         // reset for ctts table: sampleCount sampleExtra
         for (int i = 0; i < readers.length; i++) {
-            writeEntryArray(tablesInfo[i].stts, 2, sampleCount[i], defaultSampleDuration[i]);
+            writeEntryArray(tablesInfo[i].stts, tablesInfo[i].sttsEntries.length, tablesInfo[i].sttsEntries);
+            tablesInfo[i].sttsEntries = null;
             writeEntryArray(tablesInfo[i].stsc, tablesInfo[i].stscBEntries.length,
                     tablesInfo[i].stscBEntries);
             tablesInfo[i].stscBEntries = null;
@@ -805,7 +829,7 @@ public class Mp4FromDashWriter {
         // And stsz can be empty if has a default sample size
         //
         if (moovSimulation) {
-            make(0x73747473, -1, 2, 1); // stts
+            make(0x73747473, -1, 2, tablesInfo.sttsEntries.length / 2); // stts
             if (tablesInfo.stss > 0) {
                 make(0x73747373, -1, 1, tablesInfo.stss);
             }
@@ -816,7 +840,7 @@ public class Mp4FromDashWriter {
             make(0x7374737A, tablesInfo.stszDefault, 1, tablesInfo.stsz);
             make(is64 ? 0x636F3634 : 0x7374636F, -1, is64 ? 2 : 1, tablesInfo.stco);
         } else {
-            tablesInfo.stts = make(0x73747473, -1, 2, 1);
+            tablesInfo.stts = make(0x73747473, -1, 2, tablesInfo.sttsEntries.length / 2);
             if (tablesInfo.stss > 0) {
                 tablesInfo.stss = make(0x73747373, -1, 1, tablesInfo.stss);
             }
@@ -900,6 +924,7 @@ public class Mp4FromDashWriter {
 
     static class TablesInfo {
         int stts;
+        int[] sttsEntries;
         int stsc;
         int[] stscBEntries;
         int ctts;

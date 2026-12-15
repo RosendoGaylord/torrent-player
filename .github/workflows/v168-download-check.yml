@@ -58,6 +58,7 @@ jobs:
               path=os.path.join(d,name)
               probe=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_streams","-show_format","-of","json",path]))
               assert sorted(s["codec_type"] for s in probe["streams"]) == expected, name
+              print(name, "format:", probe["format"], "streams:", [(s["codec_type"],s.get("duration")) for s in probe["streams"]], flush=True)
               duration=float(probe["format"]["duration"])
               assert 3.5 <= duration <= 4.6, (name,duration)
               subprocess.run(["ffmpeg","-v","error","-xerror","-i",path,"-f","null","-"],check=True)
