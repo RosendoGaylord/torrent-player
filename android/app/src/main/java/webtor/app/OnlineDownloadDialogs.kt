@@ -15,8 +15,26 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.*
-import java.io.FileInputStream
 import java.io.IOException
+import androidx.compose.foundation.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
+import kotlinx.coroutines.sync.withLock
 
 private fun DownloadTrackKey.label(): String = buildString {
     if (kind != DownloadTrackKind.AUDIO) {
@@ -153,63 +171,52 @@ private fun OnlineDownloadsContent(embedded: Boolean = false, modifier: Modifier
     val scope = rememberCoroutineScope()
     var jobs by remember { mutableStateOf<List<OnlineDownloadJob>>(emptyList()) }
     var saved by remember { mutableStateOf<Map<String, OnlineDownloadSavedProgress>>(emptyMap()) }
+    var published by remember { mutableStateOf<Map<String, PublishedDownload>>(emptyMap()) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
-    var exporting by remember { mutableStateOf<OnlineDownloadJob?>(null) }
     var deleting by remember { mutableStateOf<OnlineDownloadJob?>(null) }
+    var renaming by remember { mutableStateOf<OnlineDownloadJob?>(null) }
+    var renameText by remember { mutableStateOf("") }
+    var info by remember { mutableStateOf<OnlineDownloadJob?>(null) }
+    var filter by rememberSaveable { mutableStateOf("All") }
+    var query by rememberSaveable { mutableStateOf("") }
+    var sort by rememberSaveable { mutableStateOf("Recent") }
+    var sortMenu by remember { mutableStateOf(false) }
+    var settings by rememberSaveable { mutableStateOf(false) }
     val progress by OnlineDownloadRuntime.progress.collectAsState()
+    val phase by OnlineDownloadRuntime.phase.collectAsState()
+    val saving by OnlineDownloadRuntime.saving.collectAsState()
     val serviceMessage by OnlineDownloadRuntime.message.collectAsState()
     var options by remember { mutableStateOf(OnlineDownloadOptions.read(context)) }
     var limitMenu by remember { mutableStateOf(false) }
+    var location by remember { mutableStateOf(OnlineDownloadStorage.location(context)) }
+    var graphId by remember { mutableStateOf<String?>(null) }
+    var graph by remember { mutableStateOf<List<Long>>(emptyList()) }
+    LaunchedEffect(progress) {
+        val sample = progress ?: return@LaunchedEffect
+        if (graphId != sample.id) { graphId = sample.id; graph = emptyList() }
+        graph = (graph + sample.speed.coerceAtLeast(0)).takeLast(30)
+    }
     fun updateOptions(value: OnlineDownloadOptions) { options = value; value.save(context) }
-    val export = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val selected = exporting
-        exporting = null
-        val uri: Uri? = result.data?.data
-        if (selected != null && result.resultCode == android.app.Activity.RESULT_OK && uri != null) {
-            busy = true
-            scope.launch {
-                try {
-                    withContext(Dispatchers.IO) {
-                        val input = OnlineDownloadRuntime.readyFile(context, selected) ?: throw IOException("File missing")
-                        val resolver = context.contentResolver
-                        try {
-                            FileInputStream(input).use { source ->
-                                (resolver.openOutputStream(uri, "wt") ?: throw IOException("Could not open destination")).use { out ->
-                                    val buffer = ByteArray(OnlineDownloadPolicy.BUFFER_BYTES)
-                                    while (true) {
-                                        ensureActive()
-                                        val n = source.read(buffer)
-                                        if (n < 0) break
-                                        out.write(buffer, 0, n)
-                                    }
-                                }
-                            }
-                        } catch (e: Exception) {
-                            runCatching { android.provider.DocumentsContract.deleteDocument(resolver, uri) }
-                            throw e
-                        }
-                    }
-                    try {
-                        context.startActivity(Intent.createChooser(Intent(Intent.ACTION_VIEW).setDataAndType(uri, selected.choice.primary.mimeType())
-                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Open downloaded media"))
-                    } catch (_: Exception) { error = "File exported. Open it using a file manager." }
-                } catch (e: CancellationException) { throw e }
-                catch (_: Exception) { error = "Export failed. The original download is still saved." }
-                finally { busy = false }
-            }
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            try {
+                OnlineDownloadStorage.setFolder(context, uri)
+                location = OnlineDownloadStorage.location(context)
+            } catch (_: Exception) { error = "Folder permission was not granted." }
         }
     }
     suspend fun refreshJobs() {
         val snapshot = withContext(Dispatchers.IO) {
             val repository = OnlineDownloadRuntime.jobs(context)
             val entries = repository.list()
-            entries to entries.mapNotNull { job ->
+            Triple(entries, entries.mapNotNull { job ->
                 repository.savedProgress(job.id)?.let { job.id to it }
-            }.toMap()
+            }.toMap(), entries.filter { it.state == DownloadJobState.READY }.mapNotNull { job ->
+                runCatching { OnlineDownloadStorage.receipt(context, job) }.getOrNull()?.let { job.id to it }
+            }.toMap())
         }
-        jobs = snapshot.first
-        saved = snapshot.second
+        jobs = snapshot.first; saved = snapshot.second; published = snapshot.third
     }
     LaunchedEffect(Unit) {
         while (true) {
@@ -222,121 +229,351 @@ private fun OnlineDownloadsContent(embedded: Boolean = false, modifier: Modifier
     fun action(block: suspend () -> Unit) {
         if (busy) return
         busy = true
+        error = null
         scope.launch {
             try { block(); refreshJobs() }
             catch (e: CancellationException) { throw e }
-            catch (_: Exception) { error = "Download action could not be completed." }
+            catch (_: Exception) { error = "Download action could not be completed. Check file access and free space." }
             finally { busy = false }
         }
     }
+    fun play(job: OnlineDownloadJob) {
+        action {
+            val uri = withContext(Dispatchers.IO) { OnlineDownloadStorage.playbackUri(context, job) }
+            context.startActivity(Intent(Intent.ACTION_VIEW).setClass(context, PlayerActivity::class.java)
+                .setDataAndType(uri, job.choice.primary.mimeType())
+                .putExtra("title", job.title).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+        }
+    }
+    fun share(job: OnlineDownloadJob) {
+        action {
+            val uri = withContext(Dispatchers.IO) { OnlineDownloadStorage.playbackUri(context, job) }
+            context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND)
+                .setType(job.choice.primary.mimeType()).putExtra(Intent.EXTRA_STREAM, uri)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                .setClipData(android.content.ClipData.newRawUri(job.title, uri)), "Share downloaded media"))
+        }
+    }
+    val visible = remember(jobs, filter, query, sort, saved, published) {
+        val filtered = jobs.filter { job ->
+            (query.isBlank() || job.title.contains(query, true) || published[job.id]?.name?.contains(query, true) == true) &&
+                when (filter) {
+                    "Downloading" -> job.state in setOf(DownloadJobState.RUNNING, DownloadJobState.QUEUED)
+                    "Paused" -> job.state == DownloadJobState.PAUSED
+                    "Completed" -> job.state == DownloadJobState.READY
+                    "Failed" -> job.state == DownloadJobState.FAILED
+                    else -> true
+                }
+        }
+        when (sort) {
+            "Name" -> filtered.sortedBy { (published[it.id]?.name ?: it.title).lowercase() }
+            "Size" -> filtered.sortedByDescending { saved[it.id]?.bytes ?: 0L }
+            else -> filtered.asReversed()
+        }
+    }
+    fun size(bytes: Long) = android.text.format.Formatter.formatFileSize(context, bytes)
     val downloadList: @Composable () -> Unit = {
-            LazyColumn(
-                modifier = if (embedded) modifier else Modifier.heightIn(max = 400.dp),
-                contentPadding = if (embedded) PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomContentPadding) else PaddingValues(0.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                error?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
-                item {
-                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            Text("Wi-Fi-only downloads", Modifier.weight(1f))
+        LazyColumn(
+            modifier = if (embedded) modifier else Modifier.heightIn(max = 480.dp),
+            contentPadding = if (embedded) PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomContentPadding) else PaddingValues(0.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            error?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
+            serviceMessage?.let { item { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) } }
+            item {
+                OnlineDownloadGlass {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Downloads", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text("${jobs.size} items · ${size(saved.values.sumOf { it.bytes })} media", style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        IconButton(onClick = { settings = !settings }) {
+                            Icon(Icons.Default.Settings, contentDescription = "Download settings")
+                        }
+                    }
+                    if (settings) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .35f))
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Wi-Fi-only", Modifier.weight(1f))
                             Switch(checked = options.wifiOnly, onCheckedChange = { updateOptions(options.copy(wifiOnly = it)) })
                         }
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            Text("Prioritize online playback", Modifier.weight(1f))
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Prioritize playback", Modifier.weight(1f))
                             Switch(checked = options.prioritizePlayback, onCheckedChange = { updateOptions(options.copy(prioritizePlayback = it)) })
                         }
                         Box {
                             TextButton(onClick = { limitMenu = true }) {
-                                Text("Speed limit: " + if (options.limitKiB == 0) "Unlimited" else options.limitKiB.toString() + " KiB/s")
+                                Text("Speed: " + if (options.limitKiB == 0) "Unlimited" else "${options.limitKiB} KiB/s")
                             }
                             DropdownMenu(expanded = limitMenu, onDismissRequest = { limitMenu = false }) {
                                 OnlineDownloadRate.limitsKiB.forEach { limit ->
-                                    DropdownMenuItem(text = { Text(if (limit == 0) "Unlimited" else limit.toString() + " KiB/s") },
+                                    DropdownMenuItem(text = { Text(if (limit == 0) "Unlimited" else "$limit KiB/s") },
                                         onClick = { updateOptions(options.copy(limitKiB = limit)); limitMenu = false })
                                 }
                             }
                         }
-                        Text("Settings apply the next time the download service starts. Wi-Fi-only binds media transfers, not all app traffic.", style = MaterialTheme.typography.labelSmall)
-                        HorizontalDivider()
-                    }
-                }
-                serviceMessage?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
-                if (jobs.isEmpty()) item { Text("No saved downloads yet.") }
-                items(jobs, key = { it.id }) { job ->
-                    val live = progress?.takeIf { it.id == job.id && job.state == DownloadJobState.RUNNING }
-                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(job.title, style = MaterialTheme.typography.titleSmall)
-                        Text(job.choice.primary.label(), style = MaterialTheme.typography.labelSmall)
-                        Text(job.state.name.lowercase().replaceFirstChar { it.uppercase() })
-                        val durable = saved[job.id]
-                        val bytes = live?.bytes ?: durable?.bytes
-                        // A split-track total is known only once both lengths are known.
-                        val total = live?.total?.takeIf { it > 0 } ?: durable?.total
-                        val fraction = if (bytes != null && total != null && total > 0 && bytes in 0L..total)
-                            (bytes.toDouble() / total).toFloat() else null
-                        if (fraction != null) {
-                            LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
-                        } else if (job.state == DownloadJobState.RUNNING) {
-                            LinearProgressIndicator(Modifier.fillMaxWidth())
-                        }
-                        if (bytes != null) {
-                            val formatter = android.text.format.Formatter.formatFileSize(context, bytes)
-                            val size = if (fraction != null && total != null) {
-                                formatter + " / " + android.text.format.Formatter.formatFileSize(context, total) +
-                                    " · " + (fraction * 100).toInt() + "%"
-                            } else formatter + if (job.state == DownloadJobState.READY) "" else " · total unknown"
-                            Text(if (job.state in setOf(DownloadJobState.PAUSED, DownloadJobState.FAILED)) "Saved: " + size else size)
-                            if (job.state in setOf(DownloadJobState.PAUSED, DownloadJobState.FAILED) && bytes > 0)
-                                Text("Resume depends on server file validation.", style = MaterialTheme.typography.labelSmall)
-                        }
-                        live?.let {
-                            Text(android.text.format.Formatter.formatFileSize(context, it.speed) + "/s")
-                            OnlineDownloadRate.etaSeconds(it.bytes, it.total, it.speed)?.let { seconds ->
-                                Text("ETA: " + (seconds / 60) + "m " + (seconds % 60) + "s", style = MaterialTheme.typography.labelSmall)
-                            }
-                        }
+                        Text("Save location", style = MaterialTheme.typography.labelMedium)
+                        Text(location, style = MaterialTheme.typography.bodySmall)
                         Row {
-                            when (job.state) {
-                                DownloadJobState.RUNNING -> TextButton(enabled = !busy, onClick = { action { OnlineDownloadRuntime.pause(context) } }) { Text("Pause") }
-                                DownloadJobState.QUEUED -> {
-                                    TextButton(enabled = !busy, onClick = { action { OnlineDownloadRuntime.start(context) } }) { Text("Start") }
-                                    TextButton(enabled = !busy, onClick = { action { withContext(Dispatchers.IO) { OnlineDownloadRuntime.jobs(context).change(job.id, DownloadJobState.PAUSED) } } }) { Text("Pause") }
-                                }
-                                DownloadJobState.PAUSED, DownloadJobState.FAILED -> TextButton(enabled = !busy, onClick = {
-                                    action {
-                                        withContext(Dispatchers.IO) { OnlineDownloadRuntime.jobs(context).change(job.id, DownloadJobState.QUEUED) }
-                                        OnlineDownloadRuntime.start(context)
-                                    }
-                                }) { Text(if (job.state == DownloadJobState.FAILED) "Retry" else "Resume") }
-                                DownloadJobState.READY -> TextButton(enabled = !busy && exporting == null, onClick = {
-                                    exporting = job
-                                    val name = job.title.map { if (it.isLetterOrDigit() || it in " -_.") it else '_' }.joinToString("").trim().take(100).ifBlank { "CineTor media" }
-                                    try {
-                                        export.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                                            .setType(job.choice.primary.mimeType()).putExtra(Intent.EXTRA_TITLE, name + "." + job.choice.primary.format.extension))
-                                    } catch (_: Exception) { exporting = null; error = "No document picker is available." }
-                                }) { Text("Save & open") }
-                            }
-                            if (job.state != DownloadJobState.RUNNING) TextButton(enabled = !busy && exporting == null, onClick = { deleting = job }) { Text("Remove") }
+                            TextButton(enabled = !busy, onClick = { folderPicker.launch(null) }) { Text("Change folder") }
+                            if (Build.VERSION.SDK_INT >= 29) TextButton(enabled = !busy, onClick = {
+                                OnlineDownloadStorage.setFolder(context, null)
+                                location = OnlineDownloadStorage.location(context)
+                            }) { Text("Default") }
                         }
-                        HorizontalDivider()
+                        Text("Network settings apply to the next download session. Folder changes apply to future saves.",
+                            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (Build.VERSION.SDK_INT < 29 && OnlineDownloadStorage.folder(context) == null)
+                            Text("Choose a folder once to enable automatic saving on this Android version.", style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
+            if (jobs.isNotEmpty()) item {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(value = query, onValueChange = { query = it },
+                            modifier = Modifier.weight(1f), singleLine = true, shape = RoundedCornerShape(18.dp),
+                            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                            placeholder = { Text("Search downloads") })
+                        Box {
+                            IconButton(onClick = { sortMenu = true }) { Icon(Icons.Default.Sort, contentDescription = "Sort downloads: $sort") }
+                            DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                                listOf("Recent", "Name", "Size").forEach { kind ->
+                                    DropdownMenuItem(text = { Text(kind) }, onClick = { sort = kind; sortMenu = false })
+                                }
+                            }
+                        }
+                    }
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("All", "Downloading", "Paused", "Completed", "Failed").forEach { kind ->
+                            FilterChip(selected = filter == kind, onClick = { filter = kind }, label = { Text(kind) })
+                        }
+                    }
+                }
+            }
+            if (visible.isEmpty()) item {
+                OnlineDownloadGlass {
+                    Column(Modifier.fillMaxWidth().padding(vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Icons.Default.Download, null, Modifier.size(50.dp), tint = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.height(12.dp))
+                        Text(if (jobs.isEmpty()) "No downloads yet" else "No matching downloads", fontWeight = FontWeight.SemiBold)
+                        Text(if (jobs.isEmpty()) "Save a video or audio track from the online player." else "Try another filter or search.",
+                            textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+            items(visible, key = { it.id }) { job ->
+                val live = progress?.takeIf { it.id == job.id && job.state == DownloadJobState.RUNNING }
+                val durable = saved[job.id]
+                val receipt = published[job.id]
+                val bytes = live?.bytes ?: durable?.bytes
+                val total = live?.total?.takeIf { it > 0 } ?: durable?.total
+                val fraction = if (bytes != null && total != null && total > 0 && bytes in 0L..total)
+                    (bytes.toDouble() / total).toFloat() else null
+                val savingThis = saving == job.id
+                val processing = job.state == DownloadJobState.RUNNING && phase == "Processing"
+                val ready = job.state == DownloadJobState.READY && !savingThis
+                val status = when {
+                    savingThis -> "Saving"
+                    processing -> "Processing"
+                    ready -> if (receipt != null) "Completed" else "Ready · private file"
+                    job.state == DownloadJobState.RUNNING -> "Downloading"
+                    else -> job.state.name.lowercase().replaceFirstChar { it.uppercase() }
+                }
+                var more by remember { mutableStateOf(false) }
+                OnlineDownloadGlass {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        OnlineDownloadThumbnail(job, receipt, ready, onPlay = { play(job) })
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(job.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
+                                maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(job.choice.primary.label(), style = MaterialTheme.typography.labelSmall,
+                                maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(status, color = if (ready && receipt != null) Color(0xFF169B62) else MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Medium, style = MaterialTheme.typography.labelMedium)
+                        }
+                        Box {
+                            IconButton(enabled = !busy && !savingThis && job.state != DownloadJobState.RUNNING,
+                                onClick = { more = true }) { Icon(Icons.Default.MoreVert, "More download actions") }
+                            DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
+                                if (ready) {
+                                    DropdownMenuItem(text = { Text("Share") }, onClick = { more = false; share(job) })
+                                    if (receipt != null) DropdownMenuItem(text = { Text("Rename file") }, onClick = {
+                                        more = false; renameText = receipt.name.substringBeforeLast('.').removeSuffix("-" + job.id.take(8)); renaming = job
+                                    })
+                                    if (receipt != null) DropdownMenuItem(text = { Text("Open download location") }, onClick = {
+                                        more = false
+                                        action {
+                                            context.startActivity(Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS))
+                                        }
+                                    })
+                                }
+                                DropdownMenuItem(text = { Text("File information") }, onClick = { more = false; info = job })
+                                DropdownMenuItem(text = { Text("Remove") }, onClick = { more = false; deleting = job })
+                            }
+                        }
+                    }
+                    if (processing || savingThis || (fraction == null && job.state == DownloadJobState.RUNNING))
+                        LinearProgressIndicator(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(9.dp)))
+                    else if (fraction != null)
+                        LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(9.dp)))
+                    if (bytes != null) Text(
+                        if (fraction != null && total != null) "${size(bytes)} / ${size(total)} · ${(fraction * 100).toInt()}%"
+                        else "${size(bytes)} · total unknown", style = MaterialTheme.typography.bodySmall)
+                    if (live != null && !processing) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(size(live.speed) + "/s", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+                            OnlineDownloadRate.etaSeconds(live.bytes, live.total, live.speed)?.let { seconds ->
+                                Text("ETA ${seconds / 60}m ${seconds % 60}s", style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                        if (graphId == job.id && graph.size > 1) OnlineSpeedGraph(graph)
+                    }
+                    if (job.state in setOf(DownloadJobState.PAUSED, DownloadJobState.FAILED) && bytes != null && bytes > 0)
+                        Text("Saved progress · resume depends on server validation.", style = MaterialTheme.typography.labelSmall)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        when (job.state) {
+                            DownloadJobState.RUNNING -> FilledTonalButton(enabled = !busy && !processing,
+                                onClick = { action { OnlineDownloadRuntime.pause(context) } }) {
+                                Icon(Icons.Default.Pause, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Pause")
+                            }
+                            DownloadJobState.QUEUED -> {
+                                FilledTonalButton(enabled = !busy, onClick = { action { OnlineDownloadRuntime.start(context) } }) { Text("Start") }
+                                TextButton(enabled = !busy, onClick = { action { withContext(Dispatchers.IO) {
+                                    OnlineDownloadRuntime.jobs(context).change(job.id, DownloadJobState.PAUSED)
+                                } } }) { Text("Pause") }
+                            }
+                            DownloadJobState.PAUSED, DownloadJobState.FAILED -> FilledTonalButton(enabled = !busy, onClick = {
+                                action {
+                                    withContext(Dispatchers.IO) { OnlineDownloadRuntime.jobs(context).change(job.id, DownloadJobState.QUEUED) }
+                                    OnlineDownloadRuntime.start(context)
+                                }
+                            }) { Icon(Icons.Default.PlayArrow, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(if (job.state == DownloadJobState.FAILED) "Retry" else "Resume") }
+                            DownloadJobState.READY -> if (!savingThis) {
+                                Button(enabled = !busy, onClick = { play(job) }) {
+                                    Icon(Icons.Default.PlayArrow, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Play")
+                                }
+                                if (receipt == null) TextButton(enabled = !busy, onClick = {
+                                    action { withContext(Dispatchers.IO) { OnlineDownloadRuntime.storageLock.withLock {
+                                        OnlineDownloadStorage.publish(context, job)
+                                    } } }
+                                }) { Text("Save") }
+                            }
+                        }
+                        Spacer(Modifier.weight(1f))
+                        if (!savingThis && job.state != DownloadJobState.RUNNING)
+                            IconButton(enabled = !busy, onClick = { deleting = job }) {
+                                Icon(Icons.Default.DeleteOutline, contentDescription = "Remove download")
+                            }
+                    }
+                }
+            }
+        }
     }
-    if (embedded) {
-        downloadList()
-    } else {
-        AlertDialog(onDismissRequest = { if (!busy && exporting == null) onDismiss() },
-            title = { Text("Online downloads") },
-            text = downloadList,
-            confirmButton = { TextButton(onClick = onDismiss, enabled = !busy && exporting == null) { Text("Close") } })
-    }
+    if (embedded) downloadList()
+    else AlertDialog(onDismissRequest = { if (!busy) onDismiss() }, title = { Text("Online downloads") },
+        text = downloadList, confirmButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text("Close") } })
     deleting?.let { job ->
+        val ready = job.state == DownloadJobState.READY
         AlertDialog(onDismissRequest = { deleting = null }, title = { Text("Remove download?") },
-            text = { Text("This deletes the private download and partial files. Exported copies are not affected.") },
-            confirmButton = { TextButton(onClick = { deleting = null; action { withContext(Dispatchers.IO) { OnlineDownloadRuntime.jobs(context).remove(job.id) } } }) { Text("Remove") } },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(if (ready) "Keep the saved file or delete it from storage too." else "Remove this incomplete download and its partial files?")
+                    if (ready) OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = {
+                        deleting = null
+                        action { withContext(Dispatchers.IO) { OnlineDownloadRuntime.storageLock.withLock {
+                            OnlineDownloadStorage.remove(context, job, false)
+                        } } }
+                    }) { Text("Remove from Library only") }
+                }
+            },
+            confirmButton = { TextButton(onClick = {
+                deleting = null
+                action { withContext(Dispatchers.IO) { OnlineDownloadRuntime.storageLock.withLock {
+                    OnlineDownloadStorage.remove(context, job, true)
+                } } }
+            }) { Text(if (ready) "Delete from storage" else "Remove", color = MaterialTheme.colorScheme.error) } },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } })
+    }
+    renaming?.let { job ->
+        AlertDialog(onDismissRequest = { renaming = null }, title = { Text("Rename saved file") },
+            text = { OutlinedTextField(renameText, { renameText = it }, singleLine = true) },
+            confirmButton = { TextButton(enabled = renameText.isNotBlank(), onClick = {
+                val name = renameText; renaming = null
+                action { withContext(Dispatchers.IO) { OnlineDownloadRuntime.storageLock.withLock {
+                    OnlineDownloadStorage.rename(context, job, name)
+                } } }
+            }) { Text("Rename") } }, dismissButton = { TextButton(onClick = { renaming = null }) { Text("Cancel") } })
+    }
+    info?.let { job ->
+        AlertDialog(onDismissRequest = { info = null }, title = { Text("File information") },
+            text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(job.title)
+                Text(job.choice.primary.label())
+                job.choice.secondary?.let { Text(it.label()) }
+                saved[job.id]?.let { Text(size(it.bytes)) }
+                published[job.id]?.let { Text(it.name); Text("Saved in shared storage") }
+                    ?: Text("App-private storage")
+            } }, confirmButton = { TextButton(onClick = { info = null }) { Text("Close") } })
+    }
+}
+
+@Composable
+private fun OnlineDownloadGlass(content: @Composable ColumnScope.() -> Unit) {
+    val dark = MaterialTheme.colorScheme.background.luminance() < .5f
+    val shape = RoundedCornerShape(22.dp)
+    Column(Modifier.fillMaxWidth().clip(shape)
+        .background(Brush.verticalGradient(listOf(
+            (if (dark) Color(0xFF33264B) else Color.White).copy(alpha = if (dark) .72f else .72f),
+            (if (dark) Color(0xFF201631) else Color(0xFFE8DDFF)).copy(alpha = .46f)
+        )))
+        .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = if (dark) .24f else .9f),
+            Color(0xFF8B5CF6).copy(alpha = .25f))), shape)
+        .padding(13.dp), verticalArrangement = Arrangement.spacedBy(9.dp), content = content)
+}
+
+@Composable
+private fun OnlineDownloadThumbnail(job: OnlineDownloadJob, receipt: PublishedDownload?, ready: Boolean, onPlay: () -> Unit) {
+    val context = LocalContext.current
+    val bitmap by produceState<android.graphics.Bitmap?>(null, job.id, receipt?.uri, ready) {
+        value = if (ready && job.choice.primary.kind != DownloadTrackKind.AUDIO) withContext(Dispatchers.IO) {
+            runCatching {
+                val uri = OnlineDownloadStorage.playbackUri(context, job)
+                if (Build.VERSION.SDK_INT >= 29 && receipt != null) {
+                    context.contentResolver.loadThumbnail(uri, android.util.Size(160, 90), null)
+                } else {
+                    val retriever = android.media.MediaMetadataRetriever()
+                    try {
+                        retriever.setDataSource(context, uri)
+                        retriever.getScaledFrameAtTime(0L, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 160, 90)
+                    } finally { retriever.release() }
+                }
+            }.getOrNull()
+        } else null
+    }
+    val shape = RoundedCornerShape(12.dp)
+    Box(Modifier.size(width = 86.dp, height = 58.dp).clip(shape)
+        .background(Brush.linearGradient(listOf(Color(0xFF7C3AED), Color(0xFF667EEA))))
+        .then(if (ready) Modifier.clickable(onClick = onPlay) else Modifier), contentAlignment = Alignment.Center) {
+        bitmap?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+        if (bitmap == null || ready) Icon(if (job.choice.primary.kind == DownloadTrackKind.AUDIO) Icons.Default.MusicNote else Icons.Default.PlayArrow,
+            contentDescription = if (ready) "Play" else null, tint = Color.White, modifier = Modifier.size(26.dp))
+    }
+}
+
+@Composable
+private fun OnlineSpeedGraph(samples: List<Long>) {
+    val color = MaterialTheme.colorScheme.primary
+    Canvas(Modifier.fillMaxWidth().height(32.dp)) {
+        val max = samples.maxOrNull()?.coerceAtLeast(1L) ?: 1L
+        val path = Path()
+        samples.forEachIndexed { i, speed ->
+            val x = size.width * i / (samples.size - 1).coerceAtLeast(1)
+            val y = size.height * (1f - speed.toFloat() / max)
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        drawPath(path, color, style = Stroke(width = 2.dp.toPx()))
     }
 }
