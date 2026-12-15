@@ -30,6 +30,38 @@ class NewPipeDownloadMuxerTest {
         }
     }
 
+    @Test fun bufferedSourceMatchesRandomAccessAcrossBoundaries() {
+        val file = kotlin.io.path.createTempFile().toFile()
+        try {
+            val bytes = ByteArray(384 * 1024 + 37).also { java.util.Random(174).nextBytes(it) }
+            file.writeBytes(bytes)
+            java.io.RandomAccessFile(file, "r").use { raw ->
+                PrivateSharpStream(file, false, file.length(), { true }).use { stream ->
+                    val random = java.util.Random(42)
+                    repeat(2000) {
+                        val position = random.nextInt(bytes.size + 1).toLong()
+                        raw.seek(position); stream.seek(position)
+                        assertEquals(raw.read(), stream.read())
+                        val count = random.nextInt(4096)
+                        val expected = ByteArray(count + 6)
+                        val actual = ByteArray(count + 6)
+                        assertEquals(raw.read(expected, 3, count), stream.read(actual, 3, count))
+                        assertArrayEquals(expected, actual)
+                        assertEquals(raw.length() - raw.filePointer, stream.available())
+                    }
+                    stream.rewind()
+                    val across = ByteArray(256 * 1024 + 5)
+                    assertEquals(across.size, stream.read(across))
+                    assertArrayEquals(bytes.copyOfRange(0, across.size), across)
+                    assertEquals((bytes.size - across.size).toLong(), stream.skip(Long.MAX_VALUE))
+                    assertEquals(-1, stream.read())
+                    assertEquals(0, stream.read(ByteArray(0)))
+                    assertEquals(0L, stream.available())
+                }
+            }
+        } finally { file.delete() }
+    }
+
     @Test fun privateStreamBoundsAndCancellation() {
         val file = kotlin.io.path.createTempFile().toFile()
         try {
