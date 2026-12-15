@@ -78,4 +78,35 @@ class OnlineDownloadJobsTest {
             assertArrayEquals(data, requireNotNull(runner.readyFile(job)).readBytes())
         } finally { dir.deleteRecursively() }
     }
+
+    @Test fun savedProgressReflectsDurableBytesAndUnknownSplitLength() {
+        val dir = kotlin.io.path.createTempDirectory().toFile()
+        try {
+            var q = OnlineDownloadJobs(dir)
+            val job = q.add(page, "A", DownloadChoice(video, audio))
+            assertNull(q.savedProgress(job.id))
+            assertFalse(File(dir, job.id).exists())
+            assertNotNull(q.claim())
+            val first = DownloadCheckpointStore(File(q.directory(job.id), "track-0"))
+            first.partial.writeBytes(ByteArray(500))
+            first.write(DownloadCheckpoint("a".repeat(64), null, 1000, 400, false))
+            assertEquals(OnlineDownloadSavedProgress(400, null), q.savedProgress(job.id))
+            val second = DownloadCheckpointStore(File(q.directory(job.id), "track-1"))
+            second.partial.writeBytes(ByteArray(200))
+            second.write(DownloadCheckpoint("b".repeat(64), null, 500, 200, false))
+            assertEquals(OnlineDownloadSavedProgress(600, 1500), q.savedProgress(job.id))
+            assertNotNull(q.change(job.id, DownloadJobState.PAUSED))
+            q = OnlineDownloadJobs(dir)
+            assertEquals(OnlineDownloadSavedProgress(600, 1500), q.savedProgress(job.id))
+            first.reset()
+            assertEquals(OnlineDownloadSavedProgress(200, null), q.savedProgress(job.id))
+            assertNotNull(q.change(job.id, DownloadJobState.QUEUED))
+            assertNotNull(q.claim())
+            q.directory(job.id).resolve("media.mp4").writeBytes(ByteArray(1400))
+            assertNotNull(q.change(job.id, DownloadJobState.READY))
+            assertEquals(OnlineDownloadSavedProgress(1400, 1400), q.savedProgress(job.id))
+            assertTrue(q.remove(job.id))
+            assertNull(q.savedProgress(job.id))
+        } finally { dir.deleteRecursively() }
+    }
 }
