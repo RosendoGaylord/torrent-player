@@ -23,11 +23,13 @@ internal class OnlineDownloadRunner(private val jobs: OnlineDownloadJobs,
         require(maxBytes > 0)
         if (!active()) return null
         val job = jobs.claim() ?: return null
-        val dir = jobs.directory(job.id)
-        val output = File(dir, "media." + job.choice.primary.format.extension)
-        val staged = File(dir, "assembly.part")
+        var cleanup: File? = null
         fun checkActive() { if (!active()) throw DownloadPaused() }
         try {
+            val dir = jobs.directory(job.id)
+            val output = File(dir, "media." + job.choice.primary.format.extension)
+            val staged = File(dir, "assembly.part")
+            cleanup = staged
             checkActive()
             val catalog = resolve(job.page)
             if (catalog.page != job.page) throw IOException("Media identity changed")
@@ -60,7 +62,7 @@ internal class OnlineDownloadRunner(private val jobs: OnlineDownloadJobs,
                 ?: throw e
         } finally {
             // Do not delete verified track inputs on a failed mux or interrupted transfer.
-            runCatching { Files.deleteIfExists(staged.toPath()) }
+            runCatching { cleanup?.let { Files.deleteIfExists(it.toPath()) } }
         }
     }
 }
