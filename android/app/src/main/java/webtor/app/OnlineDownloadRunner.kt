@@ -49,7 +49,7 @@ internal class OnlineDownloadRunner(private val jobs: OnlineDownloadJobs,
                 val store = DownloadCheckpointStore(File(dir, "track-$index"))
                 val available = maxBytes - completed
                 if (available <= 0) throw IOException("Job size limit reached")
-                val file = OnlineDownloadTransfer(transport, parallel).run(track.url, store, available, active) { n, total ->
+                val file = OnlineDownloadTransfer(transport, parallel) { diagnostic("transfer", it) }.run(track.url, store, available, active) { n, total ->
                     progress(job.id, completed + n, if (tracks.size == 1) total else -1L)
                 }
                 completed += file.length()
