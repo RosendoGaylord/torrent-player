@@ -38,6 +38,8 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.material.icons.filled.PlaylistAdd
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -97,6 +99,7 @@ internal fun OnlineMediaContent(modifier: Modifier = Modifier, bottomContentPadd
     var playlists by remember { mutableStateOf(false) }
     var downloadsOpen by remember { mutableStateOf(false) }
     var saveTarget by remember { mutableStateOf<OnlineResult?>(null) }
+    var downloadTarget by remember { mutableStateOf<OnlineResult?>(null) }
     var searching by remember { mutableStateOf(false) }
     fun play(page: String, selected: OnlineResult? = null, source: List<OnlineResult> = results) {
         val initial = selected ?: OnlineResult(page, "Online media", "", 0)
@@ -266,24 +269,46 @@ internal fun OnlineMediaContent(modifier: Modifier = Modifier, bottomContentPadd
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         if (!searching) {
             OnlineDiscoveryHome(Modifier.weight(1f), bottomContentPadding,
-                active = !optionsOpen && !playlists && saveTarget == null,
+                active = !optionsOpen && !playlists && saveTarget == null && downloadTarget == null,
                 onPlay = { item, row -> play(item.page, item, row) },
                 onSave = { saveTarget = it })
         } else LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(bottom = bottomContentPadding)) {
             items(results, key = { it.page }) { item ->
+                var actions by remember { mutableStateOf(false) }
                 val shape = RoundedCornerShape(22.dp)
-                ThemedCard(modifier = Modifier.fillMaxWidth().clip(shape).clickable { play(item.page, item) },
-                    shape = shape) {
-                    Column(Modifier.fillMaxWidth().advancedGlassSurface(radiusDp = 22f, style = 1f).padding(14.dp)) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(item.title, style = MaterialTheme.typography.titleMedium)
-                                Text(item.uploader + if (item.duration > 0) " · ${playbackTime(item.duration * 1000)}" else "",
+                ThemedCard(modifier = Modifier.fillMaxWidth().clip(shape), shape = shape) {
+                    Column(Modifier.fillMaxWidth()) {
+                        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+                            .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
+                            .clickable { play(item.page, item) }) {
+                            OnlineDiscoveryImage(item, Modifier.fillMaxSize())
+                            if (item.duration > 0) Text(playbackTime(item.duration * 1000L),
+                                modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp)
+                                    .clip(RoundedCornerShape(5.dp)).background(Color.Black.copy(alpha = 0.75f))
+                                    .padding(horizontal = 6.dp, vertical = 3.dp),
+                                color = Color.White, style = MaterialTheme.typography.labelSmall)
+                        }
+                        Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f).clickable { play(item.page, item) }) {
+                                Text(item.title, style = MaterialTheme.typography.titleMedium,
+                                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(item.uploader, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            IconButton(onClick = { saveTarget = item }) {
-                                Icon(Icons.Default.PlaylistAdd, "Save to playlist", tint = onlineAccent)
+                            Box {
+                                IconButton(onClick = { actions = true }) {
+                                    Icon(Icons.Default.MoreVert, "Options for ${item.title}", tint = MaterialTheme.colorScheme.primary)
+                                }
+                                DropdownMenu(expanded = actions, onDismissRequest = { actions = false }) {
+                                    DropdownMenuItem(text = { Text("Download") },
+                                        leadingIcon = { Icon(Icons.Default.Download, null) },
+                                        onClick = { actions = false; downloadTarget = item })
+                                    DropdownMenuItem(text = { Text("Save to playlist") },
+                                        leadingIcon = { Icon(Icons.Default.PlaylistAdd, null) },
+                                        onClick = { actions = false; saveTarget = item })
+                                }
                             }
                         }
                     }
@@ -359,6 +384,7 @@ internal fun OnlineMediaContent(modifier: Modifier = Modifier, bottomContentPadd
     if (playlists) OnlinePlaylistsDialog(onDismiss = { playlists = false },
         onPlay = { items -> playlists = false; playOnlinePlaylist(context, items, maxHeight) })
     saveTarget?.let { item -> OnlinePlaylistsDialog(onDismiss = { saveTarget = null }, saveItem = item) }
+    downloadTarget?.let { item -> OnlineDownloadDialog(item, onDismiss = { downloadTarget = null }) }
 }
 
 @Composable
