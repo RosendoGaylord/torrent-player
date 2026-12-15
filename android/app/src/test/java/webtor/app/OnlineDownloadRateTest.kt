@@ -4,6 +4,30 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class OnlineDownloadRateTest {
+    @Test fun sharedRateAndConnectionBudget() {
+        val b = DownloadBudget()
+        val limit = 128L * 1024
+        assertEquals(62_500_000L, b.reserve(8192, limit, 0L))
+        assertEquals(125_000_000L, b.reserve(8192, limit, 0L))
+        assertEquals(4L, b.reserve(8192, 0L, 4L))
+        assertEquals(62_500_004L, b.reserve(8192, limit, 4L))
+        repeat(3) { assertTrue(b.requests.tryAcquire()) }
+        assertFalse(b.requests.tryAcquire())
+        b.requests.release()
+        assertTrue(b.requests.tryAcquire())
+    }
+
+    @Test fun requestGroupingRespondsToSustainedSpeedAndSlowReads() {
+        val g = DownloadGrouping(1)
+        val block = OnlineDownloadPolicy.BLOCK_BYTES
+        repeat(2) { assertEquals(1, g.observe(block, 200_000_000L)) }
+        assertEquals(2, g.observe(block, 200_000_000L))
+        repeat(12) { g.observe(4L * block, 100_000_000L) }
+        assertEquals(4, g.observe(block, 500_000_000L))
+        assertEquals(2, g.observe(block, 2_000_000_000L))
+        assertEquals(1, g.observe(block, 2_000_000_000L))
+    }
+
     @Test fun effectiveRateAndPacing() {
         val p = OnlineDownloadRate
         for (kib in p.limitsKiB) {
