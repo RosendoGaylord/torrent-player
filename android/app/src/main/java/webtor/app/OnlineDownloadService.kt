@@ -141,7 +141,11 @@ class OnlineDownloadService : Service() {
                             if (!running.get()) http.cancel()
                             var lastTime = 0L
                             var lastBytes = 0L
-                            val runner = OnlineDownloadRunner(q, http, OnlineDownloadMediaAssembler)
+                            // Preserve aggregate rate/priority behavior: parallel only with both caps disabled.
+                            val parallel = options.limitKiB == 0 && !options.prioritizePlayback
+                            val runner = OnlineDownloadRunner(q, http, OnlineDownloadMediaAssembler, parallel) { stage, detail ->
+                                android.util.Log.i("CineTorDownload", "$stage: $detail")
+                            }
                             try {
                                 val result = runner.runNext(limit, NewPipeMediaProvider::downloadCatalog, { running.get() && networkAllowed() }) { id, bytes, total ->
                                     val now = SystemClock.elapsedRealtime()
