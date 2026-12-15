@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.material.icons.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -278,37 +279,57 @@ internal fun OnlineMediaContent(modifier: Modifier = Modifier, bottomContentPadd
                 var actions by remember { mutableStateOf(false) }
                 val shape = RoundedCornerShape(22.dp)
                 ThemedCard(modifier = Modifier.fillMaxWidth().clip(shape), shape = shape) {
-                    Column(Modifier.fillMaxWidth()) {
-                        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f)
-                            .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
-                            .clickable { play(item.page, item) }) {
-                            OnlineDiscoveryImage(item, Modifier.fillMaxSize())
-                            if (item.duration > 0) Text(playbackTime(item.duration * 1000L),
-                                modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp)
-                                    .clip(RoundedCornerShape(5.dp)).background(Color.Black.copy(alpha = 0.75f))
-                                    .padding(horizontal = 6.dp, vertical = 3.dp),
-                                color = Color.White, style = MaterialTheme.typography.labelSmall)
-                        }
-                        Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 10.dp),
+                    Row(Modifier.fillMaxWidth().padding(8.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
+                            .clickable { play(item.page, item) },
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f).clickable { play(item.page, item) }) {
-                                Text(item.title, style = MaterialTheme.typography.titleMedium,
-                                    maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Text(item.uploader, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Box(Modifier.weight(1f).aspectRatio(16f / 9f)
+                                .clip(RoundedCornerShape(14.dp))) {
+                                OnlineDiscoveryImage(item, Modifier.fillMaxSize())
+                                if (item.duration > 0) Text(playbackTime(item.duration * 1000L),
+                                    modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp)
+                                        .clip(RoundedCornerShape(5.dp)).background(Color.Black.copy(alpha = 0.75f))
+                                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                                    color = Color.White, style = MaterialTheme.typography.labelSmall)
                             }
-                            Box {
-                                IconButton(onClick = { actions = true }) {
-                                    Icon(Icons.Default.MoreVert, "Options for ${item.title}", tint = MaterialTheme.colorScheme.primary)
-                                }
-                                DropdownMenu(expanded = actions, onDismissRequest = { actions = false }) {
-                                    DropdownMenuItem(text = { Text("Download") },
-                                        leadingIcon = { Icon(Icons.Default.Download, null) },
-                                        onClick = { actions = false; downloadTarget = item })
-                                    DropdownMenuItem(text = { Text("Save to playlist") },
-                                        leadingIcon = { Icon(Icons.Default.PlaylistAdd, null) },
-                                        onClick = { actions = false; saveTarget = item })
-                                }
+                            Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
+                                Text(item.title, style = MaterialTheme.typography.bodyMedium,
+                                    maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                Spacer(Modifier.height(4.dp))
+                                Text(item.uploader, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        Box {
+                            IconButton(onClick = { actions = true }) {
+                                Icon(Icons.Default.MoreVert, "Options for ${item.title}",
+                                    tint = MaterialTheme.colorScheme.onSurface)
+                            }
+                            DropdownMenu(expanded = actions, onDismissRequest = { actions = false }) {
+                                DropdownMenuItem(text = { Text("Download") },
+                                    leadingIcon = { Icon(Icons.Default.Download, null) },
+                                    onClick = { actions = false; downloadTarget = item })
+                                DropdownMenuItem(text = { Text("Save to playlist") },
+                                    leadingIcon = { Icon(Icons.Default.PlaylistAdd, null) },
+                                    onClick = { actions = false; saveTarget = item })
+                                DropdownMenuItem(text = { Text("Share") },
+                                    leadingIcon = { Icon(Icons.Default.Share, null) },
+                                    onClick = {
+                                        actions = false
+                                        val send = Intent(Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            putExtra(Intent.EXTRA_TEXT, item.page)
+                                        }
+                                        try {
+                                            context.startActivity(Intent.createChooser(send, "Share video"))
+                                        } catch (_: android.content.ActivityNotFoundException) {
+                                            android.widget.Toast.makeText(context, "No sharing app available",
+                                                android.widget.Toast.LENGTH_SHORT).show()
+                                        }
+                                    })
                             }
                         }
                     }
