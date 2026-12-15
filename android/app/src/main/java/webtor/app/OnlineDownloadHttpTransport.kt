@@ -4,7 +4,6 @@ import java.io.IOException
 import java.io.InputStream
 import okhttp3.OkHttpClient
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicReference
 import okhttp3.Call
 import okhttp3.Request
 
@@ -15,11 +14,14 @@ internal class OnlineDownloadHttpTransport(
     private val allowed: () -> Boolean = { true },
 ) : DownloadTransport {
     private val cancelled = AtomicBoolean(false)
-    private val current = AtomicReference<Call?>(null)
+    private val current = LinkedHashSet<Call>()
+
+    private fun release(call: Call) { synchronized(current) { current.remove(call) } }
 
     fun cancel() {
         cancelled.set(true)
-        current.get()?.cancel()
+        val calls = synchronized(current) { current.toList() }
+        calls.forEach { it.cancel() }
     }
 
     private fun checkActive() {
@@ -63,13 +65,18 @@ internal class OnlineDownloadHttpTransport(
             .header("Accept-Encoding", "identity")
             .apply {
                 if (range != null) {
-                    val tag = OnlineDownloadPolicy.strongEtag(etag) ?: throw IOException("Missing resume validator")
+                    val tag = OnlineDownloadPolicy.strongEtag(etag)
+                    if (tag == null && (range.first != 0L || etag != null)) throw IOException("Missing resume validator")
                     header("Range", "bytes=${range.first}-${range.last}")
-                    header("If-Range", tag)
+                    if (tag != null) header("If-Range", tag)
                 }
             }.get().build()
         val call = client().newCall(request)
-        if (!current.compareAndSet(null, call)) throw IOException("Transfer already active")
+        synchronized(current) {
+            if (cancelled.get()) throw DownloadPaused()
+            if (current.size >= OnlineDownloadPolicy.MAX_CONNECTIONS) throw IOException("Transfer connection limit")
+            current.add(call)
+        }
         if (cancelled.get()) call.cancel()
         try {
             val response = call.execute()
@@ -88,15 +95,15 @@ internal class OnlineDownloadHttpTransport(
                 override val body: InputStream = paced(responseBody.byteStream())
                 override fun close() {
                     try { response.close() }
-                    finally { current.compareAndSet(call, null) }
+                    finally { release(call) }
                 }
             }
         } catch (e: IOException) {
-            current.compareAndSet(call, null)
+            release(call)
             if (cancelled.get()) throw DownloadPaused()
             throw e
         } catch (e: RuntimeException) {
-            current.compareAndSet(call, null)
+            release(call)
             throw e
         }
     }
