@@ -16,6 +16,12 @@ internal object OnlineDownloadMediaAssembler : OnlineDownloadAssembler {
     private const val MAX_SAMPLE_BYTES = 16 * 1024 * 1024
     private data class Track(val extractor: MediaExtractor, val index: Int, val format: MediaFormat)
     private fun activeOrThrow(active: () -> Boolean) { if (!active()) throw DownloadPaused() }
+    private inline fun <T> timed(stage: String, block: () -> T): T {
+        val start = System.nanoTime()
+        try { return block() }
+        finally { android.util.Log.i("CineTorDownload", "processing " + stage +
+            " elapsedMs=" + (System.nanoTime() - start) / 1_000_000) }
+    }
     private fun mime(format: MediaFormat) = format.getString(MediaFormat.KEY_MIME).orEmpty()
     private fun open(file: File): MediaExtractor = MediaExtractor().also { extractor ->
         try {
@@ -83,8 +89,10 @@ internal object OnlineDownloadMediaAssembler : OnlineDownloadAssembler {
         requireContainer(inputs[0], primary.format)
         val kinds = if (primary.kind == DownloadTrackKind.AUDIO) listOf("audio/") else listOf("video/", "audio/")
         if (choice.secondary != null) requireContainer(inputs[1], choice.secondary.format)
-        val expected = if (choice.secondary != null) verify(inputs[0], listOf("video/"), active) +
-            verify(inputs[1], listOf("audio/"), active) else verify(inputs[0], kinds, active)
+        val expected = timed("inputVerify") {
+            if (choice.secondary != null) verify(inputs[0], listOf("video/"), active) +
+                verify(inputs[1], listOf("audio/"), active) else verify(inputs[0], kinds, active)
+        }
         if (choice.secondary == null && primary.format != DownloadFormat.M4A) {
             FileInputStream(inputs[0]).use { input ->
                 FileOutputStream(output).use { out ->
@@ -105,9 +113,10 @@ internal object OnlineDownloadMediaAssembler : OnlineDownloadAssembler {
             // Use the original NewPipe writers for separate streams and DASH M4A.
             // Preserve the existing platform muxer as a compatibility fallback.
             try {
-                NewPipeDownloadMuxer.assemble(choice, inputs, output, active)
+                timed("newPipeMux") { NewPipeDownloadMuxer.assemble(choice, inputs, output, active) }
                 requireContainer(output, primary.format)
-                if (verify(output, kinds, active) != expected) throw IOException("NewPipe sample counts differ")
+                if (timed("outputVerify") { verify(output, kinds, active) } != expected)
+                    throw IOException("NewPipe sample counts differ")
                 return
             } catch (e: DownloadPaused) { throw e }
             catch (e: Exception) {
@@ -115,10 +124,11 @@ internal object OnlineDownloadMediaAssembler : OnlineDownloadAssembler {
                 if (output.exists() && !output.delete()) throw IOException("Could not clear invalid staging output")
                 android.util.Log.i("CineTorDownload", "NewPipe mux fallback: " + e.javaClass.simpleName)
             }
-            mux(choice, inputs, output, active)
+            timed("platformMux") { mux(choice, inputs, output, active) }
         }
         requireContainer(output, primary.format)
-        if (verify(output, kinds, active) != expected) throw IOException("Assembled track sample counts differ")
+        if (timed("outputVerify") { verify(output, kinds, active) } != expected)
+            throw IOException("Assembled track sample counts differ")
     }
     @androidx.annotation.RequiresApi(28)
     private fun mux(choice: DownloadChoice, inputs: List<File>, output: File, active: () -> Boolean) {
