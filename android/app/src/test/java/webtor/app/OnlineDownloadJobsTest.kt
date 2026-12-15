@@ -4,6 +4,8 @@ import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.async
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -11,6 +13,49 @@ class OnlineDownloadJobsTest {
     private val page = "https://www.youtube.com/watch?v=abc"
     private val audio = DownloadTrackKey("140", DownloadTrackKind.AUDIO, DownloadFormat.M4A, "aac")
     private val video = DownloadTrackKey("137", DownloadTrackKind.VIDEO, DownloadFormat.MP4, "avc", 1080)
+
+    @Test fun overlappingTransfersCanPauseOneAndResumeWithoutMixingFiles() = runBlocking {
+        val dir = kotlin.io.path.createTempDirectory().toFile()
+        try {
+            val queue = OnlineDownloadJobs(dir)
+            repeat(2) { queue.add(page, "item $it", DownloadChoice(audio)) }
+            val first = requireNotNull(queue.claim(2))
+            val second = requireNotNull(queue.claim(2))
+            val both = java.util.concurrent.CountDownLatch(2)
+            val pause = java.util.concurrent.atomic.AtomicBoolean(false)
+            val url = "https://cdn.example.org/track"
+            val catalog = OnlineDownloadCatalog(page, "fixture", listOf(DownloadTrack(audio, url, 1000L)))
+            fun runner(marker: Byte) = OnlineDownloadRunner(queue, DownloadTransport { _, _, _ ->
+                both.countDown()
+                check(both.await(10, java.util.concurrent.TimeUnit.SECONDS))
+                if (marker.toInt() == 1 && pause.compareAndSet(false, true)) throw DownloadPaused()
+                object : DownloadResponse {
+                    override val code = 200
+                    override val resource = url
+                    override val etag = null
+                    override val contentRange = null
+                    override val length = 1000L
+                    override val encoding = null
+                    override val body = ByteArrayInputStream(ByteArray(1000) { marker })
+                    override fun close() { body.close() }
+                }
+            }, OnlineDownloadAssembler { _, inputs, output, _ -> inputs.single().copyTo(output) }, true)
+            val a = runner(1)
+            val b = runner(2)
+            val one = async(Dispatchers.IO) {
+                a.runClaimed(first, 2000, { catalog }, { !pause.get() }) { _, _, _ -> }
+            }
+            val two = async(Dispatchers.IO) {
+                b.runClaimed(second, 2000, { catalog }, { true }) { _, _, _ -> }
+            }
+            assertEquals(DownloadJobState.PAUSED, one.await().state)
+            assertEquals(DownloadJobState.READY, two.await().state)
+            assertNotNull(queue.change(first.id, DownloadJobState.QUEUED))
+            assertEquals(DownloadJobState.READY, a.runNext(2000, { catalog }, { true })?.state)
+            assertArrayEquals(ByteArray(1000) { 1 }, requireNotNull(a.readyFile(first)).readBytes())
+            assertArrayEquals(ByteArray(1000) { 2 }, requireNotNull(b.readyFile(second)).readBytes())
+        } finally { dir.deleteRecursively() }
+    }
 
     @Test fun twoIndependentClaimsWithPauseDrainAndCrashRecovery() {
         val dir = kotlin.io.path.createTempDirectory().toFile()
