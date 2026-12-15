@@ -31,6 +31,9 @@ internal object OnlineDownloadRuntime {
     val message = messages.asStateFlow()
     fun setMessage(value: String?) { messages.value = value }
     val workerLock = Mutex()
+    val storageLock = Mutex()
+    val phase = MutableStateFlow<String?>(null)
+    val saving = MutableStateFlow<String?>(null)
     @Synchronized fun jobs(context: Context): OnlineDownloadJobs =
         repository ?: OnlineDownloadJobs(File(context.applicationContext.noBackupFilesDir, "online-downloads"))
             .also { repository = it }
@@ -143,7 +146,9 @@ class OnlineDownloadService : Service() {
                             var lastBytes = 0L
                             // Preserve aggregate rate/priority behavior: parallel only with both caps disabled.
                             val parallel = options.limitKiB == 0 && !options.prioritizePlayback
+                            OnlineDownloadRuntime.phase.value = null
                             val runner = OnlineDownloadRunner(q, http, OnlineDownloadMediaAssembler, parallel) { stage, detail ->
+                                if (stage == "transfer" && detail.startsWith("elapsedMs=")) OnlineDownloadRuntime.phase.value = "Processing"
                                 android.util.Log.i("CineTorDownload", "$stage: $detail")
                             }
                             try {
@@ -160,6 +165,18 @@ class OnlineDownloadService : Service() {
                                     }
                                 }
                                 if (result == null) break
+                                if (result.state == DownloadJobState.READY) {
+                                    OnlineDownloadRuntime.saving.value = result.id
+                                    try {
+                                        OnlineDownloadRuntime.storageLock.withLock {
+                                            OnlineDownloadStorage.publish(applicationContext, result)
+                                        }
+                                    } catch (e: CancellationException) { throw e }
+                                    catch (_: Exception) {
+                                        OnlineDownloadRuntime.setMessage("Download complete. Automatic save unavailable; use Save in Library.")
+                                    } finally { OnlineDownloadRuntime.saving.value = null }
+                                }
+                                OnlineDownloadRuntime.phase.value = null
                                 if (!networkAllowed()) {
                                     OnlineDownloadRuntime.setMessage("Wi-Fi connection changed. Use Resume when ready.")
                                     break
@@ -178,6 +195,8 @@ class OnlineDownloadService : Service() {
             finally {
                 monitor.cancel()
                 OnlineDownloadRuntime.update(null)
+                OnlineDownloadRuntime.phase.value = null
+                OnlineDownloadRuntime.saving.value = null
                 running.set(false)
                 worker = null
                 if (!destroyed) {

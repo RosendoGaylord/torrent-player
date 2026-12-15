@@ -31,7 +31,7 @@ private fun DownloadTrackKey.label(): String = buildString {
     append(" · " + format.extension.uppercase())
     if (codec.isNotBlank()) append(" · " + codec)
 }
-private fun DownloadTrackKey.mimeType(): String = when (format) {
+internal fun DownloadTrackKey.mimeType(): String = when (format) {
     DownloadFormat.MP4 -> "video/mp4"
     DownloadFormat.WEBM -> "video/webm"
     DownloadFormat.M4A -> "audio/mp4"
@@ -112,7 +112,7 @@ internal fun OnlineDownloadDialog(item: OnlineResult, onDismiss: () -> Unit) {
                             }
                         }
                     }
-                    item { Text("Download only media you have permission to save. Files are kept privately until exported. Resume may restart if the server changes the file.", style = MaterialTheme.typography.bodySmall) }
+                    item { Text("Download only media you have permission to save. Completed files are automatically saved to your selected download folder. Resume may restart if the server changes the file.", style = MaterialTheme.typography.bodySmall) }
                 }
             }
         },
