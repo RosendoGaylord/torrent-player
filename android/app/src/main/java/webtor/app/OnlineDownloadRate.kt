@@ -24,9 +24,17 @@ internal object OnlineDownloadRate {
         else (total - bytes) / speed + if ((total - bytes) % speed == 0L) 0 else 1
 }
 
+internal object DownloadConcurrency {
+    const val DEFAULT = 3
+    const val MAX = 8
+    val choices = listOf(1, 2, 3, 4, 5, 6, MAX)
+    fun normalize(value: Int) = value.takeIf { it in choices } ?: DEFAULT
+    fun requests(slots: Int) = minOf(12, normalize(slots) * OnlineDownloadPolicy.MAX_CONNECTIONS)
+}
+
 /** Shared virtual clock for all response bodies. No sleeping under the lock. */
-internal class DownloadBudget {
-    val requests = java.util.concurrent.Semaphore(OnlineDownloadPolicy.MAX_CONNECTIONS, true)
+internal class DownloadBudget(slots: Int = 1) {
+    val requests = java.util.concurrent.Semaphore(DownloadConcurrency.requests(slots), true)
     private var next: Long? = null
     @Synchronized fun reserve(bytes: Int, limit: Long, now: Long): Long {
         if (limit == 0L) {
