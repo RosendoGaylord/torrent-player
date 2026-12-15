@@ -38,7 +38,7 @@ internal class OnlineDownloadJobs(private val root: File) {
         return job
     }
     @Synchronized fun claim(capacity: Int = 1, draining: Set<String> = emptySet()): OnlineDownloadJob? {
-        require(capacity in 1..2)
+        require(capacity in DownloadConcurrency.choices)
         if (jobs.count { it.state == DownloadJobState.RUNNING } >= capacity) return null
         val next = jobs.firstOrNull { it.state == DownloadJobState.QUEUED && it.id !in draining } ?: return null
         return change(next.id, DownloadJobState.RUNNING)
@@ -51,7 +51,7 @@ internal class OnlineDownloadJobs(private val root: File) {
             DownloadJobState.PAUSED, DownloadJobState.FAILED -> setOf(DownloadJobState.QUEUED)
             DownloadJobState.READY -> emptySet()
         }
-        if (state !in allowed || (state == DownloadJobState.RUNNING && jobs.count { it.state == state } >= 2)) return null
+        if (state !in allowed || (state == DownloadJobState.RUNNING && jobs.count { it.state == state } >= DownloadConcurrency.MAX)) return null
         val updated = old.copy(state = state)
         save(jobs.map { if (it.id == id) updated else it })
         return updated
