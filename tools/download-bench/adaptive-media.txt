@@ -1,0 +1,15 @@
+mode MiB client seconds MB/s CPU_s RSS_KiB disk_KiB requests connections peak sent_bytes retries
+tag audio.m4a fresh 0.505 0.07 1.002 89248 80 1 1 1 37577 0
+tag audio.m4a single 0.534 0.07 0.988 84644 84 1 1 1 37577 0
+tag audio.webm fresh 0.523 0.08 0.955 90216 80 1 1 1 40575 0
+tag audio.webm single 0.647 0.06 1.173 90008 84 1 1 1 40575 0
+tag merged.mp4 fresh 0.629 0.23 1.124 85000 184 1 1 1 147399 0
+tag merged.mp4 single 0.694 0.21 1.212 85364 188 1 1 1 147399 0
+tag merged.webm fresh 0.644 0.33 1.235 85128 252 1 1 1 213560 0
+tag merged.webm single 0.599 0.36 1.126 87000 256 1 1 1 213560 0
+tag remux.m4a fresh 0.588 0.06 1.086 90380 76 1 1 1 36627 0
+tag remux.m4a single 0.497 0.07 0.945 89636 80 1 1 1 36627 0
+tag video.mp4 fresh 0.637 0.17 1.127 89772 156 1 1 1 111193 0
+tag video.mp4 single 0.59 0.19 1.057 87300 156 1 1 1 111193 0
+tag video.webm fresh 0.594 0.18 1.117 90396 148 1 1 1 108195 0
+tag video.webm single 0.634 0.17 1.191 89924 156 1 1 1 108195 0

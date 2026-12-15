@@ -24,7 +24,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             s.peak=max(s.active,s.peak)
             s.requests+=1
         try:
-            time.sleep(.025)
+            time.sleep(float(os.getenv('REQUEST_MS','25'))/1000)
             m=re.fullmatch(r'bytes=(\d+)-(\d*)',self.headers.get('Range',''))
             n=len(s.data)
             if s.mode=='ignore': m=None
@@ -53,6 +53,7 @@ port=str(s.server_port)
 print('mode MiB client seconds MB/s CPU_s RSS_KiB disk_KiB requests connections peak sent_bytes retries')
 media=os.getenv("MEDIA_DIR")
 cases=[("tag",p) for p in sorted(Path(media).glob("*")) if p.suffix in (".mp4",".m4a",".webm")] if media else [('tag',12),('tag',48),('date',12),('none',12),('ignore',12)]
+if os.getenv('TAG_ONLY'):cases=cases[:2]
 assert cases
 for mode,size in cases:
     s.data=size.read_bytes() if media else (bytes(range(251))*((size<<20)//251+1))[:size<<20]
