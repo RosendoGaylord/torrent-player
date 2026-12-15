@@ -145,6 +145,10 @@ internal fun OnlineDownloadsDialog(onDismiss: () -> Unit) {
     var exporting by remember { mutableStateOf<OnlineDownloadJob?>(null) }
     var deleting by remember { mutableStateOf<OnlineDownloadJob?>(null) }
     val progress by OnlineDownloadRuntime.progress.collectAsState()
+    val serviceMessage by OnlineDownloadRuntime.message.collectAsState()
+    var options by remember { mutableStateOf(OnlineDownloadOptions.read(context)) }
+    var limitMenu by remember { mutableStateOf(false) }
+    fun updateOptions(value: OnlineDownloadOptions) { options = value; value.save(context) }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val selected = exporting
         exporting = null
@@ -206,6 +210,32 @@ internal fun OnlineDownloadsDialog(onDismiss: () -> Unit) {
         text = {
             LazyColumn(Modifier.heightIn(max = 400.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 error?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
+                item {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Text("Wi-Fi-only downloads", Modifier.weight(1f))
+                            Switch(checked = options.wifiOnly, onCheckedChange = { updateOptions(options.copy(wifiOnly = it)) })
+                        }
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Text("Prioritize online playback", Modifier.weight(1f))
+                            Switch(checked = options.prioritizePlayback, onCheckedChange = { updateOptions(options.copy(prioritizePlayback = it)) })
+                        }
+                        Box {
+                            TextButton(onClick = { limitMenu = true }) {
+                                Text("Speed limit: " + if (options.limitKiB == 0) "Unlimited" else options.limitKiB.toString() + " KiB/s")
+                            }
+                            DropdownMenu(expanded = limitMenu, onDismissRequest = { limitMenu = false }) {
+                                OnlineDownloadRate.limitsKiB.forEach { limit ->
+                                    DropdownMenuItem(text = { Text(if (limit == 0) "Unlimited" else limit.toString() + " KiB/s") },
+                                        onClick = { updateOptions(options.copy(limitKiB = limit)); limitMenu = false })
+                                }
+                            }
+                        }
+                        Text("Settings apply the next time the download service starts. Wi-Fi-only binds media transfers, not all app traffic.", style = MaterialTheme.typography.labelSmall)
+                        HorizontalDivider()
+                    }
+                }
+                serviceMessage?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
                 if (jobs.isEmpty()) item { Text("No saved downloads yet.") }
                 items(jobs, key = { it.id }) { job ->
                     val live = progress?.takeIf { it.id == job.id && job.state == DownloadJobState.RUNNING }
@@ -217,7 +247,11 @@ internal fun OnlineDownloadsDialog(onDismiss: () -> Unit) {
                             if (live != null && live.total > 0) LinearProgressIndicator(progress = { (live.bytes.toDouble() / live.total).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
                             else LinearProgressIndicator(Modifier.fillMaxWidth())
                             live?.let { Text(android.text.format.Formatter.formatFileSize(context, it.bytes) + " · " +
-                                android.text.format.Formatter.formatFileSize(context, it.speed) + "/s") }
+                                android.text.format.Formatter.formatFileSize(context, it.speed) + "/s")
+                                OnlineDownloadRate.etaSeconds(it.bytes, it.total, it.speed)?.let { seconds ->
+                                    Text("ETA: " + (seconds / 60) + "m " + (seconds % 60) + "s", style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
                         }
                         Row {
                             when (job.state) {

@@ -17,6 +17,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 
 internal data class OnlineDownloadProgress(val id: String, val bytes: Long, val total: Long, val speed: Long)
@@ -26,6 +27,9 @@ internal object OnlineDownloadRuntime {
     @Volatile private var repository: OnlineDownloadJobs? = null
     private val updates = MutableStateFlow<OnlineDownloadProgress?>(null)
     val progress = updates.asStateFlow()
+    private val messages = MutableStateFlow<String?>(null)
+    val message = messages.asStateFlow()
+    fun setMessage(value: String?) { messages.value = value }
     val workerLock = Mutex()
     @Synchronized fun jobs(context: Context): OnlineDownloadJobs =
         repository ?: OnlineDownloadJobs(File(context.applicationContext.noBackupFilesDir, "online-downloads"))
@@ -52,6 +56,7 @@ class OnlineDownloadService : Service() {
     private val transport = AtomicReference<OnlineDownloadHttpTransport?>(null)
     private var worker: Job? = null
     private var destroyed = false
+    private val rate = AtomicLong(0)
     private val notifications by lazy { getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager }
     override fun onBind(intent: Intent?): IBinder? = null
     override fun onCreate() {
@@ -84,8 +89,39 @@ class OnlineDownloadService : Service() {
         if (worker != null) return START_NOT_STICKY
         try { startForeground(NOTIFICATION, notification()) }
         catch (_: RuntimeException) { stopSelf(); return START_NOT_STICKY }
+        val options = OnlineDownloadOptions.read(this)
+        val wifi = OnlineDownloadWifi(this)
+        val network = if (options.wifiOnly) wifi.current() else null
+        if (options.wifiOnly && network == null) {
+            OnlineDownloadRuntime.setMessage("Wi-Fi-only: connect to validated Wi-Fi without VPN/proxy, then Start or Resume.")
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        OnlineDownloadRuntime.setMessage(null)
         running.set(true)
+        fun networkAllowed() = network == null || wifi.isAllowed(network)
+        fun refreshRate() {
+            // Main-thread snapshot of the online player only; no changes to player state.
+            val session = OnlinePlaybackOwner.active
+            val playback = if (session == null || !session.wantsPlayback ||
+                (!session.isVisible && !session.backgroundPlayback)) OnlineDownloadRate.Playback.IDLE
+                else if (session.loading) OnlineDownloadRate.Playback.BUFFERING else OnlineDownloadRate.Playback.PLAYING
+            rate.set(OnlineDownloadRate.effectiveBytes(options.limitKiB, options.prioritizePlayback, playback))
+        }
+        refreshRate()
         worker = scope.launch {
+            val monitor = launch {
+                while (running.get()) {
+                    if (!networkAllowed()) {
+                        OnlineDownloadRuntime.setMessage("Wi-Fi connection changed. Download paused; use Resume when ready.")
+                        running.set(false); transport.get()?.cancel()
+                        break
+                    }
+                    refreshRate()
+                    delay(400)
+                }
+            }
             try {
                 withContext(Dispatchers.IO) {
                     OnlineDownloadRuntime.workerLock.withLock {
@@ -94,15 +130,20 @@ class OnlineDownloadService : Service() {
                             val root = noBackupFilesDir
                             // Conservatively reserve output-sized staging space plus 128 MiB.
                             val limit = minOf(32L * 1024 * 1024 * 1024, (root.usableSpace - 128L * 1024 * 1024) / 2)
-                            if (limit <= 0) break
-                            val http = OnlineDownloadHttpTransport()
+                            if (limit <= 0) {
+                                OnlineDownloadRuntime.setMessage("Not enough free storage to start a download.")
+                                break
+                            }
+                            if (!networkAllowed()) { OnlineDownloadRuntime.setMessage("Waiting for Wi-Fi. Use Start or Resume."); break }
+                            val boundClient = network?.let { wifi.client(it) }
+                            val http = OnlineDownloadHttpTransport({ boundClient ?: AppDns.onlineClient() }, { rate.get() }, { running.get() && networkAllowed() })
                             transport.set(http)
                             if (!running.get()) http.cancel()
                             var lastTime = 0L
                             var lastBytes = 0L
                             val runner = OnlineDownloadRunner(q, http, OnlineDownloadMediaAssembler)
                             try {
-                                val result = runner.runNext(limit, NewPipeMediaProvider::downloadCatalog, { running.get() }) { id, bytes, total ->
+                                val result = runner.runNext(limit, NewPipeMediaProvider::downloadCatalog, { running.get() && networkAllowed() }) { id, bytes, total ->
                                     val now = SystemClock.elapsedRealtime()
                                     if (now - lastTime >= 1000) {
                                         val speed = if (lastTime == 0L || bytes < lastBytes) 0L else
@@ -114,16 +155,22 @@ class OnlineDownloadService : Service() {
                                     }
                                 }
                                 if (result == null) break
+                                if (!networkAllowed()) {
+                                    OnlineDownloadRuntime.setMessage("Wi-Fi connection changed. Use Resume when ready.")
+                                    break
+                                }
                             } finally {
                                 transport.compareAndSet(http, null)
                                 http.cancel()
+                                boundClient?.connectionPool?.evictAll()
                             }
                         }
                     }
                 }
             } catch (e: CancellationException) { throw e }
-            catch (_: Exception) { /* Queue remains available; never crash the playback process. */ }
+            catch (_: Exception) { OnlineDownloadRuntime.setMessage("Download stopped. Check network and storage, then try again.") }
             finally {
+                monitor.cancel()
                 OnlineDownloadRuntime.update(null)
                 running.set(false)
                 worker = null
