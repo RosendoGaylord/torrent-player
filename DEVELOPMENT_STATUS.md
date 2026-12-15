@@ -395,5 +395,5 @@ Owner requested integration/push after successful checks. Exact candidate 27e168
 
 ### v175 device test and signing (2026-12-16 IST)
 
-[Build #79](https://github.com/RosendoGaylord/torrent-player/actions/runs/49662212891) for 91a0a62cf63283b870efbf2eba998ac28aa4b039 passed compilation, APK signing, signature verification and [signed artifact upload](https://github.com/RosendoGaylord/torrent-player/actions/runs/49662212891/artifacts/16938146927). The owner confirmed video play/pause and download pause/resume on the phone and reported a save time of about 4–5 seconds. The report did not separate MP4 and WebM or specify timing boundaries.
+[Build #79](https://github.com/RosendoGaylord/torrent-player/actions/runs/49662212891) for 91a0a62cf63283b870efbf2eba998ac28aa4b039 passed compilation, APK signing, signature verification and [signed artifact upload](https://github.com/RosendoGaylord/torrent-player/actions/runs/49662212891/artifacts/16938146927). The owner confirmed video play/pause and download pause/resume on the phone and reported a save time of about 4–5 seconds. The owner subsequently confirmed that saving took at most 5 seconds for both MP4 and WebM on the tested device. These are approximate observations with no separate stopwatch timings.
 Use v175 as the device-tested development baseline. No public release authorized.
