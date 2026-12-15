@@ -44,6 +44,12 @@ internal class OnlineDownloadRunner(private val jobs: OnlineDownloadJobs,
         require(maxBytes > 0)
         if (!active()) return null
         val job = jobs.claim() ?: return null
+        return runClaimed(job, maxBytes, resolve, active, progress)
+    }
+
+    suspend fun runClaimed(job: OnlineDownloadJob, maxBytes: Long,
+        resolve: suspend (String) -> OnlineDownloadCatalog, active: () -> Boolean,
+        progress: (String, Long, Long) -> Unit): OnlineDownloadJob {
         var cleanup: File? = null
         var recent: RecentCatalog? = null
         var stage = "prepare"
