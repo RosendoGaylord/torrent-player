@@ -152,7 +152,7 @@ internal class DownloadCheckpointStore(private val directory: File, private var 
 
     fun adopt(other: DownloadCheckpointStore, old: DownloadCheckpoint) {
         val value = other.read() ?: return
-        if (!value.complete && value.savedBytes <= old.savedBytes) {
+        if (!value.complete && (value.etag == null || value.total <= 0 || value.savedBytes <= old.savedBytes)) {
             other.reset()
             return
         }
@@ -223,22 +223,7 @@ internal class OnlineDownloadTransfer(private val transport: DownloadTransport,
         while (true) {
             try {
                 val result = runOnce(url, store, maxBytes, active, progress)
-                store.read()?.representation?.let { expected ->
-                    val hash = MessageDigest.getInstance("SHA-256")
-                    result.inputStream().use { input ->
-                        val buf = ByteArray(OnlineDownloadPolicy.BUFFER_BYTES)
-                        while (true) {
-                            if (!active()) throw DownloadPaused()
-                            val n = input.read(buf)
-                            if (n < 0) break
-                            hash.update(buf, 0, n)
-                        }
-                    }
-                    if (hash.digest().hex() != expected) {
-                        store.reset()
-                        throw IOException("Representation digest mismatch")
-                    }
-                }
+                verifyRepresentation(store, result, active)
                 return result
             }
             catch (e: IOException) {
@@ -256,6 +241,24 @@ internal class OnlineDownloadTransfer(private val transport: DownloadTransport,
         }
     }
 
+    private fun verifyRepresentation(store: DownloadCheckpointStore, result: File, active: () -> Boolean) {
+        val expected = store.read()?.representation ?: return
+        val hash = MessageDigest.getInstance("SHA-256")
+        result.inputStream().use { input ->
+            val buf = ByteArray(OnlineDownloadPolicy.BUFFER_BYTES)
+            while (true) {
+                if (!active()) throw DownloadPaused()
+                val n = input.read(buf)
+                if (n < 0) break
+                hash.update(buf, 0, n)
+            }
+        }
+        if (hash.digest().hex() != expected) {
+            store.reset()
+            throw IOException("Representation digest mismatch")
+        }
+    }
+
     private fun transient(e: IOException) = e is SocketTimeoutException || e is SocketException || e is EOFException
 
     private fun runOnce(url: String, store: DownloadCheckpointStore, maxBytes: Long,
@@ -270,10 +273,11 @@ internal class OnlineDownloadTransfer(private val transport: DownloadTransport,
             " validator=" + OnlineDownloadPolicy.validatorKind(saved?.etag) + " parallel=" + parallel)
         // A completed private track belongs to its job's immutable selected identity.
         if (saved?.complete == true && saved.bytes in 1..maxBytes && store.partial.length() == saved.bytes) return store.partial
-        if (parallel && saved != null && saved.savedBytes > 0 && saved.bytes < saved.total &&
+        if (saved != null && (parallel || saved.blocks.isNotEmpty()) && saved.savedBytes > 0 && saved.bytes < saved.total &&
             saved.total <= maxBytes && saved.etag != null) {
             diagnostic("mode=verified-block-resume")
-            OnlineDownloadParallel(transport, diagnostic).tryRun(url, store, maxBytes, active, progress, saved, full = {
+            OnlineDownloadParallel(transport, diagnostic, if (parallel) OnlineDownloadPolicy.MAX_CONNECTIONS else 1)
+                .tryRun(url, store, maxBytes, active, progress, saved, full = {
                 receiveFull(it, store, saved, maxBytes, active, progress)
             })?.let { return it }
             // Changed or unavailable representation: do not reuse sparse blocks.
@@ -289,10 +293,7 @@ internal class OnlineDownloadTransfer(private val transport: DownloadTransport,
                     " validator=" + OnlineDownloadPolicy.validatorKind(response.validator))
                 if (decision == OnlineDownloadPolicy.Decision.ACCEPT && sameResource) {
                     diagnostic("mode=verified-resume")
-                    val prefixOnly = saved.copy(resource = digest(response.resource), blocks = emptyList())
-                    // Invalidate sparse metadata before truncation, including on process death.
-                    if (saved.blocks.isNotEmpty()) store.write(prefixOnly)
-                    return copy(response, store, prefixOnly, maxBytes, active, progress)
+                    return copy(response, store, saved.copy(resource = digest(response.resource)), maxBytes, active, progress)
                 }
                 if (decision == OnlineDownloadPolicy.Decision.REJECT) throw DownloadHttpFailure(response.code)
                 // A changed resource or a non-resumable response must never be appended.
@@ -320,7 +321,7 @@ internal class OnlineDownloadTransfer(private val transport: DownloadTransport,
         saved: DownloadCheckpoint?, maxBytes: Long, active: () -> Boolean,
         progress: (Long, Long) -> Unit): File {
         if (response.code != 200) throw DownloadHttpFailure(response.code)
-        if (!isOnlineMediaUrl(response.resource) || (!response.encoding.isNullOrBlank() && !response.encoding.equals("identity", true)))
+        if (response.contentRange != null || !isOnlineMediaUrl(response.resource) || (!response.encoding.isNullOrBlank() && !response.encoding.equals("identity", true)))
             throw IOException("Unexpected download representation")
         val total = response.length ?: -1L
         if (total == 0L || total < -1 || total > maxBytes) throw IOException("Invalid or excessive file size")
@@ -336,7 +337,10 @@ internal class OnlineDownloadTransfer(private val transport: DownloadTransport,
         try {
             copy(response, target, initial, maxBytes, active, progress)
         } finally {
-            if (target !== store) store.adopt(target, requireNotNull(saved))
+            if (target !== store) {
+                if (target.read()?.complete == true) verifyRepresentation(target, target.partial, active)
+                store.adopt(target, requireNotNull(saved))
+            }
         }
         return store.partial
     }

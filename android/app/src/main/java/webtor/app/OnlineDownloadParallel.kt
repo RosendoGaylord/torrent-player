@@ -9,7 +9,8 @@ import us.shandian.giga.get.CineTorDownloadMission
 import us.shandian.giga.get.CineTorDownloadRunnable
 
 /** NewPipe-derived continuous block workers; validated prefix and sparse blocks are checkpointed. */
-internal class OnlineDownloadParallel(private val transport: DownloadTransport, private val diagnostic: (String) -> Unit = {}) {
+internal class OnlineDownloadParallel(private val transport: DownloadTransport, private val diagnostic: (String) -> Unit = {},
+    private val maxWorkers: Int = OnlineDownloadPolicy.MAX_CONNECTIONS) {
     private fun digest(url: String) = MessageDigest.getInstance("SHA-256")
         .digest(url.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it.toInt() and 255) }
 
@@ -48,17 +49,23 @@ internal class OnlineDownloadParallel(private val transport: DownloadTransport, 
             val checkpoint = DownloadCheckpoint(digest(response.resource), tag, parsed.total, 0, false,
                 representation = saved?.representation ?: response.representation)
             val readStart = System.nanoTime()
-            val bytes = readExact(response, expected.length.toInt(), active) { data, count ->
-                // The initial request can itself be very slow. Save a verified
-                // prefix on cancellation, but never mark an incomplete block done.
-                if (count > 0 && count < expected.length && !active()) {
-                    if (saved == null) store.reset()
+            var durable = 0
+            var synced = readStart
+            val bytes = readExact(response, expected.length.toInt(), active) { data, count, interrupted ->
+                // Keep the slow first request recoverable before a worker can start.
+                if (count > durable && count < expected.length &&
+                    (interrupted || System.nanoTime() - synced >= 2_000_000_000L)) {
+                    if (saved == null && durable == 0) store.reset()
                     RandomAccessFile(store.partial, "rw").use {
-                        it.seek(start)
-                        it.write(data, 0, count)
+                        it.seek(start + durable)
+                        it.write(data, durable, count - durable)
                         it.fd.sync()
                     }
-                    store.write(checkpoint.copy(bytes = start + count, blocks = saved?.blocks.orEmpty()))
+                    val partial = checkpoint.copy(bytes = start + count, blocks = saved?.blocks.orEmpty())
+                    store.write(partial)
+                    durable = count
+                    synced = System.nanoTime()
+                    if (!interrupted) progress(partial.savedBytes, parsed.total)
                 }
             }
             val readNs = System.nanoTime() - readStart
@@ -133,7 +140,7 @@ internal class OnlineDownloadParallel(private val transport: DownloadTransport, 
                     }
                 })
             mission.setRequestBlocks(span)
-            val count = minOf(OnlineDownloadPolicy.MAX_CONNECTIONS.toLong(),
+            val count = minOf(maxWorkers.toLong(),
                 (total - first.savedBytes - 1) / OnlineDownloadPolicy.BLOCK_BYTES + 1).toInt()
             diagnostic("mode=verified-ranges workers=$count blocksPerRequest=$span")
             val workers = List(count) { CineTorDownloadRunnable(mission, it + 1) }
@@ -179,7 +186,7 @@ internal class OnlineDownloadParallel(private val transport: DownloadTransport, 
     }
 
     private fun readExact(response: DownloadResponse, size: Int, active: () -> Boolean,
-        interrupted: (ByteArray, Int) -> Unit = { _, _ -> }): ByteArray {
+        onPrefix: ((ByteArray, Int, Boolean) -> Unit)? = null): ByteArray {
         val bytes = ByteArray(size)
         var offset = 0
         try {
@@ -190,9 +197,11 @@ internal class OnlineDownloadParallel(private val transport: DownloadTransport, 
                 if (n < 0) throw EOFException("Truncated range")
                 if (n == 0) throw IOException("Empty range read")
                 offset += n
+                onPrefix?.invoke(bytes, offset, false)
             }
         } catch (e: IOException) {
-            interrupted(bytes, offset)
+            if (e is DownloadPaused || !active() || e is EOFException || e is java.net.SocketException || e is java.net.SocketTimeoutException)
+                onPrefix?.invoke(bytes, offset, true)
             throw e
         }
         if (!active()) throw DownloadPaused()

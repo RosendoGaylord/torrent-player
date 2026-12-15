@@ -122,7 +122,10 @@ class OnlineDownloadParallelTest {
         assertArrayEquals(small, worker.run(url, store, 3_000_000).readBytes())
     }
 
-    @Test fun persistedSparseBlocksAreNotDownloadedAgain() = withStore { store ->
+    @Test fun persistedSparseBlocksAreNotDownloadedAgain() = sparseResume(true)
+    @Test fun switchingToRateLimitKeepsSparseBlocks() = sparseResume(false)
+
+    private fun sparseResume(parallel: Boolean) = withStore { store ->
         val b = OnlineDownloadPolicy.BLOCK_BYTES
         val hash = java.security.MessageDigest.getInstance("SHA-256").digest(url.toByteArray())
             .joinToString("") { "%02x".format(it.toInt() and 255) }
@@ -139,7 +142,7 @@ class OnlineDownloadParallelTest {
             assertEquals(tag, etag)
             requested.add(r.first)
             response(r)
-        }, true)
+        }, parallel)
         assertArrayEquals(data, worker.run(url, store, 3_000_000).readBytes())
         assertFalse(requested.contains(2 * b))
         assertFalse(requested.contains(0L))

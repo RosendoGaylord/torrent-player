@@ -109,6 +109,17 @@ class OnlineDownloadRecoveryTest {
         } finally { dir.deleteRecursively() }
     }
 
+    @Test fun badReplacementCannotDestroyOriginal() = paused(proof = null) { dir, saved ->
+        val worker = OnlineDownloadTransfer(DownloadTransport { url, _, _ ->
+            response(url, null, bytes = ByteArray(data.size))
+        })
+        try {
+            worker.run(renewed, DownloadCheckpointStore(dir), 4000000)
+            fail("Digest mismatch")
+        } catch (e: IOException) { assertEquals("Representation digest mismatch", e.message) }
+        assertEquals(saved, DownloadCheckpointStore(dir).verified { true })
+    }
+
     @Test fun corruptPartialNeverAppended() = paused { dir, _ ->
         val store = DownloadCheckpointStore(dir)
         RandomAccessFile(store.partial, "rw").use { it.write(99) }
