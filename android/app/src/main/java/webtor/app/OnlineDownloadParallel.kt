@@ -44,9 +44,11 @@ internal class OnlineDownloadParallel(private val transport: DownloadTransport) 
 
             var committed = firstBytes
             var lastCheckpoint = System.nanoTime()
+            val isTransferActive = active
+            val reportProgress = progress
             val mission = CineTorDownloadMission(total, OnlineDownloadPolicy.BLOCK_BYTES.toInt(), firstBytes,
                 object : CineTorDownloadMission.Transfer {
-                    override fun active(): Boolean = active()
+                    override fun active(): Boolean = isTransferActive()
                     override fun fetch(first: Long, last: Long): ByteArray {
                         checkActive()
                         val range = OnlineDownloadPolicy.ByteRange(first, last)
@@ -56,7 +58,7 @@ internal class OnlineDownloadParallel(private val transport: DownloadTransport) 
                                 OnlineDownloadPolicy.validateResume(range, total, checkpoint.etag, response.code,
                                     response.contentRange, response.etag, response.length, response.encoding) != OnlineDownloadPolicy.Decision.ACCEPT)
                                 throw IOException("Range representation changed")
-                            readExact(response, range.length.toInt(), active)
+                            readExact(response, range.length.toInt(), isTransferActive)
                         }
                     }
                     override fun write(offset: Long, data: ByteArray) {
@@ -72,7 +74,7 @@ internal class OnlineDownloadParallel(private val transport: DownloadTransport) 
                             committed = contiguousBytes
                             lastCheckpoint = System.nanoTime()
                         }
-                        progress(contiguousBytes, total)
+                        reportProgress(contiguousBytes, total)
                     }
                 })
             val workers = List(OnlineDownloadPolicy.MAX_CONNECTIONS) { CineTorDownloadRunnable(mission, it + 1) }
