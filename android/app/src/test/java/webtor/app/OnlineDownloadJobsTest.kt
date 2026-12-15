@@ -12,6 +12,27 @@ class OnlineDownloadJobsTest {
     private val audio = DownloadTrackKey("140", DownloadTrackKind.AUDIO, DownloadFormat.M4A, "aac")
     private val video = DownloadTrackKey("137", DownloadTrackKind.VIDEO, DownloadFormat.MP4, "avc", 1080)
 
+    @Test fun twoIndependentClaimsWithPauseDrainAndCrashRecovery() {
+        val dir = kotlin.io.path.createTempDirectory().toFile()
+        try {
+            val q = OnlineDownloadJobs(dir)
+            val first = q.add(page, "A", DownloadChoice(video, audio))
+            val second = q.add(page, "B", DownloadChoice(audio))
+            val third = q.add(page, "C", DownloadChoice(audio))
+            assertEquals(first.id, q.claim(2)?.id)
+            assertEquals(second.id, q.claim(2)?.id)
+            assertNull(q.claim(2))
+            assertNull(q.change(third.id, DownloadJobState.RUNNING))
+            assertNotNull(q.change(first.id, DownloadJobState.PAUSED))
+            assertEquals(DownloadJobState.RUNNING, q.list().single { it.id == second.id }.state)
+            assertNotNull(q.change(first.id, DownloadJobState.QUEUED))
+            assertEquals(third.id, q.claim(2, setOf(first.id))?.id)
+            val recovered = OnlineDownloadJobs(dir)
+            assertEquals(2, recovered.list().count { it.state == DownloadJobState.PAUSED })
+            assertEquals(first.id, recovered.claim(2)?.id)
+        } finally { dir.deleteRecursively() }
+    }
+
     @Test fun queueRecoveryAndInvalidTransitions() {
         val dir = kotlin.io.path.createTempDirectory().toFile()
         try {
