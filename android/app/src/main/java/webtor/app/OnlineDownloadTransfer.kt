@@ -1,0 +1,145 @@
+package webtor.app
+
+import java.io.Closeable
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.io.IOException
+import java.io.InputStream
+import java.io.RandomAccessFile
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
+
+/** One owner per app-private track directory. No signed URLs stored on disk. */
+internal data class DownloadCheckpoint(val resource: String, val etag: String?, val total: Long,
+    val bytes: Long, val complete: Boolean)
+internal class DownloadCheckpointStore(private val directory: File) {
+    val partial = File(directory, "track.part")
+    private val state = File(directory, "checkpoint")
+    private val next = File(directory, "checkpoint.tmp")
+    init { require(directory.isDirectory || directory.mkdirs()) }
+    fun read(): DownloadCheckpoint? = try {
+        DataInputStream(FileInputStream(state)).use { input ->
+            if (input.readInt() != 1) throw IOException("Unknown checkpoint")
+            val key = input.readUTF()
+            val etag = input.readUTF().ifEmpty { null }
+            val total = input.readLong()
+            val bytes = input.readLong()
+            val done = input.readBoolean()
+            DownloadCheckpoint(key, etag, total, bytes, done).takeIf {
+                key.matches(Regex("[0-9a-f]{64}")) && (etag == null || OnlineDownloadPolicy.strongEtag(etag) == etag) &&
+                    total >= -1 && bytes >= 0 && (total == -1L || bytes <= total) &&
+                    (!done || total == bytes) && input.read() == -1 && partial.isFile && partial.length() >= bytes
+            }
+        }
+    } catch (_: IOException) { null }
+    fun write(value: DownloadCheckpoint) {
+        FileOutputStream(next).use { file ->
+            val out = DataOutputStream(file)
+            out.writeInt(1); out.writeUTF(value.resource); out.writeUTF(value.etag.orEmpty())
+            out.writeLong(value.total); out.writeLong(value.bytes); out.writeBoolean(value.complete)
+            out.flush(); file.fd.sync()
+        }
+        Files.move(next.toPath(), state.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+    }
+    fun reset() {
+        // Invalidate the checkpoint before removing or truncating bytes.
+        Files.deleteIfExists(state.toPath())
+        Files.deleteIfExists(next.toPath())
+        RandomAccessFile(partial, "rw").use { it.setLength(0); it.fd.sync() }
+    }
+}
+
+internal interface DownloadResponse : Closeable {
+    val code: Int
+    val resource: String // exact final HTTPS URL, memory only
+    val etag: String?
+    val contentRange: String?
+    val length: Long?
+    val encoding: String?
+    val body: InputStream
+}
+internal fun interface DownloadTransport {
+    fun open(url: String, range: OnlineDownloadPolicy.ByteRange?, etag: String?): DownloadResponse
+}
+internal class DownloadHttpFailure(val status: Int) : IOException("Download HTTP $status")
+internal class DownloadPaused : IOException("Download paused")
+
+/** A bounded sequential worker. Higher-level scheduling and cancellation of blocked calls are separate. */
+internal class OnlineDownloadTransfer(private val transport: DownloadTransport) {
+    private fun digest(url: String) = MessageDigest.getInstance("SHA-256")
+        .digest(url.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it.toInt() and 255) }
+
+    fun run(url: String, store: DownloadCheckpointStore, maxBytes: Long,
+        active: () -> Boolean = { true }, progress: (Long, Long) -> Unit = { _, _ -> }): File {
+        require(isOnlineMediaUrl(url) && maxBytes > 0)
+        fun checkActive() { if (!active()) throw DownloadPaused() }
+        checkActive()
+        val saved = store.read()
+        // A completed private track belongs to its job's immutable selected identity.
+        if (saved?.complete == true && saved.bytes in 1..maxBytes && store.partial.length() == saved.bytes) return store.partial
+        if (saved != null && saved.bytes > 0 && saved.bytes < saved.total && saved.total <= maxBytes && saved.etag != null) {
+            val range = OnlineDownloadPolicy.ByteRange(saved.bytes, saved.total - 1)
+            transport.open(url, range, saved.etag).use { response ->
+                val decision = OnlineDownloadPolicy.validateResume(range, saved.total, saved.etag, response.code,
+                    response.contentRange, response.etag, response.length, response.encoding)
+                if (decision == OnlineDownloadPolicy.Decision.ACCEPT && isOnlineMediaUrl(response.resource) && digest(response.resource) == saved.resource) {
+                    return copy(response, store, saved, maxBytes, active, progress)
+                }
+                if (decision == OnlineDownloadPolicy.Decision.REJECT) throw DownloadHttpFailure(response.code)
+                // A changed resource or a non-resumable response must never be appended.
+            }
+        }
+        checkActive()
+        transport.open(url, null, null).use { response ->
+            if (response.code != 200) throw DownloadHttpFailure(response.code)
+            if (!isOnlineMediaUrl(response.resource) || (!response.encoding.isNullOrBlank() && !response.encoding.equals("identity", true)))
+                throw IOException("Unexpected download representation")
+            val total = response.length ?: -1L
+            if (total == 0L || total < -1 || total > maxBytes) throw IOException("Invalid or excessive file size")
+            store.reset()
+            val initial = DownloadCheckpoint(digest(response.resource), OnlineDownloadPolicy.strongEtag(response.etag), total, 0, false)
+            store.write(initial)
+            return copy(response, store, initial, maxBytes, active, progress)
+        }
+    }
+
+    private fun copy(response: DownloadResponse, store: DownloadCheckpointStore, initial: DownloadCheckpoint,
+        maxBytes: Long, active: () -> Boolean, progress: (Long, Long) -> Unit): File {
+        RandomAccessFile(store.partial, "rw").use { file ->
+            file.setLength(initial.bytes); file.seek(initial.bytes)
+            var written = initial.bytes
+            var committed = written
+            val buffer = ByteArray(OnlineDownloadPolicy.BUFFER_BYTES)
+            fun checkpoint() {
+                file.fd.sync()
+                store.write(initial.copy(bytes = written))
+                committed = written
+            }
+            try {
+                while (true) {
+                    if (!active()) throw DownloadPaused()
+                    val n = response.body.read(buffer)
+                    if (n == -1) break
+                    if (n == 0) throw IOException("Empty read")
+                    if (n.toLong() > maxBytes - written || (initial.total >= 0 && n.toLong() > initial.total - written))
+                        throw IOException("Response exceeds expected size")
+                    file.write(buffer, 0, n); written += n
+                    if (written - committed >= OnlineDownloadPolicy.BLOCK_BYTES) checkpoint()
+                    progress(written, initial.total)
+                }
+                if (!active()) throw DownloadPaused()
+                if (written == 0L || (initial.total >= 0 && written != initial.total)) throw IOException("Incomplete download")
+                file.fd.sync()
+                store.write(initial.copy(total = written, bytes = written, complete = true))
+            } catch (e: DownloadPaused) {
+                if (written > committed && (initial.total < 0 || written < initial.total)) checkpoint()
+                throw e
+            }
+        }
+        return store.partial
+    }
+}
