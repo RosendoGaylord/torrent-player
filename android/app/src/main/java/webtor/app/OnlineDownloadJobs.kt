@@ -10,6 +10,9 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.UUID
 
+/** Durable bytes, not a promise that a refreshed server URL can resume. */
+internal data class OnlineDownloadSavedProgress(val bytes: Long, val total: Long?)
+
 internal enum class DownloadJobState { QUEUED, RUNNING, PAUSED, FAILED, READY }
 internal data class OnlineDownloadJob(val id: String, val page: String, val title: String,
     val choice: DownloadChoice, val state: DownloadJobState = DownloadJobState.QUEUED)
@@ -56,6 +59,26 @@ internal class OnlineDownloadJobs(private val root: File) {
         require(jobs.any { it.id == id })
         return File(root, id).also { require(it.isDirectory || it.mkdirs()) }
     }
+    @Synchronized fun savedProgress(id: String): OnlineDownloadSavedProgress? {
+        val job = jobs.firstOrNull { it.id == id } ?: return null
+        val dir = File(root, id)
+        if (job.state == DownloadJobState.READY) {
+            val output = File(dir, "media." + job.choice.primary.format.extension)
+            val size = output.length()
+            return if (output.isFile && size > 0) OnlineDownloadSavedProgress(size, size) else null
+        }
+        val count = if (job.choice.secondary == null) 1 else 2
+        val checkpoints = (0 until count).map { index ->
+            val trackDir = File(dir, "track-$index")
+            if (trackDir.isDirectory) DownloadCheckpointStore(trackDir).read() else null
+        }
+        if (checkpoints.all { it == null }) return null
+        val bytes = checkpoints.sumOf { it?.savedBytes ?: 0L }
+        val total = if (checkpoints.all { it != null && it.total > 0 })
+            checkpoints.sumOf { requireNotNull(it).total } else null
+        return OnlineDownloadSavedProgress(bytes, total)
+    }
+
     @Synchronized fun remove(id: String): Boolean {
         val job = jobs.firstOrNull { it.id == id } ?: return false
         if (job.state == DownloadJobState.RUNNING) return false

@@ -118,6 +118,7 @@ fun LibraryScreen(
     val streamPrefs = remember { streamCtx.getSharedPreferences("torrent_search_prefs", android.content.Context.MODE_PRIVATE) }
     var streamMode by remember { mutableStateOf(streamPrefs.getBoolean("stream_mode", false)) }
     var activeTab by rememberSaveable { mutableStateOf(0) }
+    var onlineDownloads by rememberSaveable { mutableStateOf(false) }
     var previousPrimaryTab by rememberSaveable { mutableStateOf(0) }
     val onlineStateHolder = rememberSaveableStateHolder()
     var onlineOptionsOpen by remember { mutableStateOf(false) }
@@ -131,6 +132,7 @@ fun LibraryScreen(
 
     val inSelectionMode = selectedKeys.isNotEmpty()
     BackHandler(enabled = activeTab == 2 && !inSelectionMode) { activeTab = previousPrimaryTab }
+    BackHandler(enabled = activeTab == 1 && onlineDownloads && !inSelectionMode) { onlineDownloads = false }
     val listState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
 
     LaunchedEffect(state.message) {
@@ -248,7 +250,7 @@ fun LibraryScreen(
                         if (activeTab == 2) {
                             OnlineOptionsButton(onClick = { onlineOptionsOpen = true })
                         }
-                        if (activeTab == 1) {
+                        if (activeTab == 1 && !onlineDownloads) {
                         val layout = state.homeLayout
                         IconButton(
                             onClick = {
@@ -281,7 +283,7 @@ fun LibraryScreen(
             }
         },
         floatingActionButton = {
-            if (!inSelectionMode && activeTab == 1 && state.library.isNotEmpty()) {
+            if (!inSelectionMode && activeTab == 1 && !onlineDownloads && state.library.isNotEmpty()) {
                 ExtendedFloatingActionButton(
                     modifier = Modifier.padding(bottom = 78.dp),
                     onClick = onAdd,
@@ -305,6 +307,15 @@ fun LibraryScreen(
                     .then(if (liveBackdrop == null) Modifier.haze(state = hazeState) else Modifier.captureGlassBackdrop(liveBackdrop))
                     .padding(top = padding.calculateTopPadding()),
             ) {
+            if (activeTab == 1 && !inSelectionMode) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FilterChip(selected = !onlineDownloads, onClick = { onlineDownloads = false }, label = { Text("Torrents") })
+                    FilterChip(selected = onlineDownloads, onClick = { onlineDownloads = true }, label = { Text("Online downloads") })
+                }
+            }
             if (activeTab == 0 && !inSelectionMode) {
                 SearchTabContent(
                     streamMode = streamMode,
@@ -331,6 +342,11 @@ fun LibraryScreen(
                         onDismissOptions = { onlineOptionsOpen = false },
                     )
                 }
+            } else if (activeTab == 1 && onlineDownloads && !inSelectionMode) {
+                OnlineDownloadsPanel(
+                    modifier = Modifier.fillMaxSize(),
+                    bottomContentPadding = 112.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+                )
             } else {
         val smallLayout = state.homeLayout == HomeLayout.Small
         LazyColumn(

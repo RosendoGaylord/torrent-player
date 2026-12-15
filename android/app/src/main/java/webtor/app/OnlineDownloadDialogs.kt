@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.*
 import java.io.FileInputStream
 import java.io.IOException
@@ -54,7 +55,7 @@ private fun DownloadTrackKey.supportedSecondary(): Boolean =
     format != DownloadFormat.WEBM_AUDIO || codec.startsWith("vorbis", true) || Build.VERSION.SDK_INT >= 29
 
 @Composable
-internal fun OnlineDownloadDialog(item: OnlineResult, onDismiss: () -> Unit, onManage: () -> Unit) {
+internal fun OnlineDownloadDialog(item: OnlineResult, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var catalog by remember(item.page) { mutableStateOf<OnlineDownloadCatalog?>(null) }
@@ -125,7 +126,7 @@ internal fun OnlineDownloadDialog(item: OnlineResult, onDismiss: () -> Unit, onM
                         withContext(Dispatchers.IO) { OnlineDownloadRuntime.jobs(context).add(chosen.page, chosen.title, selected) }
                         try { OnlineDownloadRuntime.start(context) }
                         catch (_: RuntimeException) { /* Saved queue can be started manually. */ }
-                        onManage()
+                        onDismiss()
                     } catch (e: CancellationException) { throw e }
                     catch (_: Exception) { error = "Could not save download request." }
                     finally { adding = false }
@@ -137,9 +138,21 @@ internal fun OnlineDownloadDialog(item: OnlineResult, onDismiss: () -> Unit, onM
 
 @Composable
 internal fun OnlineDownloadsDialog(onDismiss: () -> Unit) {
+    OnlineDownloadsContent(onDismiss = onDismiss)
+}
+
+@Composable
+internal fun OnlineDownloadsPanel(modifier: Modifier = Modifier, bottomContentPadding: Dp = 0.dp) {
+    OnlineDownloadsContent(embedded = true, modifier = modifier, bottomContentPadding = bottomContentPadding, onDismiss = {})
+}
+
+@Composable
+private fun OnlineDownloadsContent(embedded: Boolean = false, modifier: Modifier = Modifier,
+    bottomContentPadding: Dp = 0.dp, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var jobs by remember { mutableStateOf<List<OnlineDownloadJob>>(emptyList()) }
+    var saved by remember { mutableStateOf<Map<String, OnlineDownloadSavedProgress>>(emptyMap()) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var exporting by remember { mutableStateOf<OnlineDownloadJob?>(null) }
@@ -187,9 +200,20 @@ internal fun OnlineDownloadsDialog(onDismiss: () -> Unit) {
             }
         }
     }
+    suspend fun refreshJobs() {
+        val snapshot = withContext(Dispatchers.IO) {
+            val repository = OnlineDownloadRuntime.jobs(context)
+            val entries = repository.list()
+            entries to entries.mapNotNull { job ->
+                repository.savedProgress(job.id)?.let { job.id to it }
+            }.toMap()
+        }
+        jobs = snapshot.first
+        saved = snapshot.second
+    }
     LaunchedEffect(Unit) {
         while (true) {
-            try { jobs = withContext(Dispatchers.IO) { OnlineDownloadRuntime.jobs(context).list() } }
+            try { refreshJobs() }
             catch (e: CancellationException) { throw e }
             catch (_: Exception) { error = "Could not read the saved downloads."; break }
             delay(700)
@@ -199,16 +223,18 @@ internal fun OnlineDownloadsDialog(onDismiss: () -> Unit) {
         if (busy) return
         busy = true
         scope.launch {
-            try { block(); jobs = withContext(Dispatchers.IO) { OnlineDownloadRuntime.jobs(context).list() } }
+            try { block(); refreshJobs() }
             catch (e: CancellationException) { throw e }
             catch (_: Exception) { error = "Download action could not be completed." }
             finally { busy = false }
         }
     }
-    AlertDialog(onDismissRequest = { if (!busy && exporting == null) onDismiss() },
-        title = { Text("Online downloads") },
-        text = {
-            LazyColumn(Modifier.heightIn(max = 400.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val downloadList: @Composable () -> Unit = {
+            LazyColumn(
+                modifier = if (embedded) modifier else Modifier.heightIn(max = 400.dp),
+                contentPadding = if (embedded) PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomContentPadding) else PaddingValues(0.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 error?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
                 item {
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -243,14 +269,31 @@ internal fun OnlineDownloadsDialog(onDismiss: () -> Unit) {
                         Text(job.title, style = MaterialTheme.typography.titleSmall)
                         Text(job.choice.primary.label(), style = MaterialTheme.typography.labelSmall)
                         Text(job.state.name.lowercase().replaceFirstChar { it.uppercase() })
-                        if (job.state == DownloadJobState.RUNNING) {
-                            if (live != null && live.total > 0) LinearProgressIndicator(progress = { (live.bytes.toDouble() / live.total).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
-                            else LinearProgressIndicator(Modifier.fillMaxWidth())
-                            live?.let { Text(android.text.format.Formatter.formatFileSize(context, it.bytes) + " · " +
-                                android.text.format.Formatter.formatFileSize(context, it.speed) + "/s")
-                                OnlineDownloadRate.etaSeconds(it.bytes, it.total, it.speed)?.let { seconds ->
-                                    Text("ETA: " + (seconds / 60) + "m " + (seconds % 60) + "s", style = MaterialTheme.typography.labelSmall)
-                                }
+                        val durable = saved[job.id]
+                        val bytes = live?.bytes ?: durable?.bytes
+                        // A split-track total is known only once both lengths are known.
+                        val total = live?.total?.takeIf { it > 0 } ?: durable?.total
+                        val fraction = if (bytes != null && total != null && total > 0 && bytes in 0L..total)
+                            (bytes.toDouble() / total).toFloat() else null
+                        if (fraction != null) {
+                            LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+                        } else if (job.state == DownloadJobState.RUNNING) {
+                            LinearProgressIndicator(Modifier.fillMaxWidth())
+                        }
+                        if (bytes != null) {
+                            val formatter = android.text.format.Formatter.formatFileSize(context, bytes)
+                            val size = if (fraction != null && total != null) {
+                                formatter + " / " + android.text.format.Formatter.formatFileSize(context, total) +
+                                    " · " + (fraction * 100).toInt() + "%"
+                            } else formatter + if (job.state == DownloadJobState.READY) "" else " · total unknown"
+                            Text(if (job.state in setOf(DownloadJobState.PAUSED, DownloadJobState.FAILED)) "Saved: " + size else size)
+                            if (job.state in setOf(DownloadJobState.PAUSED, DownloadJobState.FAILED) && bytes > 0)
+                                Text("Resume depends on server file validation.", style = MaterialTheme.typography.labelSmall)
+                        }
+                        live?.let {
+                            Text(android.text.format.Formatter.formatFileSize(context, it.speed) + "/s")
+                            OnlineDownloadRate.etaSeconds(it.bytes, it.total, it.speed)?.let { seconds ->
+                                Text("ETA: " + (seconds / 60) + "m " + (seconds % 60) + "s", style = MaterialTheme.typography.labelSmall)
                             }
                         }
                         Row {
@@ -281,8 +324,15 @@ internal fun OnlineDownloadsDialog(onDismiss: () -> Unit) {
                     }
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = onDismiss, enabled = !busy && exporting == null) { Text("Close") } })
+    }
+    if (embedded) {
+        downloadList()
+    } else {
+        AlertDialog(onDismissRequest = { if (!busy && exporting == null) onDismiss() },
+            title = { Text("Online downloads") },
+            text = downloadList,
+            confirmButton = { TextButton(onClick = onDismiss, enabled = !busy && exporting == null) { Text("Close") } })
+    }
     deleting?.let { job ->
         AlertDialog(onDismissRequest = { deleting = null }, title = { Text("Remove download?") },
             text = { Text("This deletes the private download and partial files. Exported copies are not affected.") },

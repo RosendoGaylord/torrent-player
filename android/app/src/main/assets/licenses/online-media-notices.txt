@@ -2,3 +2,6 @@ CineTor online media includes NewPipeExtractor v0.27.1, GPL-3.0-or-later. Upstre
 CineTor corresponding source and build configuration: https://github.com/RosendoGaylord/torrent-player
 GPL text: NewPipeExtractor-GPL-3.0.txt
 Android Media3 is Apache-2.0. See source repository docs/ONLINE_MEDIA.md. Existing original notices remain applicable.
+
+CineTor v168 development: NewPipe v0.29.3 (Team NewPipe/Giga contributors, GPLv3), pinned commit 8e15d04efea1285839c9e1f9fcd0792d8476770b. Original media stream parsers/writers and SharpStream are reused; CineTor's NewPipeDownloadMuxer adapter supplies bounded private storage and cancellation. Source, GPL text, upstream blob manifest and changes: https://github.com/RosendoGaylord/torrent-player/tree/cinetor/v168-newpipe-download-port/third_party/newpipe-download/v0.29.3 ; upstream: https://github.com/TeamNewPipe/NewPipe/tree/8e15d04efea1285839c9e1f9fcd0792d8476770b . No warranty; full corresponding source required for distribution.
+NewPipe original GPL text: NewPipe-GPL-3.0.txt. The adapted CineTorDownloadMission and CineTorDownloadRunnable are derived from NewPipe's GPLv3 mission/block worker; their source headers and original upstream copies document attribution. No change to original component grants.

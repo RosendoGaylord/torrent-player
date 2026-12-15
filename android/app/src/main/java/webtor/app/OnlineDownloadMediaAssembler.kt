@@ -102,6 +102,19 @@ internal object OnlineDownloadMediaAssembler : OnlineDownloadAssembler {
         } else {
             // Exact sample size is available on API 28+. Never guess and truncate older devices' samples.
             if (Build.VERSION.SDK_INT < 28) throw IOException("This media combination requires Android 9 or newer")
+            // Use the original NewPipe writers for separate streams and DASH M4A.
+            // Preserve the existing platform muxer as a compatibility fallback.
+            try {
+                NewPipeDownloadMuxer.assemble(choice, inputs, output, active)
+                requireContainer(output, primary.format)
+                if (verify(output, kinds, active) != expected) throw IOException("NewPipe sample counts differ")
+                return
+            } catch (e: DownloadPaused) { throw e }
+            catch (e: Exception) {
+                activeOrThrow(active)
+                if (output.exists() && !output.delete()) throw IOException("Could not clear invalid staging output")
+                android.util.Log.i("CineTorDownload", "NewPipe mux fallback: " + e.javaClass.simpleName)
+            }
             mux(choice, inputs, output, active)
         }
         requireContainer(output, primary.format)
