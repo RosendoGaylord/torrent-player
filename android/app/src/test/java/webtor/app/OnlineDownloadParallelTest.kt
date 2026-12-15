@@ -60,7 +60,7 @@ class OnlineDownloadParallelTest {
                 calls++; response(if (ignored) null else range, validator = null)
             }, true)
             assertArrayEquals(data, worker.run(url, store, 3_000_000).readBytes())
-            assertEquals(2, calls)
+            assertEquals(if (ignored) 1 else 2, calls)
         }
     }
     @Test fun changedRepresentationRejectsBatch() = withStore { store ->

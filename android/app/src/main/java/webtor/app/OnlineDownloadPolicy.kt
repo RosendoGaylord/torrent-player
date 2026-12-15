@@ -19,6 +19,15 @@ internal object OnlineDownloadPolicy {
     data class RangeResponse(val range: ByteRange, val total: Long)
     enum class Decision { ACCEPT, RESTART, REJECT }
 
+    // Accept a single canonical SHA-256 dictionary member. Ambiguous or
+    // unsupported values simply cannot authorize cross-URL continuity.
+    fun representationHash(header: String): String? {
+        if (!Regex("sha-256=:[A-Za-z0-9+/]{43}=:").matches(header)) return null
+        val encoded = header.substring(9, header.length - 1)
+        val bytes = java.util.Base64.getDecoder().decode(encoded)
+        return bytes.takeIf { java.util.Base64.getEncoder().encodeToString(it) == encoded }?.hex()
+    }
+
     private val contentRange = Regex("bytes ([0-9]+)-([0-9]+)/([0-9]+)", RegexOption.IGNORE_CASE)
 
     fun parseRange(header: String?): RangeResponse? {

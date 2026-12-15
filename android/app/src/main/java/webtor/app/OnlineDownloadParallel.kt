@@ -8,28 +8,34 @@ import java.security.MessageDigest
 import us.shandian.giga.get.CineTorDownloadMission
 import us.shandian.giga.get.CineTorDownloadRunnable
 
-/** NewPipe-derived continuous block workers; only validated contiguous bytes are checkpointed. */
+/** NewPipe-derived continuous block workers; validated prefix and sparse blocks are checkpointed. */
 internal class OnlineDownloadParallel(private val transport: DownloadTransport, private val diagnostic: (String) -> Unit = {}) {
     private fun digest(url: String) = MessageDigest.getInstance("SHA-256")
         .digest(url.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it.toInt() and 255) }
 
     fun tryRun(url: String, store: DownloadCheckpointStore, maxBytes: Long,
-        active: () -> Boolean, progress: (Long, Long) -> Unit, saved: DownloadCheckpoint? = null): java.io.File? {
+        active: () -> Boolean, progress: (Long, Long) -> Unit, saved: DownloadCheckpoint? = null,
+        full: ((DownloadResponse) -> java.io.File)? = null): java.io.File? {
         fun checkActive() { if (!active() || Thread.currentThread().isInterrupted) throw DownloadPaused() }
         checkActive()
         val start = saved?.bytes ?: 0L
         val end = if (saved == null) OnlineDownloadPolicy.BLOCK_BYTES - 1 else
             minOf(saved.total - 1, (start / OnlineDownloadPolicy.BLOCK_BYTES + 1) * OnlineDownloadPolicy.BLOCK_BYTES - 1)
         val probe = OnlineDownloadPolicy.ByteRange(start, end)
+        var span = 1
         val initial = transport.open(url, probe, saved?.etag).use { response ->
             diagnostic("probe response=" + response.code + " validator=" + OnlineDownloadPolicy.validatorKind(response.validator) +
                 " resume=" + (saved != null))
+            if (response.code == 200 && full != null) return full(response)
             if (response.code in setOf(200, 412, 416)) return null
             if (response.code != 206) throw DownloadHttpFailure(response.code)
             val parsed = OnlineDownloadPolicy.parseRange(response.contentRange) ?: return null
-            val tag = response.validator ?: return null
+            val tag = response.validator ?: run {
+                diagnostic("fallback=no-strong-validator")
+                return null
+            }
             if (parsed.total > maxBytes || !isOnlineMediaUrl(response.resource)) return null
-            if (saved != null && (saved.resource != digest(response.resource) || saved.etag != tag ||
+            if (saved != null && (!saved.matchesResource(digest(response.resource), response) || saved.etag != tag ||
                 saved.total != parsed.total)) {
                 diagnostic("probe identity mismatch resource=" + (saved.resource != digest(response.resource)) +
                     " validator=" + (saved.etag != tag) + " total=" + (saved.total != parsed.total))
@@ -39,8 +45,30 @@ internal class OnlineDownloadParallel(private val transport: DownloadTransport, 
             val expected = OnlineDownloadPolicy.ByteRange(start, minOf(probe.last, parsed.total - 1))
             if (OnlineDownloadPolicy.validateResume(expected, parsed.total, tag, response.code,
                     response.contentRange, response.validator, response.length, response.encoding) != OnlineDownloadPolicy.Decision.ACCEPT) return null
-            Pair(DownloadCheckpoint(digest(response.resource), tag, parsed.total, 0, false),
-                readExact(response, expected.length.toInt(), active))
+            val checkpoint = DownloadCheckpoint(digest(response.resource), tag, parsed.total, 0, false,
+                representation = saved?.representation ?: response.representation)
+            val readStart = System.nanoTime()
+            val bytes = readExact(response, expected.length.toInt(), active) { data, count ->
+                // The initial request can itself be very slow. Save a verified
+                // prefix on cancellation, but never mark an incomplete block done.
+                if (count > 0 && count < expected.length && !active()) {
+                    if (saved == null) store.reset()
+                    RandomAccessFile(store.partial, "rw").use {
+                        it.seek(start)
+                        it.write(data, 0, count)
+                        it.fd.sync()
+                    }
+                    store.write(checkpoint.copy(bytes = start + count, blocks = saved?.blocks.orEmpty()))
+                }
+            }
+            val readNs = System.nanoTime() - readStart
+            // Amortize setup on fast bodies. Keep three independent work units
+            // available and bound each worker's allocation to 2 MiB.
+            val available = (parsed.total - expected.last - 1) / OnlineDownloadPolicy.BLOCK_BYTES
+            if (response.headerNanos > readNs && expected.length == OnlineDownloadPolicy.BLOCK_BYTES)
+                span = (available / OnlineDownloadPolicy.MAX_CONNECTIONS).coerceIn(1, 4).toInt()
+            diagnostic("protocol=${response.protocol} headersMs=${response.headerNanos / 1000000} probeReadMs=${readNs / 1000000}")
+            Pair(checkpoint, bytes)
         }
         val checkpoint = initial.first
         val total = checkpoint.total
@@ -79,7 +107,7 @@ internal class OnlineDownloadParallel(private val transport: DownloadTransport, 
                         val range = OnlineDownloadPolicy.ByteRange(first, last)
                         return transport.open(url, range, checkpoint.etag).use { response ->
                             if (response.code != 206) throw DownloadHttpFailure(response.code)
-                            if (!isOnlineMediaUrl(response.resource) || digest(response.resource) != checkpoint.resource ||
+                            if (!checkpoint.matchesResource(digest(response.resource), response) ||
                                 OnlineDownloadPolicy.validateResume(range, total, checkpoint.etag, response.code,
                                     response.contentRange, response.validator, response.length, response.encoding) != OnlineDownloadPolicy.Decision.ACCEPT)
                                 throw IOException("Range representation changed")
@@ -104,7 +132,11 @@ internal class OnlineDownloadParallel(private val transport: DownloadTransport, 
                         reportProgress(downloaded, total)
                     }
                 })
-            val workers = List(OnlineDownloadPolicy.MAX_CONNECTIONS) { CineTorDownloadRunnable(mission, it + 1) }
+            mission.setRequestBlocks(span)
+            val count = minOf(OnlineDownloadPolicy.MAX_CONNECTIONS.toLong(),
+                (total - first.savedBytes - 1) / OnlineDownloadPolicy.BLOCK_BYTES + 1).toInt()
+            diagnostic("mode=verified-ranges workers=$count blocksPerRequest=$span")
+            val workers = List(count) { CineTorDownloadRunnable(mission, it + 1) }
             var interrupted = false
             val started = ArrayList<Thread>()
             try {
@@ -146,16 +178,22 @@ internal class OnlineDownloadParallel(private val transport: DownloadTransport, 
         return store.partial
     }
 
-    private fun readExact(response: DownloadResponse, size: Int, active: () -> Boolean): ByteArray {
+    private fun readExact(response: DownloadResponse, size: Int, active: () -> Boolean,
+        interrupted: (ByteArray, Int) -> Unit = { _, _ -> }): ByteArray {
         val bytes = ByteArray(size)
         var offset = 0
-        while (offset < size) {
-            if (!active() || Thread.currentThread().isInterrupted) throw DownloadPaused()
-            val n = try { response.body.read(bytes, offset, minOf(OnlineDownloadPolicy.BUFFER_BYTES, size - offset)) }
-            catch (e: ProtocolException) { throw EOFException("Interrupted range body").apply { initCause(e) } }
-            if (n < 0) throw EOFException("Truncated range")
-            if (n == 0) throw IOException("Empty range read")
-            offset += n
+        try {
+            while (offset < size) {
+                if (!active() || Thread.currentThread().isInterrupted) throw DownloadPaused()
+                val n = try { response.body.read(bytes, offset, minOf(OnlineDownloadPolicy.BUFFER_BYTES, size - offset)) }
+                catch (e: ProtocolException) { throw EOFException("Interrupted range body").apply { initCause(e) } }
+                if (n < 0) throw EOFException("Truncated range")
+                if (n == 0) throw IOException("Empty range read")
+                offset += n
+            }
+        } catch (e: IOException) {
+            interrupted(bytes, offset)
+            throw e
         }
         if (!active()) throw DownloadPaused()
         if (response.body.read() != -1) throw IOException("Oversized range")

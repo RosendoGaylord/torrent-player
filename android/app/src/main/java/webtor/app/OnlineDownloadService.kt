@@ -139,7 +139,7 @@ class OnlineDownloadService : Service() {
                             val http = OnlineDownloadHttpTransport({ boundClient ?: AppDns.onlineClient() }, { rate.get() }, { running.get() && networkAllowed() })
                             transport.set(http)
                             if (!running.get()) http.cancel()
-                            var lastTime = 0L
+                            var lastTime = SystemClock.elapsedRealtime()
                             var lastBytes = 0L
                             // Preserve aggregate rate/priority behavior: parallel only with both caps disabled.
                             val parallel = options.limitKiB == 0 && !options.prioritizePlayback
@@ -149,13 +149,14 @@ class OnlineDownloadService : Service() {
                             try {
                                 val result = runner.runNext(limit, NewPipeMediaProvider::downloadCatalog, { running.get() && networkAllowed() }) { id, bytes, total ->
                                     val now = SystemClock.elapsedRealtime()
-                                    if (now - lastTime >= 1000) {
-                                        val speed = if (lastTime == 0L || bytes < lastBytes) 0L else
-                                            ((bytes - lastBytes).toDouble() * 1000 / (now - lastTime)).toLong()
+                                    if (now - lastTime >= 1000 || bytes == total) {
+                                        val received = http.received.get()
+                                        val speed = ((received - lastBytes).toDouble() * 1000 /
+                                            (now - lastTime).coerceAtLeast(1)).toLong()
                                         val p = OnlineDownloadProgress(id, bytes, total, speed)
                                         OnlineDownloadRuntime.update(p)
                                         notifications.notify(NOTIFICATION, notification(p))
-                                        lastTime = now; lastBytes = bytes
+                                        lastTime = now; lastBytes = received
                                     }
                                 }
                                 if (result == null) break
@@ -164,6 +165,7 @@ class OnlineDownloadService : Service() {
                                     break
                                 }
                             } finally {
+                                android.util.Log.i("CineTorDownload", http.summary())
                                 transport.compareAndSet(http, null)
                                 http.cancel()
                                 boundClient?.connectionPool?.evictAll()

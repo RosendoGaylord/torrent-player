@@ -3,13 +3,14 @@ on:
   push:
     branches:
       - cinetor/v169-resume-validator
+      - cinetor/download-recovery-audit
     paths:
       - 'android/**'
       - '.github/workflows/v169-download-check.yml'
 permissions:
   contents: read
 concurrency:
-  group: v169-download-check
+  group: v169-download-check-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   check:

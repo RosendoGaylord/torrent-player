@@ -24,6 +24,7 @@ public final class CineTorDownloadMission {
     static final class Block {
         int position;
         int done;
+        int last;
     }
 
     private final Object LOCK = new Object();
@@ -35,6 +36,13 @@ public final class CineTorDownloadMission {
     private final List<Throwable> failures = new ArrayList<>();
     private boolean stopped;
     private int nextCandidate;
+    private int span = 1;
+
+    /** Coalesce only adjacent unclaimed blocks. Checkpoint units never change. */
+    public void setRequestBlocks(int count) {
+        if (count < 1 || count > 4) throw new IllegalArgumentException();
+        synchronized (LOCK) { span = count; }
+    }
     private int firstIncomplete;
     private long contiguous;
     private long downloaded;
@@ -84,7 +92,12 @@ public final class CineTorDownloadMission {
                     block.position = i;
                     block.done = blocks[i];
                     blockAcquired[i] = true;
-                    nextCandidate = i + 1;
+                    block.last = i;
+                    while (block.last + 1 < blocks.length && block.last - i + 1 < span
+                            && blocks[block.last + 1] == 0 && !blockAcquired[block.last + 1]) {
+                        blockAcquired[++block.last] = true;
+                    }
+                    nextCandidate = block.last + 1;
                     return block;
                 }
             }
@@ -104,7 +117,7 @@ public final class CineTorDownloadMission {
     }
 
     long end(Block block) {
-        return Math.min(length - 1, ((long) block.position + 1) * blockSize - 1);
+        return Math.min(length - 1, ((long) block.last + 1) * blockSize - 1);
     }
 
     byte[] fetch(Block block) throws Exception {
@@ -125,7 +138,7 @@ public final class CineTorDownloadMission {
                 throw new IOException("Invalid verified block");
             transfer.write(start(block), data);
             downloaded += data.length;
-            releaseBlock(block.position, -1);
+            for (int i = block.position; i <= block.last; i++) releaseBlock(i, -1);
             while (firstIncomplete < blocks.length && blocks[firstIncomplete] < 0) {
                 firstIncomplete++;
             }
