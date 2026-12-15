@@ -1,0 +1,125 @@
+package webtor.app
+
+import java.io.ByteArrayInputStream
+import java.io.IOException
+import java.io.InputStream
+import java.net.SocketTimeoutException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import org.junit.Assert.*
+import org.junit.Test
+
+class OnlineDownloadParallelTest {
+    private val url = "https://cdn.example.org/media"
+    private val tag = "\"v1\""
+    private val data = ByteArray(2_300_123) { (it % 251).toByte() }
+    private class Response(override val code: Int, override val resource: String,
+        override val etag: String?, override val contentRange: String?, override val length: Long?,
+        override val body: InputStream, private val closed: () -> Unit = {}) : DownloadResponse {
+        override val encoding: String? = null
+        override fun close() { body.close(); closed() }
+    }
+    private fun response(range: OnlineDownloadPolicy.ByteRange?, validator: String? = tag,
+        resource: String = url, bytes: ByteArray = data, onClose: () -> Unit = {}): DownloadResponse {
+        if (range == null) return Response(200, resource, validator, null, bytes.size.toLong(), ByteArrayInputStream(bytes), onClose)
+        val last = minOf(range.last, bytes.size.toLong() - 1)
+        val part = bytes.copyOfRange(range.first.toInt(), last.toInt() + 1)
+        return Response(206, resource, validator, "bytes ${range.first}-$last/${bytes.size}",
+            part.size.toLong(), ByteArrayInputStream(part), onClose)
+    }
+    private fun withStore(test: (DownloadCheckpointStore) -> Unit) {
+        val dir = kotlin.io.path.createTempDirectory().toFile()
+        try { test(DownloadCheckpointStore(dir)) } finally { dir.deleteRecursively() }
+    }
+    @Test fun boundedParallelExactBytes() = withStore { store ->
+        val concurrent = AtomicInteger()
+        val peak = AtomicInteger()
+        val gate = CountDownLatch(3)
+        val worker = OnlineDownloadTransfer(DownloadTransport { _, range, etag ->
+            val r = requireNotNull(range)
+            if (r.first == 0L) { assertNull(etag); response(r) } else {
+                assertEquals(tag, etag)
+                val n = concurrent.incrementAndGet()
+                peak.updateAndGet { maxOf(it, n) }
+                if (r.first < 4 * OnlineDownloadPolicy.BLOCK_BYTES) {
+                    gate.countDown(); assertTrue(gate.await(5, TimeUnit.SECONDS))
+                }
+                response(r, onClose = { concurrent.decrementAndGet() })
+            }
+        }, true)
+        assertArrayEquals(data, worker.run(url, store, 3_000_000).readBytes())
+        assertEquals(3, peak.get())
+        assertTrue(requireNotNull(store.read()).complete)
+    }
+    @Test fun missingValidatorOrIgnoredRangeFallsBack() = withStore { store ->
+        for (ignored in listOf(false, true)) {
+            store.reset()
+            var calls = 0
+            val worker = OnlineDownloadTransfer(DownloadTransport { _, range, _ ->
+                calls++; response(if (ignored) null else range, validator = null)
+            }, true)
+            assertArrayEquals(data, worker.run(url, store, 3_000_000).readBytes())
+            assertEquals(2, calls)
+        }
+    }
+    @Test fun changedRepresentationRejectsBatch() = withStore { store ->
+        for (changedUrl in listOf(false, true)) {
+            store.reset()
+            val worker = OnlineDownloadTransfer(DownloadTransport { _, range, _ ->
+                val first = requireNotNull(range).first == 0L
+                response(range, validator = if (first || changedUrl) tag else "\"v2\"",
+                    resource = if (first || !changedUrl) url else "$url/different")
+            }, true)
+            try { worker.run(url, store, 3_000_000); fail("Expected representation rejection") }
+            catch (_: IOException) {}
+            assertEquals(OnlineDownloadPolicy.BLOCK_BYTES, requireNotNull(store.read()).bytes)
+            assertEquals(OnlineDownloadPolicy.BLOCK_BYTES, store.partial.length())
+            assertFalse(requireNotNull(store.read()).complete)
+        }
+    }
+    @Test fun rateRefusalNotRetried() = withStore { store ->
+        val calls = AtomicInteger()
+        val worker = OnlineDownloadTransfer(DownloadTransport { _, range, _ ->
+            calls.incrementAndGet()
+            if (requireNotNull(range).first == 0L) response(range)
+            else Response(429, url, tag, null, 0, ByteArrayInputStream(byteArrayOf()))
+        }, true)
+        try { worker.run(url, store, 3_000_000); fail("Expected refusal") }
+        catch (e: DownloadHttpFailure) { assertEquals(429, e.status) }
+        assertEquals(4, calls.get())
+        assertEquals(OnlineDownloadPolicy.BLOCK_BYTES, requireNotNull(store.read()).bytes)
+    }
+    @Test fun truncatedParallelBatchRecoversVerifiedPrefix() = withStore { store ->
+        val recovered = AtomicInteger()
+        val worker = OnlineDownloadTransfer(DownloadTransport { _, range, _ ->
+            val r = requireNotNull(range)
+            if (r.length > OnlineDownloadPolicy.BLOCK_BYTES) { recovered.incrementAndGet(); response(r) }
+            else if (r.first == OnlineDownloadPolicy.BLOCK_BYTES)
+                Response(206, url, tag, "bytes ${r.first}-${r.last}/${data.size}", r.length, ByteArrayInputStream(ByteArray(12)))
+            else response(r)
+        }, true)
+        assertArrayEquals(data, worker.run(url, store, 3_000_000).readBytes())
+        assertEquals(1, recovered.get())
+    }
+    @Test fun sequentialTruncationRecoversAndTimeoutRetriesBounded() = withStore { store ->
+        var attempts = 0
+        val worker = OnlineDownloadTransfer(DownloadTransport { _, range, _ ->
+            attempts++
+            if (range == null) Response(200, url, tag, null, data.size.toLong(), ByteArrayInputStream(data.copyOf(900_000)))
+            else { assertEquals(900_000L, range.first); response(range) }
+        })
+        assertArrayEquals(data, worker.run(url, store, 3_000_000).readBytes())
+        assertEquals(2, attempts)
+        store.reset(); attempts = 0
+        val failed = OnlineDownloadTransfer(DownloadTransport { _, _, _ -> attempts++; throw SocketTimeoutException() })
+        try { failed.run(url, store, 3_000_000); fail("Expected timeout") } catch (_: SocketTimeoutException) {}
+        assertEquals(3, attempts)
+        assertNull(store.read())
+    }
+    @Test fun smallFileFinalBlockExact() = withStore { store ->
+        val small = data.copyOf(20_333)
+        val worker = OnlineDownloadTransfer(DownloadTransport { _, range, _ -> response(range, bytes = small) }, true)
+        assertArrayEquals(small, worker.run(url, store, 3_000_000).readBytes())
+    }
+}
