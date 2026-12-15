@@ -67,7 +67,11 @@ internal class OnlineDownloadParallel(private val transport: DownloadTransport) 
                     var failure: Throwable? = null
                     for (future in futures) {
                         try { parts.add(future.get()) }
-                        catch (e: ExecutionException) { if (failure == null) failure = e.cause ?: e }
+                        catch (e: ExecutionException) {
+                            val cause = e.cause ?: e
+                            // Do not retry another worker's transient failure if the server refused a range.
+                            if (failure == null || cause is DownloadHttpFailure) failure = cause
+                        }
                     }
                     failure?.let { throw it }
                     commit(parts)
