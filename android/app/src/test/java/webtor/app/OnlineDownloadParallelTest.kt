@@ -87,7 +87,7 @@ class OnlineDownloadParallelTest {
         }, true)
         try { worker.run(url, store, 3_000_000); fail("Expected refusal") }
         catch (e: DownloadHttpFailure) { assertEquals(429, e.status) }
-        assertEquals(4, calls.get())
+        assertTrue(calls.get() in 2..4) // workers stop taking blocks on refusal
         assertEquals(OnlineDownloadPolicy.BLOCK_BYTES, requireNotNull(store.read()).bytes)
     }
     @Test fun truncatedParallelBatchRecoversVerifiedPrefix() = withStore { store ->

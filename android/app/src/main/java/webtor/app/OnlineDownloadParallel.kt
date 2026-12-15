@@ -5,11 +5,10 @@ import java.io.IOException
 import java.io.RandomAccessFile
 import java.net.ProtocolException
 import java.security.MessageDigest
-import java.util.concurrent.Callable
-import java.util.concurrent.ExecutionException
-import java.util.concurrent.Executors
+import us.shandian.giga.get.CineTorDownloadMission
+import us.shandian.giga.get.CineTorDownloadRunnable
 
-/** Download-only bounded range batches. Only the coordinator writes durable contiguous data. */
+/** NewPipe-derived continuous block workers; only validated contiguous bytes are checkpointed. */
 internal class OnlineDownloadParallel(private val transport: DownloadTransport) {
     private fun digest(url: String) = MessageDigest.getInstance("SHA-256")
         .digest(url.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it.toInt() and 255) }
@@ -33,28 +32,25 @@ internal class OnlineDownloadParallel(private val transport: DownloadTransport) 
         }
         val checkpoint = initial.first
         val total = checkpoint.total
-        val pool = Executors.newFixedThreadPool(OnlineDownloadPolicy.MAX_CONNECTIONS)
-        try {
-            store.reset()
-            RandomAccessFile(store.partial, "rw").use { file ->
-                var written = 0L
-                fun commit(parts: List<ByteArray>) {
-                    checkActive()
-                    for (part in parts) { file.write(part); written += part.size }
-                    file.fd.sync()
-                    store.write(checkpoint.copy(bytes = written, complete = written == total))
-                    progress(written, total)
-                }
-                commit(listOf(initial.second))
-                while (written < total) {
-                    checkActive()
-                    val firstBlock = written / OnlineDownloadPolicy.BLOCK_BYTES
-                    val ranges = (0 until OnlineDownloadPolicy.MAX_CONNECTIONS).mapNotNull {
-                        OnlineDownloadPolicy.block(total, firstBlock + it)
-                    }
-                    val futures = ranges.map { range -> pool.submit(Callable {
+        store.reset()
+        RandomAccessFile(store.partial, "rw").use { file ->
+            checkActive()
+            file.write(initial.second)
+            val firstBytes = initial.second.size.toLong()
+            file.fd.sync()
+            store.write(checkpoint.copy(bytes = firstBytes, complete = firstBytes == total))
+            progress(firstBytes, total)
+            if (firstBytes == total) return store.partial
+
+            var committed = firstBytes
+            var lastCheckpoint = System.nanoTime()
+            val mission = CineTorDownloadMission(total, OnlineDownloadPolicy.BLOCK_BYTES.toInt(), firstBytes,
+                object : CineTorDownloadMission.Transfer {
+                    override fun active(): Boolean = active()
+                    override fun fetch(first: Long, last: Long): ByteArray {
                         checkActive()
-                        transport.open(url, range, checkpoint.etag).use { response ->
+                        val range = OnlineDownloadPolicy.ByteRange(first, last)
+                        return transport.open(url, range, checkpoint.etag).use { response ->
                             if (response.code != 206) throw DownloadHttpFailure(response.code)
                             if (!isOnlineMediaUrl(response.resource) || digest(response.resource) != checkpoint.resource ||
                                 OnlineDownloadPolicy.validateResume(range, total, checkpoint.etag, response.code,
@@ -62,24 +58,62 @@ internal class OnlineDownloadParallel(private val transport: DownloadTransport) 
                                 throw IOException("Range representation changed")
                             readExact(response, range.length.toInt(), active)
                         }
-                    }) }
-                    // Drain all workers before returning or retrying, including after a failed block.
-                    val parts = ArrayList<ByteArray>()
-                    var failure: Throwable? = null
-                    for (future in futures) {
-                        try { parts.add(future.get()) }
-                        catch (e: ExecutionException) {
-                            val cause = e.cause ?: e
-                            // Do not retry another worker's transient failure if the server refused a range.
-                            if (failure == null || cause is DownloadHttpFailure) failure = cause
+                    }
+                    override fun write(offset: Long, data: ByteArray) {
+                        // Mission serializes writes; out-of-order data is not a durable resume point.
+                        file.seek(offset)
+                        file.write(data)
+                    }
+                    override fun progress(contiguousBytes: Long) {
+                        if (contiguousBytes - committed >= 4L * 1024 * 1024 ||
+                            (contiguousBytes > committed && System.nanoTime() - lastCheckpoint >= 2_000_000_000L)) {
+                            file.fd.sync()
+                            store.write(checkpoint.copy(bytes = contiguousBytes, complete = false))
+                            committed = contiguousBytes
+                            lastCheckpoint = System.nanoTime()
+                        }
+                        progress(contiguousBytes, total)
+                    }
+                })
+            val workers = List(OnlineDownloadPolicy.MAX_CONNECTIONS) { CineTorDownloadRunnable(mission, it + 1) }
+            var interrupted = false
+            val started = ArrayList<Thread>()
+            try {
+                for (worker in workers) {
+                    worker.start()
+                    started.add(worker)
+                }
+            } finally {
+                // No new transfer or cleanup may race an active worker.
+                if (started.size != workers.size) {
+                    mission.stop()
+                    started.forEach { it.interrupt() }
+                }
+                for (worker in started) {
+                    while (worker.isAlive) {
+                        try { worker.join() }
+                        catch (_: InterruptedException) {
+                            interrupted = true
+                            mission.stop()
+                            started.forEach { it.interrupt() }
                         }
                     }
-                    failure?.let { throw it }
-                    commit(parts)
                 }
+                val prefix = mission.contiguousBytes()
+                file.setLength(prefix)
+                file.fd.sync()
+                store.write(checkpoint.copy(bytes = prefix, complete = prefix == total))
+                if (interrupted) Thread.currentThread().interrupt()
             }
-            return store.partial
-        } finally { pool.shutdownNow() }
+            if (interrupted || !active()) throw DownloadPaused()
+            val failures = mission.failures()
+            // Explicit refusal wins over a simultaneous transient socket failure.
+            val failure = failures.firstOrNull { it is DownloadHttpFailure }
+                ?: failures.firstOrNull { it !is DownloadPaused } ?: failures.firstOrNull()
+            failure?.let { throw it }
+            if (mission.contiguousBytes() != total) throw IOException("Incomplete range mission")
+        }
+        return store.partial
     }
 
     private fun readExact(response: DownloadResponse, size: Int, active: () -> Boolean): ByteArray {
