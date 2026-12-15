@@ -41,7 +41,7 @@ internal fun TrackerDnsSettings(state: UiState, apply: (TrackerDnsMode, String, 
         ChoiceSetting(
             title = "DNS Scope",
             supporting = if (dnsScope == DnsScope.EntireApp)
-                "Trackers plus TMDB, posters, search, torrent links and app update HTTP requests."
+                "Trackers plus search, torrent links, app updates and other supported HTTP requests. TMDB has its own DNS in the API key dialog."
                 else "Custom resolver only for HTTP/HTTPS and UDP trackers.",
             options = listOf(DnsScope.Trackers to "Trackers Only", DnsScope.EntireApp to "Entire App"),
             selected = dnsScope,

@@ -109,7 +109,7 @@ internal object AppDns {
 /** Small GET-only compatibility adapter for the existing bounded readers.
  * Redirects and timeouts remain caller-controlled. No auth headers are added
  * or logged. OkHttp strips Authorization on cross-origin redirects. */
-private class ScopedGet(url: URL, private val client: OkHttpClient) : HttpURLConnection(url) {
+internal class ScopedGet(url: URL, private val client: OkHttpClient) : HttpURLConnection(url) {
     private val headers = linkedMapOf<String, String>()
     private var response: Response? = null
     private var closed = false

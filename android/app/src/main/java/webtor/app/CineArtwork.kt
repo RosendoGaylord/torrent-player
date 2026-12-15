@@ -62,7 +62,7 @@ private object CineArtworkCache {
             }
             val uri = URL(url)
             if (uri.protocol != "https") return@withContext null
-            val connection = AppDns.open(uri)
+            val connection = if (TmdbDns.allows(uri)) TmdbDns.open(uri, TmdbDns.mode(context)) else AppDns.open(uri)
             val bytes = try {
                 connection.connectTimeout = 5000
                 connection.readTimeout = 8000
@@ -118,11 +118,13 @@ private object CineArtworkCache {
 internal fun rememberCineArtwork(url: String): CineArtwork {
     val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val dnsRevision by AppDns.revision.collectAsState()
-    var state by remember(url, dnsRevision) {
+    val tmdbRevision by TmdbDns.revision.collectAsState()
+    val scopedRevision = if (runCatching { TmdbDns.allows(URL(url)) }.getOrDefault(false)) tmdbRevision else 0L
+    var state by remember(url, dnsRevision, scopedRevision) {
         val cached = CineArtworkCache.cached(url)
         mutableStateOf(CineArtwork(cached, cached == null && url.isNotBlank()))
     }
-    LaunchedEffect(url, dnsRevision) {
+    LaunchedEffect(url, dnsRevision, scopedRevision) {
         if (state.loading) state = CineArtwork(CineArtworkCache.load(context, url), false)
     }
     return state

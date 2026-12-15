@@ -214,6 +214,8 @@ fun SearchTabContent(
     var searchedOnce by rememberSaveable { mutableStateOf(false) }
 
     var tmdbKey by remember { mutableStateOf(prefs.getString("tmdb_key", "")?.trim() ?: "") }
+    val tmdbDnsRevision by TmdbDns.revision.collectAsState()
+    val tmdbResolver = remember(tmdbDnsRevision) { TmdbDns.mode(context) }
     var show18Plus by remember { mutableStateOf(prefs.getBoolean("show_18_plus", false)) }
     var showTmdbDialog by remember { mutableStateOf(false) }
     var selectedMovie by remember { mutableStateOf<DiscoverItem?>(null) }
@@ -268,7 +270,7 @@ fun SearchTabContent(
         }
         scope.launch {
             val sep = if ('?' in path) "&" else "?"
-            val more = runCatching { fetchTmdb("$path${sep}page=$nextPage", tmdbKey) }.getOrDefault(emptyList())
+            val more = runCatching { fetchTmdb("$path${sep}page=$nextPage", tmdbKey, tmdbResolver) }.getOrDefault(emptyList())
             sections = sections.map { sec ->
                 if (sec.title != sectionTitle) sec
                 else {
@@ -284,12 +286,12 @@ fun SearchTabContent(
         }
     }
 
-    LaunchedEffect(tmdbKey, show18Plus, discoverReload, dnsRevision) {
-        val cacheSig = "v4_${tmdbKey.hashCode()}_${show18Plus}_${AppDns.cacheSignature()}"
+    LaunchedEffect(tmdbKey, show18Plus, discoverReload, dnsRevision, tmdbResolver) {
+        val cacheSig = "v5_${tmdbKey.hashCode()}_${show18Plus}_${tmdbResolver.name}_${AppDns.cacheSignature()}"
         val cacheAgeMs = System.currentTimeMillis() - prefs.getLong("discover_cache_ts", 0L)
         val canUseCache = discoverReload == 0 &&
             prefs.getString("discover_cache_sig", "") == cacheSig &&
-            cacheAgeMs in 0L..(12L * 60L * 60L * 1000L)
+            cacheAgeMs in 0L..(if (tmdbKey.isNotBlank()) 15L * 60L * 1000L else 12L * 60L * 60L * 1000L)
 
         if (canUseCache) {
             val cached = readDiscoverCache(prefs.getString("discover_cache_json", null))
@@ -304,12 +306,12 @@ fun SearchTabContent(
         if (sections.isEmpty()) loadingDiscover = true
         discoverError = null
         try {
-            val loaded = loadDiscoverSectionsProgressive(tmdbKey, show18Plus) { updated ->
+            val loaded = loadDiscoverSectionsProgressive(tmdbKey, show18Plus, tmdbResolver) { updated ->
                 sections = updated
             }
             if (loaded.isEmpty()) {
                 discoverError = "Could not load catalog. Check connection or TMDB key."
-            } else {
+            } else if (tmdbKey.isBlank() || loaded.any { it.tmdbPath != null }) {
                 prefs.edit()
                     .putString("discover_cache_json", writeDiscoverCache(loaded))
                     .putString("discover_cache_sig", cacheSig)
@@ -848,6 +850,7 @@ fun SearchTabContent(
         var reveal by remember { mutableStateOf(false) }
         var verifying by remember { mutableStateOf(false) }
         var validation by remember { mutableStateOf<TmdbKeyCheck?>(null) }
+        var resolverMenu by remember { mutableStateOf(false) }
         val dialogScope = rememberCoroutineScope()
         val clipboard = LocalClipboardManager.current
         val links = LocalUriHandler.current
@@ -858,7 +861,7 @@ fun SearchTabContent(
             validation = null
             dialogScope.launch {
                 try {
-                    val result = checkTmdbKey(candidate)
+                    val result = checkTmdbKey(candidate, tmdbResolver)
                     validation = result
                     if (result == TmdbKeyCheck.Valid && save) {
                         tmdbKey = candidate
@@ -906,6 +909,26 @@ fun SearchTabContent(
                         ?: if (tmdbKey.isNotBlank()) "Key saved · verify to check connection" else "No key configured",
                         color = if (validation == TmdbKeyCheck.Invalid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall)
+                    Spacer(Modifier.height(8.dp))
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("TMDB DNS", style = MaterialTheme.typography.labelLarge)
+                            Text("TMDB API & posters only", style = MaterialTheme.typography.labelSmall)
+                        }
+                        Box {
+                            SettingsTextButton(enabled = !verifying, onClick = { resolverMenu = true },
+                                contentPadding = PaddingValues(horizontal = 10.dp)) { Text(tmdbResolver.label + " ▾") }
+                            DropdownMenu(expanded = resolverMenu, onDismissRequest = { resolverMenu = false }) {
+                                TmdbResolver.entries.forEach { mode ->
+                                    DropdownMenuItem(text = { Text(mode.label) }, onClick = {
+                                        TmdbDns.select(context, mode)
+                                        validation = null
+                                        resolverMenu = false
+                                    }, leadingIcon = if (mode == tmdbResolver) ({ Icon(Icons.Default.Check, null) }) else null)
+                                }
+                            }
+                        }
+                    }
                     Spacer(Modifier.height(12.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -1180,6 +1203,7 @@ private fun MoviePosterTile(
 private suspend fun loadDiscoverSectionsProgressive(
     tmdbKey: String,
     show18Plus: Boolean = false,
+    resolver: TmdbResolver = TmdbResolver.Cloudflare,
     onUpdate: (List<DiscoverSection>) -> Unit,
 ): List<DiscoverSection> = supervisorScope {
     val resultMap = LinkedHashMap<String, DiscoverSection>()
@@ -1231,7 +1255,7 @@ private suspend fun loadDiscoverSectionsProgressive(
         }
         val pathMap = tmdbPaths.toMap()
         val tmdbTasks: List<Pair<String, suspend () -> List<DiscoverItem>>> = tmdbPaths.map { (title, path) ->
-            title to { fetchTmdb(path, tmdbKey) }
+            title to { fetchTmdb(path, tmdbKey, resolver) }
         }
         val built = runTasks(tmdbTasks, pathMap)
         if (built.isNotEmpty()) return@supervisorScope built
@@ -1256,12 +1280,13 @@ private enum class TmdbKeyCheck(val message: String) {
     Unavailable("Could not connect to TMDB. Check internet and try again.")
 }
 
-private suspend fun checkTmdbKey(key: String): TmdbKeyCheck = withContext(Dispatchers.IO) {
+private suspend fun checkTmdbKey(key: String, resolver: TmdbResolver): TmdbKeyCheck = withContext(Dispatchers.IO) {
     if (key.isBlank() || key.length > 4096 || key.any { it.isWhitespace() }) return@withContext TmdbKeyCheck.Invalid
     val bearer = key.startsWith("eyJ")
     val endpoint = "https://api.themoviedb.org/3/configuration" +
         if (bearer) "" else "?api_key=${URLEncoder.encode(key, "UTF-8")}"
-    val connection = AppDns.open(URL(endpoint)).apply {
+    val connection = try { TmdbDns.open(URL(endpoint), resolver) } catch (_: java.io.IOException) { return@withContext TmdbKeyCheck.Unavailable }
+    connection.apply {
         instanceFollowRedirects = false
         connectTimeout = 10_000
         readTimeout = 10_000
@@ -1279,7 +1304,7 @@ private suspend fun checkTmdbKey(key: String): TmdbKeyCheck = withContext(Dispat
     finally { connection.disconnect() }
 }
 
-private suspend fun fetchTmdb(path: String, keyOrToken: String): List<DiscoverItem> = withContext(Dispatchers.IO) {
+private suspend fun fetchTmdb(path: String, keyOrToken: String, resolver: TmdbResolver): List<DiscoverItem> = withContext(Dispatchers.IO) {
     val isBearer = keyOrToken.startsWith("eyJ")
     val urlStr = if (isBearer) {
         "https://api.themoviedb.org/3$path"
@@ -1287,7 +1312,8 @@ private suspend fun fetchTmdb(path: String, keyOrToken: String): List<DiscoverIt
         val sep = if (path.contains("?")) "&" else "?"
         "https://api.themoviedb.org/3$path${sep}api_key=${URLEncoder.encode(keyOrToken, "UTF-8")}"
     }
-    val conn = AppDns.open(URL(urlStr)).apply {
+    val conn = TmdbDns.open(URL(urlStr), resolver).apply {
+        instanceFollowRedirects = false
         connectTimeout = 10_000
         readTimeout = 10_000
         setRequestProperty("User-Agent", "TorrentPlayer/1.0")
