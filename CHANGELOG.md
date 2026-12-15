@@ -248,3 +248,7 @@ Isolated NewPipe port verified at 16c464b209229d707ea10332723301fbd411935d, run 
 - Save slow initial prefixes, validate checkpoint data and sparse indices, protect prior generations and allow validated digest-backed URL renewal. Preserve sparse work when switching to a rate cap.
 - Count received bytes for speed and ETA. Preserve the last MP4 composition offset and avoid clipping reordered video at assembly.
 - [Exact commits, comparison data, CI and limitations](docs/DOWNLOAD_AUDIT.md). VersionCode stays 168 on this isolated branch. No stable release changes.
+
+## v169 · Signed device test build #73
+
+Integrated the audited download and MP4 recovery changes at 1562e32c9c17bc307faf39a916824105150d81b1. The [signed build and source checks](DEVELOPMENT_STATUS.md#cinetor-v169-signed-device-candidate--15-december-2026) passed. Device performance and recovery remain under review. No public release.
