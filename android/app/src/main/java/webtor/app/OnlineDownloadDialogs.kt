@@ -246,21 +246,12 @@ private fun OnlineDownloadsContent(embedded: Boolean = false, modifier: Modifier
     var sort by rememberSaveable { mutableStateOf("Recent") }
     var sortMenu by remember { mutableStateOf(false) }
     var settings by rememberSaveable { mutableStateOf(false) }
-    val progress by OnlineDownloadRuntime.progress.collectAsState()
-    val phase by OnlineDownloadRuntime.phase.collectAsState()
-    val estimatedTotal by OnlineDownloadRuntime.estimatedTotal.collectAsState()
+    val transfers by OnlineDownloadRuntime.live.collectAsState()
     val saving by OnlineDownloadRuntime.saving.collectAsState()
     val serviceMessage by OnlineDownloadRuntime.message.collectAsState()
     var options by remember { mutableStateOf(OnlineDownloadOptions.read(context)) }
     var limitMenu by remember { mutableStateOf(false) }
     var location by remember { mutableStateOf(OnlineDownloadStorage.location(context)) }
-    var graphId by remember { mutableStateOf<String?>(null) }
-    var graph by remember { mutableStateOf<List<Long>>(emptyList()) }
-    LaunchedEffect(progress) {
-        val sample = progress ?: return@LaunchedEffect
-        if (graphId != sample.id) { graphId = sample.id; graph = emptyList() }
-        graph = (graph + sample.speed.coerceAtLeast(0)).takeLast(30)
-    }
     fun updateOptions(value: OnlineDownloadOptions) { options = value; value.save(context) }
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
@@ -446,18 +437,20 @@ private fun OnlineDownloadsContent(embedded: Boolean = false, modifier: Modifier
                 }
             }
             items(visible, key = { it.id }) { job ->
-                val live = progress?.takeIf { it.id == job.id && job.state == DownloadJobState.RUNNING }
+                val transfer = transfers[job.id]?.takeIf { job.state == DownloadJobState.RUNNING }
+                val live = transfer?.sample
+                val graph = transfer?.graph.orEmpty()
                 val durable = saved[job.id]
                 val receipt = published[job.id]
                 val bytes = live?.bytes ?: durable?.bytes
                 val verifiedTotal = live?.total?.takeIf { it > 0 } ?: durable?.total
-                val hint = estimatedTotal?.takeIf { it.first == job.id && job.state == DownloadJobState.RUNNING }?.second
+                val hint = transfer?.estimate
                 val total = verifiedTotal ?: hint?.takeIf { bytes != null && it > bytes }
                 val estimated = verifiedTotal == null && total != null
                 val fraction = if (bytes != null && total != null && total > 0 && bytes in 0L..total)
                     (bytes.toDouble() / total).toFloat() else null
                 val savingThis = saving == job.id
-                val processing = job.state == DownloadJobState.RUNNING && phase == "Processing"
+                val processing = transfer?.processing == true
                 val ready = job.state == DownloadJobState.READY && !savingThis
                 val status = when {
                     savingThis -> "Saving"
@@ -514,14 +507,14 @@ private fun OnlineDownloadsContent(embedded: Boolean = false, modifier: Modifier
                                 Text("ETA ${seconds / 60}m ${seconds % 60}s", style = MaterialTheme.typography.labelSmall)
                             }
                         }
-                        if (graphId == job.id && graph.size > 1) OnlineSpeedGraph(graph)
+                        if (graph.size > 1) OnlineSpeedGraph(graph)
                     }
                     if (job.state in setOf(DownloadJobState.PAUSED, DownloadJobState.FAILED) && bytes != null && bytes > 0)
                         Text("Saved progress · resume depends on server validation.", style = MaterialTheme.typography.labelSmall)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         when (job.state) {
                             DownloadJobState.RUNNING -> FilledTonalButton(enabled = !busy,
-                                onClick = { action { OnlineDownloadRuntime.pause(context) } }) {
+                                onClick = { action { OnlineDownloadRuntime.pause(context, job.id) } }) {
                                 Icon(Icons.Default.Pause, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Pause")
                             }
                             DownloadJobState.QUEUED -> {
