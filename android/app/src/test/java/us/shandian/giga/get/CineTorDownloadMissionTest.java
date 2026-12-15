@@ -25,6 +25,7 @@ public class CineTorDownloadMissionTest {
         final AtomicInteger inFlight = new AtomicInteger(), peak = new AtomicInteger();
         final Set<Long> seen = ConcurrentHashMap.newKeySet();
         CountDownLatch gate;
+        final CountDownLatch paused = new CountDownLatch(1);
         long failAt = -1, shortAt = -1, pauseAfter = -1, slowAt = -1, previous = 0;
 
         public boolean active() { return active.get(); }
@@ -37,6 +38,9 @@ public class CineTorDownloadMissionTest {
                     gate.countDown();
                     if (!gate.await(5, TimeUnit.SECONDS)) throw new IOException("Concurrency gate");
                 }
+                // A pause fixture needs at least one outstanding gap when block zero commits.
+                if (pauseAfter == B && first >= B && !paused.await(5, TimeUnit.SECONDS))
+                    throw new IOException("Pause gate timeout");
                 if (first == slowAt) Thread.sleep(80);
                 if (first == failAt) throw new IOException("Fixture failure");
                 return Arrays.copyOfRange(source, (int) first, (int) last + 1 - (first == shortAt ? 1 : 0));
@@ -48,7 +52,10 @@ public class CineTorDownloadMissionTest {
         public void progress(long bytes) {
             if (bytes < previous) throw new AssertionError("Regressive contiguous prefix");
             previous = bytes;
-            if (pauseAfter >= 0 && bytes >= pauseAfter) active.set(false);
+            if (pauseAfter >= 0 && bytes >= pauseAfter) {
+                active.set(false);
+                paused.countDown();
+            }
         }
         boolean exact(long bytes) {
             return Arrays.equals(Arrays.copyOf(source, (int) bytes), Arrays.copyOf(target, (int) bytes));

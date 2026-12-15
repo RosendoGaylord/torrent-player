@@ -1,0 +1,20 @@
+checkpoint bytes=0 total=-1 validator=none parallel=true
+mode=range-probe
+probe response=206 validator=etag resume=false
+protocol=http/1.1 headersMs=274 probeReadMs=43
+mode=verified-ranges workers=3 blocksPerRequest=4
+protocols=[http/1.1] requests=7 peakCalls=3 acquisitions=7 dns=3 dnsMs=1 tls=3 tlsMs=199 headersMs=585 bodyReadMs=360 bodyBytes=12582912
+{
+  protocol: 'http/1.1',
+  sockets: 3,
+  requests: 7,
+  peak: 2,
+  sent: 12582912
+}
+checkpoint bytes=0 total=-1 validator=none parallel=true
+mode=range-probe
+probe response=206 validator=etag resume=false
+protocol=h2 headersMs=341 probeReadMs=16
+mode=verified-ranges workers=3 blocksPerRequest=4
+protocols=[h2] requests=7 peakCalls=3 acquisitions=7 dns=1 dnsMs=1 tls=1 tlsMs=192 headersMs=1004 bodyReadMs=337 bodyBytes=12582912
+{ protocol: 'h2', sockets: 1, requests: 7, peak: 2, sent: 12582912 }

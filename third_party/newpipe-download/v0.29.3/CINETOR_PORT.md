@@ -66,3 +66,7 @@ Commits 298df3c and 8a17a7e adapt runtime mission state to persist verified spar
 ## Verified timing adaptation
 
 Runtime Mp4FromDashWriter.java changed at 16c464b209229d707ea10332723301fbd411935d: accumulates actual positive decode durations, writes bounded run-length stts and mdhd duration in media timescale, preserving upstream original source in this directory. CI 49514803797 successfully compiled Android, passed download tests, generated synthetic split MP4, M4A and WebM, verified stream types and duration and decoded with FFmpeg. Durations 4.021333, 4.021333 and 4.022 seconds respectively. No network/device test or complete distribution audit yet. Original upstream service/manager are reference; adapted workers and existing CineTor service/queue run the download path.
+
+## Download recovery audit · 15 December 2026
+
+The upstream snapshot and blob manifest above remain unchanged. The Android source set contains local GPL adaptations. CineTorDownloadMission now claims groups of adjacent missing blocks while preserving individual durable indices. Kotlin owns the conditional requests, streaming tail, private checkpoint proofs and recovery. Mp4FromDashWriter in the app writes both final CTTS values and uses the earliest video presentation time when an edit list is absent. See [audit and packet verification](../../../docs/DOWNLOAD_AUDIT.md). Include the modified app sources and original attribution with any future distribution.

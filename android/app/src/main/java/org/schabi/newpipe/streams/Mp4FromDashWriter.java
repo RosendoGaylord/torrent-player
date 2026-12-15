@@ -182,14 +182,11 @@ public class Mp4FromDashWriter {
             int samplesSize = 0;
             int sampleSizeChanges = 0;
             int compositionOffsetLast = -1;
+            long firstPresentation = Long.MAX_VALUE;
             final ArrayList<Integer> timing = new ArrayList<>();
 
             Mp4DashChunk chunk;
             while ((chunk = readers[i].getNextChunk(true)) != null) {
-
-                if (defaultMediaTime[i] < 1 && chunk.moof.traf.tfhd.defaultSampleDuration > 0) {
-                    defaultMediaTime[i] = chunk.moof.traf.tfhd.defaultSampleDuration;
-                }
 
                 read += chunk.moof.traf.trun.chunkSize;
 
@@ -202,6 +199,8 @@ public class Mp4FromDashWriter {
                     // CineTor: preserve actual decode durations, not composition offsets
                     // or a guessed constant maximum sample duration.
                     if (info.sampleDuration <= 0) throw new IOException("Missing sample duration");
+                    firstPresentation = Math.min(firstPresentation, Math.addExact(trackDuration[i],
+                            info.hasCompositionTimeOffset ? info.sampleCompositionTimeOffset : 0));
                     trackDuration[i] = Math.addExact(trackDuration[i], info.sampleDuration);
                     final int n = timing.size();
                     if (n > 0 && timing.get(n - 1) == info.sampleDuration
@@ -233,8 +232,9 @@ public class Mp4FromDashWriter {
             if (timing.isEmpty()) throw new IOException("Empty timing table");
             tablesInfo[i].sttsEntries = new int[timing.size()];
             for (int j = 0; j < timing.size(); j++) tablesInfo[i].sttsEntries[j] = timing.get(j);
-            if (defaultMediaTime[i] < 1) {
-                defaultMediaTime[i] = timing.get(1);
+            // CineTor: a zero-based edit can clip reordered frames at the end.
+            if (tracks[i].kind == TrackKind.Video && firstPresentation > 0) {
+                defaultMediaTime[i] = Math.toIntExact(firstPresentation);
             }
 
             readers[i].rewind();
@@ -359,7 +359,8 @@ public class Mp4FromDashWriter {
 
                     if (sample == null) {
                         if (tablesInfo[i].ctts > 0 && sampleExtra[i] >= 0) {
-                            writeEntryArray(tablesInfo[i].ctts, 1, sampleCount[i],
+                            // CineTor: flush both the run length and the final composition offset.
+                            writeEntryArray(tablesInfo[i].ctts, 2, sampleCount[i],
                                     sampleExtra[i]); // flush last entries
                             outRestore();
                         }
@@ -787,8 +788,7 @@ public class Mp4FromDashWriter {
         final int mediaTime;
 
         if (tracks[index].trak.edstElst == null) {
-            // is a audio track ¿is edst/elst optional for audio tracks?
-            mediaTime = 0x00; // ffmpeg set this value as zero, instead of defaultMediaTime
+            mediaTime = defaultMediaTime;
             bMediaRate = 0x00010000;
         } else {
             mediaTime = (int) tracks[index].trak.edstElst.mediaTime;

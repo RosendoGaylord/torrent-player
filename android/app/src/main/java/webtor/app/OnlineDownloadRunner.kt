@@ -72,6 +72,7 @@ internal class OnlineDownloadRunner(private val jobs: OnlineDownloadJobs,
             }.toMutableList()
             val files = tracks.mapIndexed { index, track ->
                 checkActive()
+                diagnostic("transfer", "track=$index kind=${track.key.kind} format=${track.key.format} height=${track.key.height}")
                 val store = DownloadCheckpointStore(File(dir, "track-$index"))
                 val available = maxBytes - completed
                 if (available <= 0) throw IOException("Job size limit reached")

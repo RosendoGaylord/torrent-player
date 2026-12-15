@@ -1,5 +1,11 @@
 package webtor.app
 
+import java.time.LocalDateTime
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.time.format.ResolverStyle
+import java.util.Locale
+
 /** Download-only policy. Never changes streaming buffers or player sources. */
 internal object OnlineDownloadPolicy {
     const val BLOCK_BYTES = 512L * 1024
@@ -12,6 +18,15 @@ internal object OnlineDownloadPolicy {
     }
     data class RangeResponse(val range: ByteRange, val total: Long)
     enum class Decision { ACCEPT, RESTART, REJECT }
+
+    // Accept a single canonical SHA-256 dictionary member. Ambiguous or
+    // unsupported values simply cannot authorize cross-URL continuity.
+    fun representationHash(header: String): String? {
+        if (!Regex("sha-256=:[A-Za-z0-9+/]{43}=:").matches(header)) return null
+        val encoded = header.substring(9, header.length - 1)
+        val bytes = java.util.Base64.getDecoder().decode(encoded)
+        return bytes.takeIf { java.util.Base64.getEncoder().encodeToString(it) == encoded }?.hex()
+    }
 
     private val contentRange = Regex("bytes ([0-9]+)-([0-9]+)/([0-9]+)", RegexOption.IGNORE_CASE)
 
@@ -29,6 +44,34 @@ internal object OnlineDownloadPolicy {
             it.substring(1, it.length - 1).all { c -> c.code == 0x21 || c.code in 0x23..0x7e || c.code in 0x80..0xff }
     }
 
+    // RFC 9110 8.8.2.2 / 13.1.5. Use a conservative 60-second clock margin.
+    // Only IMF-fixdate is accepted; no weak ETag, ambiguous date or client clock.
+    private val httpDate = DateTimeFormatter.ofPattern("EEE, dd MMM uuuu HH:mm:ss 'GMT'", Locale.US)
+        .withResolverStyle(ResolverStyle.STRICT)
+    private fun dateSeconds(value: String?): Long? {
+        if (value == null || value.length != 29) return null
+        return try { LocalDateTime.parse(value, httpDate).toEpochSecond(ZoneOffset.UTC) }
+        catch (_: java.time.DateTimeException) { null }
+    }
+
+    fun responseValidator(etag: String?, lastModified: String?, date: String?): String? {
+        if (etag != null) return strongEtag(etag)
+        val modified = dateSeconds(lastModified) ?: return null
+        val responseTime = dateSeconds(date) ?: return null
+        return lastModified?.takeIf { responseTime - modified >= 60L }
+    }
+
+    // Persisted tokens come only from responseValidator, or legacy strong ETags.
+    // An HTTP date token cannot be mistaken for a quoted entity tag.
+    fun storedValidator(value: String?): String? =
+        strongEtag(value) ?: value?.takeIf { dateSeconds(it) != null }
+
+    fun validatorKind(value: String?): String = when {
+        strongEtag(value) != null -> "etag"
+        dateSeconds(value) != null -> "last-modified"
+        else -> "none"
+    }
+
     /** Only reuse bytes when the server proves the same representation and exact range.
      * A missing/weak validator permits a fresh sequential download, not unsafe resume.
      * Callers must also count actual bytes and commit checkpoints after durable writes. */
@@ -38,8 +81,8 @@ internal object OnlineDownloadPolicy {
         if (code == 200 || code == 412 || code == 416) return Decision.RESTART
         if (code != 206) return Decision.REJECT
         if (!encoding.isNullOrBlank() && !encoding.equals("identity", true)) return Decision.REJECT
-        val tag = strongEtag(savedEtag) ?: return Decision.RESTART
-        if (strongEtag(receivedEtag) != tag) return Decision.RESTART
+        val tag = storedValidator(savedEtag) ?: return Decision.RESTART
+        if (storedValidator(receivedEtag) != tag) return Decision.RESTART
         val parsed = parseRange(receivedRange) ?: return Decision.REJECT
         if (parsed.total != total) return Decision.RESTART
         if (parsed.range != request || (receivedLength != null && receivedLength != request.length)) return Decision.REJECT
