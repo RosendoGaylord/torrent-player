@@ -64,6 +64,12 @@ jobs:
               assert 3.5 <= duration <= 4.6, (name,duration)
               subprocess.run(["ffmpeg","-v","error","-xerror","-i",path,"-f","null","-"],check=True)
               print(name, duration, expected)
+          def composition(path):
+              data=subprocess.check_output(["ffprobe","-v","error","-select_streams","v:0","-show_packets",
+                  "-show_entries","packet=pts,dts,data_hash","-show_data_hash","sha256","-of","json",os.path.join(d,path)])
+              return [(p["pts"]-p["dts"],p["data_hash"]) for p in json.loads(data)["packets"]]
+          source=composition("video.mp4")
+          assert source and composition("merged.mp4")==source, "MP4 sample payload or timing changed"
           PY
       - uses: actions/upload-artifact@v4
         if: always()
