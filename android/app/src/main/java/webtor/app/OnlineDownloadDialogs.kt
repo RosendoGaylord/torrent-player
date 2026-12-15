@@ -96,29 +96,70 @@ internal fun OnlineDownloadDialog(item: OnlineResult, onDismiss: () -> Unit) {
     val c = catalog
     val p = primary
     val choice = p?.let { DownloadChoice(it, secondary) }
+    val sizes = remember(c) { mutableStateMapOf<DownloadTrackKey, OnlineTransferSize>() }
+    var checkingSizes by remember(c) { mutableStateOf(true) }
+    val displayVideo = remember(c) { c?.video.orEmpty().filter { it.supportedForDownload() &&
+        (it.kind != DownloadTrackKind.VIDEO || c?.compatibleAudio(it).orEmpty().any { a -> a.supportedSecondary() }) } }
+    val displayAudio = remember(c) { c?.audio.orEmpty().filter { it.supportedForDownload() } }
+    fun trackSize(key: DownloadTrackKey): OnlineTransferSize? =
+        sizes[key] ?: OnlineSizePolicy.hint(c?.trackForSize(key)?.lengthHint)
+    fun choiceSize(key: DownloadTrackKey, audioKey: DownloadTrackKey?): OnlineTransferSize? =
+        c?.resolve(DownloadChoice(key, audioKey))?.let { tracks ->
+            OnlineSizePolicy.total(tracks.map { trackSize(it.key) })
+        }
+    fun sizeText(size: OnlineTransferSize?): String = when {
+        size != null -> (if (size.estimated) "~" else "") +
+            android.text.format.Formatter.formatFileSize(context, size.bytes)
+        checkingSizes -> "Checking…"
+        else -> "Unknown"
+    }
+    LaunchedEffect(c) {
+        if (c == null) return@LaunchedEffect
+        try {
+            val secondaryKeys = displayVideo.flatMap { c.compatibleAudio(it).filter { a -> a.supportedSecondary() } }
+            val keys = (listOfNotNull(primary, secondary) + displayVideo + displayAudio + secondaryKeys).distinct()
+            val groups = keys.mapNotNull(c::trackForSize).groupBy { it.url }.values.take(32)
+            val client = withContext(Dispatchers.IO) { OnlineDownloadSizeProbe.client() }
+            withTimeoutOrNull(25_000L) {
+                for (batch in groups.chunked(2)) {
+                    val results = coroutineScope {
+                        batch.map { tracks -> async {
+                            tracks to OnlineDownloadSizeProbe.read(client, tracks.first())
+                        } }.awaitAll()
+                    }
+                    for ((tracks, measured) in results) {
+                        if (measured != null) tracks.forEach { sizes[it.key] = measured }
+                    }
+                }
+            }
+        } catch (e: CancellationException) { throw e }
+        catch (_: Exception) { /* Size discovery never blocks the actual download. */ }
+        finally { checkingSizes = false }
+    }
     AlertDialog(onDismissRequest = { if (!adding) onDismiss() }, title = { Text("Download media") },
         text = {
-            LazyColumn(Modifier.heightIn(max = 380.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = 340.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 item { Text(item.title, style = MaterialTheme.typography.bodyMedium) }
                 if (loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
                 error?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
                 if (c != null) {
-                    val video = c.video.filter { it.supportedForDownload() && (it.kind != DownloadTrackKind.VIDEO ||
-                        c.compatibleAudio(it).any { a -> a.supportedSecondary() }) }
-                    val audio = c.audio.filter { it.supportedForDownload() }
+                    val video = displayVideo
+                    val audio = displayAudio
                     if (video.isEmpty() && audio.isEmpty()) item { Text("No compatible direct download is available.") }
                     if (video.isNotEmpty()) item { Text("Video", style = MaterialTheme.typography.titleSmall) }
                     items(video) { key ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
                             RadioButton(selected = primary == key, onClick = { primary = key; secondary = c.compatibleAudio(key).firstOrNull { it.supportedSecondary() } }, enabled = !adding)
-                            Text(key.label(), Modifier.padding(top = 12.dp))
+                            val paired = if (primary == key) secondary else c.compatibleAudio(key).firstOrNull { it.supportedSecondary() }
+                            OnlineSizeLabel(key.label(), sizeText(choiceSize(key, paired)))
                         }
                     }
                     if (audio.isNotEmpty()) item { Text("Audio only", style = MaterialTheme.typography.titleSmall) }
                     items(audio) { key ->
                         Row(Modifier.fillMaxWidth()) {
                             RadioButton(selected = primary == key, onClick = { primary = key; secondary = null }, enabled = !adding)
-                            Text(key.label(), Modifier.padding(top = 12.dp))
+                            OnlineSizeLabel(key.label(), sizeText(trackSize(key)))
                         }
                     }
                     if (p?.kind == DownloadTrackKind.VIDEO) {
@@ -126,12 +167,23 @@ internal fun OnlineDownloadDialog(item: OnlineResult, onDismiss: () -> Unit) {
                         items(c.compatibleAudio(p).filter { it.supportedSecondary() }) { key ->
                             Row(Modifier.fillMaxWidth()) {
                                 RadioButton(selected = secondary == key, onClick = { secondary = key }, enabled = !adding)
-                                Text(key.label(), Modifier.padding(top = 12.dp))
+                                OnlineSizeLabel(key.label(), sizeText(trackSize(key)))
                             }
                         }
                     }
                     item { Text("Download only media you have permission to save. Completed files are automatically saved to your selected download folder. Resume may restart if the server changes the file.", style = MaterialTheme.typography.bodySmall) }
                 }
+            }
+            if (p != null) {
+                HorizontalDivider()
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Selected transfer size", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                    Text(sizeText(choiceSize(p, secondary)), color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+                }
+                Text("Video sizes include selected/default audio. ~ = extractor estimate. Final file size may differ.",
+                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             }
         },
         confirmButton = {
@@ -152,6 +204,15 @@ internal fun OnlineDownloadDialog(item: OnlineResult, onDismiss: () -> Unit) {
             }) { Text("Download") }
         },
         dismissButton = { TextButton(onClick = onDismiss, enabled = !adding) { Text("Cancel") } })
+}
+
+@Composable
+private fun OnlineSizeLabel(label: String, size: String) {
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp)) {
+        Text(label, style = MaterialTheme.typography.bodyMedium)
+        Text(size, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Medium, modifier = Modifier.align(Alignment.End))
+    }
 }
 
 @Composable
