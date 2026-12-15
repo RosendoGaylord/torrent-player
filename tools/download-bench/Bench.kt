@@ -7,9 +7,10 @@ import java.net.InetAddress
 
 // Test-only loopback adapter. No changes to production URL checks or TLS.
 fun main(args: Array<String>) {
+    val scheme = if (args.getOrNull(3) == "tls") "https" else "http"
     val base = OkHttpClient.Builder().addInterceptor { chain ->
         val request = chain.request()
-        chain.proceed(request.newBuilder().url("http://localhost:${args[0]}/fixture").build())
+        chain.proceed(request.newBuilder().url("$scheme://localhost:${args[0]}/fixture").build())
             .newBuilder().request(request).build()
     }.build()
     fun newClient() = base.newBuilder().dns(object : Dns {
@@ -22,5 +23,6 @@ fun main(args: Array<String>) {
         .run("https://example.org/fixture", store, 512L shl 20) { n, _ ->
             if (args[1] == "kill" && n >= 5L shl 20) Runtime.getRuntime().halt(77)
         }
+    if (scheme == "https") println(transport.javaClass.getMethod("summary").invoke(transport))
     base.connectionPool.evictAll()
 }

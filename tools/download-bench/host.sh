@@ -22,4 +22,12 @@ tests=()
 for f in "$test"/OnlineDownload*Test.kt; do tests+=("webtor.app.$(basename "$f" .kt)"); done
 java -cp "$CP" org.junit.runner.JUnitCore "${tests[@]}" >&2
 if [[ " $* " == *" giga "* ]]; then OUT="$work/java" bash "$tool/giga.sh"; fi
+if [[ "$*" == "tls" ]]; then
+    cd "$work"
+    keytool -genkeypair -alias loopback -dname CN=localhost -ext SAN=dns:localhost -keyalg RSA -validity 1 -storetype PKCS12 -keystore fixture.p12 -storepass loopback >&2
+    keytool -exportcert -alias loopback -keystore fixture.p12 -storepass loopback -file fixture.crt >&2
+    keytool -importcert -noprompt -alias loopback -file fixture.crt -keystore trusted.p12 -storepass loopback >&2
+    node "$tool/tls.mjs"
+    exit
+fi
 python3 "$tool/bench.py" "$@"
