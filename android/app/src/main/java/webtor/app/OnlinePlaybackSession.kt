@@ -330,6 +330,13 @@ internal class OnlinePlaybackSession(private val context: Context) {
     fun miniToggle() {
         if (closed || !backgroundPlayback) return
         if (desiredPlay && foreground) { playPause(false); return }
+        if (!activateMini()) return
+        playPause(true)
+        player?.let(::applyVideoPreference)
+    }
+
+    private fun activateMini(): Boolean {
+        if (closed || !backgroundPlayback) return false
         foreground = true
         mediaQueue.foreground(true)
         activeQueueGeneration = mediaQueue.state.generation
@@ -337,11 +344,13 @@ internal class OnlinePlaybackSession(private val context: Context) {
         ensureService(fromVisibleMiniPlayer = true)
         if (!OnlineBackgroundPolicy.keepPlaying(backgroundPlayback, serviceReady, serviceRequested)) {
             pauseAndRetain()
-            return
+            return false
         }
-        playPause(true)
-        player?.let(::applyVideoPreference)
+        return true
     }
+
+    fun miniNext() { if (activateMini()) next() }
+    fun miniPrevious() { if (activateMini()) previous() }
 
     fun togglePlay() = playPause(!desiredPlay)
     fun next() { if (foreground && !closed) transition(mediaQueue.next()) }

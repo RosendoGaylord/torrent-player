@@ -26,6 +26,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -143,7 +144,7 @@ class MainActivity : ComponentActivity() {
                 ThemedScreenContainer {
                     Surface(Modifier.fillMaxSize(), color = Color.Transparent) {
                         val mini = OnlinePlaybackOwner.active?.takeIf { it.backgroundPlayback && !it.isVisible }
-                        val showStandaloneMini = mini != null && !state.addSheetOpen && (searchOpen || state.screen == Screen.Settings || state.screen == Screen.Files || (state.screen == Screen.Prepare && state.prepare != null))
+                        val showStandaloneMini = mini != null && !state.addSheetOpen && (searchOpen || state.screen == Screen.Settings || (state.screen == Screen.Files && state.library.any { it.key == state.openTorrentKey }) || (state.screen == Screen.Prepare && state.prepare != null))
                         Column(Modifier.fillMaxSize()) {
                         Box(Modifier.weight(1f).fillMaxWidth()) {
                         if (searchOpen) {

@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
 /** UI-only attachment to the single application-owned Media3 session. */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
 internal fun OnlineMiniPlayer(session: OnlinePlaybackSession, modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -68,14 +69,14 @@ internal fun OnlineMiniPlayer(session: OnlinePlaybackSession, modifier: Modifier
                         maxLines = 1, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            IconButton(onClick = { feedback(); session.previous() }, modifier = Modifier.size(38.dp)) {
+            IconButton(onClick = { feedback(); session.miniPrevious() }, modifier = Modifier.size(38.dp)) {
                 Icon(Icons.Default.SkipPrevious, "Previous")
             }
             IconButton(onClick = { feedback(); session.miniToggle() }, modifier = Modifier.size(42.dp)) {
                 Icon(if (session.wantsPlayback) Icons.Default.Pause else Icons.Default.PlayArrow,
                     if (session.wantsPlayback) "Pause" else "Play", tint = MaterialTheme.colorScheme.primary)
             }
-            IconButton(onClick = { feedback(); session.next() }, modifier = Modifier.size(38.dp)) {
+            IconButton(onClick = { feedback(); session.miniNext() }, modifier = Modifier.size(38.dp)) {
                 Icon(Icons.Default.SkipNext, "Next")
             }
             IconButton(onClick = { feedback(); OnlinePlaybackOwner.close(session) }, modifier = Modifier.size(36.dp)) {

@@ -23,6 +23,14 @@ class OnlineBackgroundPolicyTest {
         assertFalse(p.disableVideo(false, false, true))
         assertFalse(p.disableVideo(false, true, false))
     }
+    @Test fun finishingWatchPageRetainsOnlyAuthorizedBackgroundService() {
+        val p = OnlineBackgroundPolicy
+        assertFalse(p.keepAfterDetach(false, false, false))
+        assertFalse(p.keepAfterDetach(false, true, true))
+        assertFalse(p.keepAfterDetach(true, false, false))
+        assertTrue(p.keepAfterDetach(true, true, false))
+        assertTrue(p.keepAfterDetach(true, false, true))
+    }
     @Test fun pausedRetentionAndForegroundServiceAreSeparate() {
         val p = OnlineBackgroundPolicy
         assertFalse(p.keepPlaying(false, true, true))

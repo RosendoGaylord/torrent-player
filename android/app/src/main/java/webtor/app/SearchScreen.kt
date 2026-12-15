@@ -270,7 +270,10 @@ fun SearchTabContent(
         }
         scope.launch {
             val sep = if ('?' in path) "&" else "?"
-            val more = runCatching { fetchTmdb("$path${sep}page=$nextPage", tmdbKey, tmdbResolver) }.getOrDefault(emptyList())
+            val requestedResolver = tmdbResolver
+            val requestedKey = tmdbKey
+            val more = runCatching { fetchTmdb("$path${sep}page=$nextPage", requestedKey, requestedResolver) }.getOrDefault(emptyList())
+            if (TmdbDns.mode(context) != requestedResolver || tmdbKey != requestedKey) return@launch
             sections = sections.map { sec ->
                 if (sec.title != sectionTitle) sec
                 else {

@@ -33,7 +33,7 @@ internal object TmdbDns {
     private fun prefs(context: Context) = context.getSharedPreferences("torrent_search_prefs", Context.MODE_PRIVATE)
     fun mode(context: Context): TmdbResolver = TmdbResolver.parse(prefs(context).getString("tmdb_dns", null))
     fun select(context: Context, mode: TmdbResolver) {
-        if (mode(context) == mode) return
+        if (this.mode(context) == mode) return
         prefs(context).edit().putString("tmdb_dns", mode.name).apply()
         updates.value += 1
     }
@@ -79,7 +79,7 @@ internal object TmdbDns {
                                 val json = JSONObject(source.readUtf8())
                                 if (json.optInt("Status", -1) != 0 || json.optBoolean("TC")) throw IOException("DNS lookup failed")
                                 val question = json.optJSONArray("Question")?.optJSONObject(0)
-                                if (question?.optString("name")?.trimEnd('.')?.equals(host, true) != true ||
+                                if (question == null || !question.optString("name").trimEnd('.').equals(host, true) ||
                                     question.optInt("type") != type) throw IOException("DNS question mismatch")
                                 val answers = json.optJSONArray("Answer") ?: return@use
                                 // Accept only answers reachable through the queried name's CNAME chain.
