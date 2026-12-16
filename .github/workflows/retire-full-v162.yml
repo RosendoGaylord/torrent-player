@@ -1,0 +1,59 @@
+name: Retire Full v162 release only
+on:
+  push:
+    branches: [cinetor/retire-full-v162]
+    paths: [.github/workflows/retire-full-v162.yml]
+permissions:
+  contents: write
+concurrency: retire-cinetor-v162
+jobs:
+  retire:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Preserve tags and verify current releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = RosendoGaylord/torrent-player
+          base="repos/$GITHUB_REPOSITORY"
+          url="https://github.com/$GITHUB_REPOSITORY"
+          snapshot() {
+            test "$(gh api "$base/releases/latest" --jq .tag_name)" = v179
+            git ls-remote "$url.git" refs/tags/v144 refs/tags/v162 refs/tags/v179 | sort > "$1.tags"
+            cat "$1.tags"
+            test "$(wc -l < "$1.tags")" = 3
+            grep -q '^38e00a9f2121d42b648c38b544ccd84db826fc08[[:space:]]refs/tags/v162$' "$1.tags"
+            for tag in v144 v179; do
+              gh api "$base/releases/tags/$tag" > "$1.$tag"
+              jq -e 'select(.draft==false and .prerelease==false) | [.id,.tag_name,.assets[]|if type=="object" then [.id,.name,.size,.digest] else . end]' "$1.$tag" > "$1.$tag.assets"
+            done
+          }
+          snapshot before
+          gh api "$base/releases/tags/v162" > old
+          jq -e '.tag_name=="v162" and .draft==false and (.assets|map(.name)|index("CineTor-v162.apk")!=null)' old
+          id=$(jq -er '.id|numbers' old)
+          jq '{id,tag_name,assets:[.assets[].name]}' old
+          curl -fsSL --retry 3 "$url/releases/download/v179/CineTor-v179-source.zip" -o kit.zip
+          echo 'd16d9c1cea8686a6feb673da4d71bd53e7e770f30b06cfb53ecc95fe04ab4ab1  kit.zip' | sha256sum -c -
+          unzip -p kit.zip CineTor-v162-source.zip | sha256sum | grep '^26b4ec884dc0bc0bf63f0039603f05ec8cf03a074368266b8ec1630beb0d90e1 '
+          curl -fsSL --retry 3 "$url/releases/download/v179/CineTor-v179.apk" -o app.apk
+          echo '4ab4d6428e97ae7027b8a954eb4dc4f2a5a247291f6a527dd1a856818a962767  app.apk' | sha256sum -c -
+          test "$(gh api "$base/releases/$id" --jq .tag_name)" = v162
+          gh api -X DELETE "$base/releases/$id"
+          echo 'Removed v162 release only'
+          snapshot after
+          cmp before.tags after.tags
+          cmp before.v144.assets after.v144.assets
+          cmp before.v179.assets after.v179.assets
+          gh api --paginate "$base/releases" --jq '.[].tag_name' | tee remaining
+          if grep -qx v162 remaining; then exit 1; fi
+          echo 'Tags, stable releases and latest verified'
+          if jq -e '(.immutable!=true) and (.body|contains(" · [Previous Full v162](https://github.com/RosendoGaylord/torrent-player/releases/tag/v162)"))' after.v179; then
+            jq '{body:(.body|split(" · [Previous Full v162](https://github.com/RosendoGaylord/torrent-player/releases/tag/v162)")|join(""))}' after.v179 > notes
+            gh api -X PATCH "$base/releases/$(jq -r .id after.v179)" --input notes --jq .html_url
+          fi
+          test "$(gh api "$base/releases/latest" --jq .tag_name)" = v179
+          echo 'Latest v179 confirmed'
