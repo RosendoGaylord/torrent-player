@@ -14,6 +14,48 @@ class OnlineDownloadJobsTest {
     private val audio = DownloadTrackKey("140", DownloadTrackKind.AUDIO, DownloadFormat.M4A, "aac")
     private val video = DownloadTrackKey("137", DownloadTrackKind.VIDEO, DownloadFormat.MP4, "avc", 1080)
 
+    @Test fun refreshOnlyExpiredForbiddenLinksOnceAndMatchSelection() = runBlocking {
+        suspend fun exercise(expiry: Long, status: Int, change: Boolean, succeed: Boolean, expectedCatalogs: Int) {
+            val dir = kotlin.io.path.createTempDirectory().toFile()
+            try {
+                val q = OnlineDownloadJobs(dir)
+                val job = q.add(page, "A", DownloadChoice(audio))
+                var opens = 0
+                var catalogs = 0
+                val runner = OnlineDownloadRunner(q, DownloadTransport { url, _, _ ->
+                    opens++
+                    if (opens == 1 || !succeed) throw DownloadHttpFailure(status)
+                    assertTrue(url.contains("fresh"))
+                    object : DownloadResponse {
+                        override val code = 200
+                        override val resource = url
+                        override val etag = null
+                        override val contentRange = null
+                        override val length = 1000L
+                        override val encoding = null
+                        override val body = ByteArrayInputStream(ByteArray(1000) { 7 })
+                        override fun close() { body.close() }
+                    }
+                }, OnlineDownloadAssembler { _, inputs, output, _ -> inputs.single().copyTo(output) }, true)
+                val result = runner.runNext(2000, {
+                    val first = ++catalogs == 1
+                    val url = if (first) "https://cdn.example.org/video?expire=$expiry" else "https://cdn.example.org/fresh"
+                    val key = if (change && !first) video else audio
+                    OnlineDownloadCatalog(page, "fixture", listOf(DownloadTrack(key, url, 1000L)))
+                }, { true })
+                assertEquals(expectedCatalogs, catalogs)
+                assertEquals(if (expectedCatalogs == 2 && !change) 2 else 1, opens)
+                assertEquals(if (succeed) DownloadJobState.READY else DownloadJobState.FAILED, result?.state)
+                if (succeed) assertEquals(1000L, requireNotNull(runner.readyFile(job)).length())
+            } finally { dir.deleteRecursively() }
+        }
+        exercise(1, 403, false, true, 2)
+        exercise(1, 403, true, false, 2)
+        exercise(1, 403, false, false, 2)
+        exercise(Long.MAX_VALUE, 403, false, false, 1)
+        exercise(1, 429, false, false, 1)
+    }
+
     @Test fun overlappingTransfersCanPauseOneAndResumeWithoutMixingFiles() = runBlocking {
         val dir = kotlin.io.path.createTempDirectory().toFile()
         try {
