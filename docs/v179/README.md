@@ -1,6 +1,6 @@
 # CineTor Full v179
 
-[CineTor Full v179](https://github.com/RosendoGaylord/torrent-player/releases/tag/v179) was published as Latest stable on 2026-12-16 using signed build #83 at `d5b89f59bb1a6e6865278bf602c8aef3eafa35e8`. Classic v144 and Full v162 remain available. [Release verification](https://github.com/RosendoGaylord/torrent-player/actions/runs/49729793139) confirmed public downloads and checksums.
+[CineTor Full v179](https://github.com/RosendoGaylord/torrent-player/releases/tag/v179) was published as Latest stable on 2026-12-16 using signed build #83 at `d5b89f59bb1a6e6865278bf602c8aef3eafa35e8`. Classic v144 remains available. Full v162 is archived as a Git tag. [Release verification](https://github.com/RosendoGaylord/torrent-player/actions/runs/49729793139) confirmed public downloads and checksums.
 
 [Signed APK](https://github.com/RosendoGaylord/torrent-player/releases/download/v179/CineTor-v179.apk) · [Corresponding source](https://github.com/RosendoGaylord/torrent-player/releases/download/v179/CineTor-v179-source.zip) · [SHA256SUMS](https://github.com/RosendoGaylord/torrent-player/releases/download/v179/SHA256SUMS)
 
