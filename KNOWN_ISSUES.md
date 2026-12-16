@@ -369,3 +369,9 @@ The owner approved integration. Fast-forwarded the default branch to 01a3d0e2968
 Owner reports successful simultaneous downloads, repeated same-video transfers, full-speed retry and correct mid-download pause/resume while the app remains open. One screenshot shows simultaneous 1440p and 2160p WebM transfers at 15.80 and 9.45 MB/s respectively. These are instantaneous observations.
 
 Open issue: pause a download, swipe CineTor out of Recents, reopen and tap Resume. Owner reports it pauses again, then a second Resume starts from zero. Process death, HTTP response, checkpoint validity and cause of the first pause remain unconfirmed. Inspect filtered CineTorDownload logs around both attempts for pause reason, checkpoint, resource match and replacement mode. Preserve SHA-256 and resource identity checks. No signed URL persistence.
+
+### v179 cold resume candidate
+
+The exact device failure is unconfirmed. A changed media URL still needs matching whole-representation proof plus normal range, validator and checkpoint checks. Providers may omit the digest, requiring a separate fresh transfer. The simulated reopen test covers matching proof, wrapped timeout and DNS failure, not Android process death on a real phone.
+
+[Verification 49724572117](https://github.com/RosendoGaylord/torrent-player/actions/runs/49724572117) passed on `3e18050876db5db82aae1b4b5c2a2859e8621c19`. Device confirmation pending.
