@@ -4,10 +4,12 @@ on:
     - cron: '17 */6 * * *'
   workflow_dispatch:
   push:
-    branches: [cinetor/v180-update-channels]
+    branches: [cinetor/v180-update-channels, cinetor/automatic-extractor-apk]
     paths:
       - 'android/**'
       - '.github/scripts/extractor_update.py'
+      - '.github/scripts/extractor_branch.py'
+      - '.github/scripts/test_extractor_branch.py'
       - '.github/workflows/cinetor-extractor-check.yml'
 
 permissions:
@@ -25,6 +27,7 @@ jobs:
       contents: write
     outputs:
       sha: ${{ steps.branch.outputs.sha }}
+      code: ${{ steps.branch.outputs.code }}
       tag: ${{ steps.plan.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
@@ -40,26 +43,7 @@ jobs:
         if: steps.plan.outputs.tag != ''
         env:
           TAG: ${{ steps.plan.outputs.tag }}
-        run: |
-          set -euo pipefail
-          branch="cinetor/extractor-$TAG"
-          existing=$(git ls-remote origin "refs/heads/$branch" | cut -f1)
-          if [ -n "$existing" ]; then
-            echo "Already proposed on $branch" >> "$GITHUB_STEP_SUMMARY"
-            if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
-              git fetch --depth=1 origin "$existing"
-              git add android/gradle.properties
-              test "$(git write-tree)" = "$(git rev-parse "$existing^{tree}")"
-              echo "sha=$existing" >> "$GITHUB_OUTPUT"
-            fi
-            exit 0
-          fi
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add android/gradle.properties
-          git commit -m "Evaluate NewPipeExtractor $TAG for CineTor"
-          git push origin "HEAD:refs/heads/$branch"
-          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        run: python3 .github/scripts/extractor_branch.py
 
   check:
     needs: candidate
@@ -79,6 +63,7 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$EXPECTED"
           python3 .github/scripts/extractor_update.py
+          python3 .github/scripts/test_extractor_branch.py
           test "$(git status --porcelain -- android/gradle.properties)" = ""
           echo "Tested commit $EXPECTED" >> "$GITHUB_STEP_SUMMARY"
       - name: Check official release feed without modifying the candidate
@@ -158,8 +143,208 @@ jobs:
           path: android/app/build/test-results/testDebugUnitTest/
           if-no-files-found: warn
 
-  report:
+  build:
     needs: [candidate, check]
+    if: github.repository == 'RosendoGaylord/torrent-player' && github.ref == 'refs/heads/karmugilen/rust-engine' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && needs.candidate.outputs.sha != '' && needs.check.result == 'success'
+    permissions:
+      contents: read
+    env:
+      TESTED_SHA: ${{ needs.candidate.outputs.sha }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ needs.candidate.outputs.sha }}
+      - name: Require exact tested commit
+        run: test "$(git rev-parse HEAD)" = "$TESTED_SHA"
+
+      - name: Show version
+        run: grep -E 'versionCode =|versionName =' android/app/build.gradle.kts
+
+      # Downloads and compiled dependencies that rarely change: Rust deps
+      # (wt-targets), cargo registry, Gradle, NDK, apt debs, srclib clones.
+      # Our engine crates and the app are still rebuilt from source every run,
+      # and every cached input is pinned, so the APK equals a cold build's.
+      - name: Restore build cache
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ${{ runner.temp }}/webtor-release/user-cache
+            ${{ runner.temp }}/webtor-release/root-cache
+            ${{ runner.temp }}/webtor-release/cargo
+            ${{ runner.temp }}/webtor-release/gradle
+            ${{ runner.temp }}/webtor-release/apt
+            ${{ runner.temp }}/webtor-release/ndk
+            ${{ runner.temp }}/webtor-release/home-build/srclib
+            ${{ runner.temp }}/webtor-release/home-build/extlib
+          key: fdroid-v1-${{ hashFiles('engine-rs/Cargo.lock', 'android/build.gradle.kts', 'android/settings.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.properties', 'android/mpv/build.sh', 'webtor.app.yml', 'scripts/fdroid-ci-build.sh') }}
+          restore-keys: fdroid-v1-
+
+      - name: Build like F-Droid (unsigned)
+        env:
+          SKIP_SIGN: "1"
+          CACHE_WORLD_WRITABLE: "1"
+          DOCKER: docker
+          CACHE: ${{ runner.temp }}/webtor-release
+          # Only used to locate apksigner; never used for signing here.
+          ANDROID_HOME: ${{ runner.temp }}/no-sdk
+        run: |
+          mkdir -p "$ANDROID_HOME/build-tools/0"
+          scripts/fdroid-release.sh "$TESTED_SHA"
+          sha256sum artifacts/*.unsigned.apk | tee artifacts/SHA256SUMS
+          echo "commit $TESTED_SHA" >> artifacts/SHA256SUMS
+
+      - name: Collect unsigned build source evidence
+        env:
+          BUILD: ${{ runner.temp }}/webtor-release/home-build
+        run: |
+          out="$BUILD/release-sources"
+          test -s "$out/gradle.tsv"
+          test -s "$out/cargo-tree.txt"
+          for lib in dav1d FFmpeg freetype fribidi harfbuzz libass libplacebo mpv; do
+            repo="$BUILD/srclib/$lib"
+            echo "$lib $(git -C "$repo" rev-parse HEAD)"
+            git -C "$repo" submodule status --recursive
+          done > "$out/native.txt"
+          tar --exclude=.git -C "$BUILD/srclib" -czf "$out/native.tar.gz" \
+            dav1d FFmpeg freetype fribidi harfbuzz libass libplacebo mpv
+          cp android/settings.gradle.kts engine-rs/Cargo.lock "$out/"
+          echo "$TESTED_SHA" > "$out/commit"
+          (cd "$out" && sha256sum *.jar *.tsv *.txt *.gz *.kts Cargo.lock commit > SHA256SUMS)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-sources
+          path: ${{ runner.temp }}/webtor-release/home-build/release-sources
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload unsigned APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-unsigned
+          path: |
+            artifacts/*.unsigned.apk
+            artifacts/plan
+            artifacts/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-build-log
+          path: ${{ runner.temp }}/webtor-release/work/build.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+
+  sign:
+    needs: [candidate, check, build]
+    if: github.repository == 'RosendoGaylord/torrent-player' && github.ref == 'refs/heads/karmugilen/rust-engine' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && needs.candidate.outputs.sha != '' && needs.check.result == 'success' && needs.build.result == 'success'
+    outputs:
+      artifact: ${{ steps.signed.outputs.artifact-id }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: cinetor-signing
+    permissions:
+      contents: read
+    steps:
+      # Do not check out or execute application source in the signing job.
+      - name: Download unsigned APK from this run
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: android-unsigned
+          path: unsigned
+
+      - name: Sign and verify CineTor APK
+        id: sign_apk
+        shell: bash
+        env:
+          TESTED_SHA: ${{ needs.candidate.outputs.sha }}
+          EXPECTED_CODE: ${{ needs.candidate.outputs.code }}
+          CINETOR_KEYSTORE_BASE64: ${{ secrets.CINETOR_KEYSTORE_BASE64 }}
+          CINETOR_KEYSTORE_PASSWORD: ${{ secrets.CINETOR_KEYSTORE_PASSWORD }}
+          CINETOR_KEY_ALIAS: ${{ secrets.CINETOR_KEY_ALIAS }}
+          EXPECTED_CERT_SHA256: "0937e8cfe23db56d24e0133d710a53478d057eb4a41a38191a987f13cb8f3eb4"
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${CINETOR_KEYSTORE_BASE64:?Missing signing keystore}"
+          : "${CINETOR_KEYSTORE_PASSWORD:?Missing keystore password}"
+          : "${CINETOR_KEY_ALIAS:?Missing signing alias}"
+
+          # Use preinstalled Android SDK tools, never tools from the build artifact.
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          : "${sdk:?Android SDK not installed}"
+          mapfile -t tools < <(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -Vr)
+          build_tools=""
+          for candidate in "${tools[@]}"; do
+            if [[ -x "$candidate/apksigner" && -x "$candidate/zipalign" && -x "$candidate/aapt2" ]]; then
+              build_tools="$candidate"
+              break
+            fi
+          done
+          [[ -n "$build_tools" ]] || { echo "::error::Android build tools missing"; exit 1; }
+
+          mapfile -d '' -t apks < <(find unsigned -type f -name '*.unsigned.apk' -print0)
+          [[ "${#apks[@]}" == 1 ]] || { echo "::error::Expected exactly one unsigned APK"; exit 1; }
+          input="${apks[0]}"
+          filename="${input##*/}"
+          [[ "$filename" =~ ^webtor[.]app_([0-9]+)[.]unsigned[.]apk$ ]] || { echo "::error::Unexpected APK filename"; exit 1; }
+          version="${BASH_REMATCH[1]}"
+          [[ "$version" == "$EXPECTED_CODE" && "$TESTED_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          grep -Fxq "commit $TESTED_SHA" unsigned/SHA256SUMS
+          grep -F "  artifacts/$filename" unsigned/SHA256SUMS | grep -Fxq "$(sha256sum "$input" | cut -d' ' -f1)  artifacts/$filename"
+          badging="$("$build_tools/aapt2" dump badging "$input")"
+          [[ "$badging" == *"package: name='webtor.app' versionCode='$version'"* ]] || { echo "::error::Package or version mismatch"; exit 1; }
+
+          work="$(mktemp -d "$RUNNER_TEMP/cinetor-sign.XXXXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
+          printf '%s' "$CINETOR_KEYSTORE_BASE64" | base64 --decode > "$work/release.p12"
+          unset CINETOR_KEYSTORE_BASE64
+          mkdir -p signed
+          output="signed/CineTor-v$version.apk"
+
+          "$build_tools/zipalign" -f -P 16 4 "$input" "$work/aligned.apk"
+          "$build_tools/apksigner" sign --ks "$work/release.p12" --ks-type PKCS12 \
+            --ks-key-alias "$CINETOR_KEY_ALIAS" \
+            --ks-pass env:CINETOR_KEYSTORE_PASSWORD \
+            --key-pass env:CINETOR_KEYSTORE_PASSWORD \
+            --out "$output" "$work/aligned.apk"
+          unset CINETOR_KEYSTORE_PASSWORD CINETOR_KEY_ALIAS
+          rm -f "$work/release.p12"
+
+          "$build_tools/zipalign" -c -P 16 4 "$output"
+          "$build_tools/apksigner" verify --verbose --print-certs "$output" | tee signed/SIGNATURE.txt
+          # Build Tools 37 prints "V3.0 Signer:" rather than "Signer #1".
+          # Accept both formats, but require exactly one signer and one unique
+          # certificate digest equal to the pinned release certificate.
+          grep -Eq '^Number of signers: 1[[:space:]]*$' signed/SIGNATURE.txt || { echo "::error::Expected exactly one APK signer"; exit 1; }
+          mapfile -t fingerprints < <(sed -nE 's/^(Signer #[0-9]+|V[0-9]+([.][0-9]+)* Signer:) certificate SHA-256 digest: ([[:xdigit:]]{64})[[:space:]]*$/\3/p' signed/SIGNATURE.txt | tr 'A-F' 'a-f' | sort -u)
+          [[ "${#fingerprints[@]}" == 1 && "${fingerprints[0]}" == "$EXPECTED_CERT_SHA256" ]] || { echo "::error::Signing certificate mismatch"; exit 1; }
+          rm -f "$output.idsig"
+          (cd signed && sha256sum "CineTor-v$version.apk" > SHA256SUMS)
+          printf 'commit=%s\nversionCode=%s\ncertificateSHA256=%s\n' "$TESTED_SHA" "$version" "$EXPECTED_CERT_SHA256" > signed/BUILD_INFO.txt
+
+          printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
+
+      - name: Upload verified signed APK
+        id: signed
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: extractor-test-signed-v${{ steps.sign_apk.outputs.version }}
+          path: signed/
+          if-no-files-found: error
+          retention-days: 14
+
+  report:
+    needs: [candidate, check, build, sign]
     if: always() && github.event_name != 'push' && needs.candidate.outputs.sha != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -175,15 +360,24 @@ jobs:
           TAG: ${{ needs.candidate.outputs.tag }}
           SHA: ${{ needs.candidate.outputs.sha }}
           RESULT: ${{ needs.check.result }}
+          BUILD: ${{ needs.build.result }}
+          SIGN: ${{ needs.sign.result }}
+          ASSET: ${{ needs.sign.outputs.artifact }}
+          CODE: ${{ needs.candidate.outputs.code }}
         run: |
           set -euo pipefail
           root="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
-          title="CineTor • NewPipeExtractor $TAG review"
-          body="@$GITHUB_REPOSITORY_OWNER — Automated compatibility tests: **$RESULT**.
+          apk="No verified signed APK available."
+          if [[ "$SIGN" == success && "$ASSET" =~ ^[0-9]+$ ]]; then
+            apk="[Download signed v$CODE test APK archive]($root/actions/runs/$GITHUB_RUN_ID/artifacts/$ASSET) (14 days). Import the ZIP from App updates."
+          fi
+          body="@$GITHUB_REPOSITORY_OWNER — NewPipeExtractor $TAG · Tests **$RESULT** · Build **$BUILD** · Signing **$SIGN**
+
+          $apk
 
           [Candidate commit]($root/commit/$SHA) · [Verification run]($root/actions/runs/$GITHUB_RUN_ID) · [Upstream release](https://github.com/TeamNewPipe/NewPipeExtractor/releases/tag/$TAG)
 
-          No merge, signing or publication was performed. Only consider a passing commit after reviewing dependency changes. Live search, playback and download checks require device testing."
+          No merge or public release. Check search, playback and downloads on device before approval."
           echo "$body" >> "$GITHUB_STEP_SUMMARY"
           [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]
           [[ "$TAG" =~ ^v[0-9]+[.][0-9]+[.][0-9]+$ ]]
