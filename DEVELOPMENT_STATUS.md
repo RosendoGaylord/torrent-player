@@ -447,3 +447,7 @@ Integrated `d5b89f59bb1a6e6865278bf602c8aef3eafa35e8` on karmugilen/rust-engine 
 ### v179 device test — 2026-12-16
 
 [Build #83](https://github.com/RosendoGaylord/torrent-player/actions/runs/49725954066) succeeded on `d5b89f59bb1a6e6865278bf602c8aef3eafa35e8`. APK v2/v3 signature checks passed with the existing certificate. Signed artifact `android-signed-v179` (16965778303). The owner confirmed that a paused download resumed from the previous position after closing CineTor or removing it from Recents and reopening. No public release.
+
+### Full v179 stable release
+
+[CineTor Full v179](https://github.com/RosendoGaylord/torrent-player/releases/tag/v179) was published as Latest stable on 2026-12-16 using signed build #83 at `d5b89f59bb1a6e6865278bf602c8aef3eafa35e8`. Classic v144 and Full v162 remain available. [Release verification](https://github.com/RosendoGaylord/torrent-player/actions/runs/49729793139) confirmed public downloads and checksums.
