@@ -32,6 +32,39 @@ class OnlineDownloadParallelTest {
         val dir = kotlin.io.path.createTempDirectory().toFile()
         try { test(DownloadCheckpointStore(dir)) } finally { dir.deleteRecursively() }
     }
+    @Test fun retryKeepsCompletedBlocksAndNeverNeedsANewProbe() = withStore { store ->
+        val probes = AtomicInteger()
+        val lost = AtomicInteger()
+        val recovered = java.util.concurrent.atomic.AtomicBoolean()
+        val messages = java.util.concurrent.ConcurrentLinkedQueue<String>()
+        val worker = OnlineDownloadTransfer(DownloadTransport { _, range, validator ->
+            val r = requireNotNull(range)
+            if (r.first == 0L) probes.incrementAndGet() else assertEquals(tag, validator)
+            if (r.first == OnlineDownloadPolicy.BLOCK_BYTES) {
+                if (lost.getAndIncrement() == 0) throw SocketTimeoutException()
+                recovered.set(true)
+            }
+            response(r)
+        }, true) { messages.add(it) }
+        assertArrayEquals(data, worker.run(url, store, 3_000_000).readBytes())
+        assertEquals(1, probes.get())
+        assertEquals(2, lost.get())
+        assertTrue(recovered.get())
+        assertTrue(messages.any { it.contains("block=true") })
+        assertFalse(messages.any { it.contains(url) })
+    }
+
+    @Test fun adaptiveWindowRecoversAfterHealthyReads() {
+        val window = RangeWindow(3)
+        repeat(3) { window.backOff() }
+        assertEquals(1, window.width)
+        repeat(3) { assertFalse(window.success(200_000_000L)) }
+        assertFalse(window.success(2_000_000_000L))
+        repeat(8) { window.success(200_000_000L) }
+        assertEquals(3, window.width)
+        assertFalse(window.success(1L))
+    }
+
     @Test fun boundedParallelExactBytes() = withStore { store ->
         val concurrent = AtomicInteger()
         val peak = AtomicInteger()
