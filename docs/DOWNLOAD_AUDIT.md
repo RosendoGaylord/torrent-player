@@ -1,4 +1,8 @@
-# CineTor online download audit · 15 December 2026
+# CineTor online download audit
+
+**Reading this audit for [Full v179](v179/README.md)** · The measurements below describe the earlier transfer engine. Later builds added buffered mux input, lightweight processing checks, concurrent downloads and bounded retry on reopening. The original benchmark numbers do not measure v179. See [changes since v162](../CHANGELOG.md).
+
+## 15 December 2026 · Original audit
 
 ## Scope and evidence
 

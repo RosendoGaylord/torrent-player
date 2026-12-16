@@ -93,7 +93,7 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/releases/latest" | jq -e '
             .tag_name as $tag | [.assets[] | select(.name == ("CineTor-" + $tag + ".apk"))
             | select(.digest | test("^sha256:[a-f0-9]{64}$"))] | length == 1'
-          gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq '.sha'
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq '.sha')" = "$GITHUB_SHA"
           gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/comments" --jq 'length'
       - uses: actions/setup-java@v4
         with:

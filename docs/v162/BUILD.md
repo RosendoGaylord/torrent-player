@@ -1,4 +1,6 @@
-# CineTor Full 162 source and rebuilding
+# CineTor Full v162 source and rebuilding
+
+> **Building v179?** Follow the [current source guide](../v179/README.md) first. Use the v179 project and commit, plus `evidence/native.tar.gz` from its source kit. The v162 app snapshot and checksums below describe the earlier build.
 
 Use the commit in the accompanying manifest. The release is for ARM64, API 26 or newer. The signed application ID is `webtor.app`. The 162 change integrates the Full copyright, redistribution, warranty and license notice in Settings → About. The original v161 binary and Classic v144 have different source snapshots.
 

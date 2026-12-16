@@ -1,4 +1,4 @@
-# CineTor Full v179
+# CineTor Full v179 · Latest stable release
 
 [CineTor Full v179](https://github.com/RosendoGaylord/torrent-player/releases/tag/v179) was published as Latest stable on 2026-12-16 using signed build #83 at `d5b89f59bb1a6e6865278bf602c8aef3eafa35e8`. Classic v144 remains available. Full v162 is archived as a Git tag. [Release verification](https://github.com/RosendoGaylord/torrent-player/actions/runs/49729793139) confirmed public downloads and checksums.
 
@@ -10,6 +10,12 @@ The release uses the owner-tested ARM64 APK from [build #83](https://github.com/
 4ab4d6428e97ae7027b8a954eb4dc4f2a5a247291f6a527dd1a856818a962767  CineTor-v179.apk
 d16d9c1cea8686a6feb673da4d71bd53e7e770f30b06cfb53ecc95fe04ab4ab1  CineTor-v179-source.zip
 ```
+
+## Updating from Full v162
+
+Full v179 continues the same app. Install the signed APK over v162 to keep the existing installation and its data. Both releases use the same package, signing certificate and version name. Android uses the higher version code to recognize the update. The [v162 tag](https://github.com/RosendoGaylord/torrent-player/tree/v162) preserves the earlier source.
+
+Since v162, Full has added online video and audio downloads, simultaneous transfers, a mini player, format sizes and resume after reopening. The owner tested the latter on build #83. Resume depends on server validation. See the [changelog](../../CHANGELOG.md) and [known limitations](../../KNOWN_ISSUES.md).
 
 ## Building and relinking
 

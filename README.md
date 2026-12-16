@@ -29,6 +29,8 @@
 | Online playlists and mini player | ✓ | — |
 | Simultaneous online downloads | ✓ | — |
 
+Already using Full v162? Install the signed v179 APK over it to update the same app. Keep your existing installation and data. [See what changed](CHANGELOG.md).
+
 **Full v179** &nbsp; [Direct APK](https://github.com/RosendoGaylord/torrent-player/releases/download/v179/CineTor-v179.apk) · [Checksums](https://github.com/RosendoGaylord/torrent-player/releases/download/v179/SHA256SUMS) · [Source kit](https://github.com/RosendoGaylord/torrent-player/releases/download/v179/CineTor-v179-source.zip)
 
 **Classic v144** &nbsp; [APK under Assets](https://github.com/RosendoGaylord/torrent-player/releases/tag/v144) · [Source snapshot](https://github.com/RosendoGaylord/torrent-player/tree/37825da7153a7c32342479deff64f0cb6e3f59b6) · [Build record](https://github.com/RosendoGaylord/torrent-player/actions/runs/49133530049)

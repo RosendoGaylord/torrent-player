@@ -1,16 +1,24 @@
 # CineTor — Development status and handoff
 
-Snapshot: 2026-12-14 (IST). Recheck the live branch and Actions before starting any new work.
+## Current handoff · 16 December 2026
+
+[Full v179](https://github.com/RosendoGaylord/torrent-player/releases/tag/v179) is the latest stable update to the same CineTor Full app released as v162. Both use `webtor.app`, version name `2.7.2-search` and the same signing certificate. [Classic v144](https://github.com/RosendoGaylord/torrent-player/releases/tag/v144) remains the torrent-only edition.
+
+- **Published build** · [Signed #83](https://github.com/RosendoGaylord/torrent-player/actions/runs/49725954066) at [d5b89f5](https://github.com/RosendoGaylord/torrent-player/commit/d5b89f59bb1a6e6865278bf602c8aef3eafa35e8). The owner tested this APK before publication. See the [v179 release record](docs/v179/README.md) for checksums and source.
+- **Device feedback** · Concurrent transfers, repeated downloads, Retry and resuming after removal from Recents worked in the owner's tests. Reopening does not guarantee a range resume on a different server resource.
+- **Next session** · Recheck the default branch, active CI and [open verification items](KNOWN_ISSUES.md). No follow-up release is authorized by this handoff.
+
+The sections below record earlier milestones in chronological order. Current release information above takes precedence.
 
 ## Repository and architecture
 
 - Repository: https://github.com/RosendoGaylord/torrent-player
 - Branch: `karmugilen/rust-engine` (default)
-- Package: `webtor.app`; versionName on v144/v145: `2.7.2-search`; distinguish versions by versionCode.
+- Package: `webtor.app`; versionName on v179: `2.7.2-search`; distinguish versions by versionCode.
 - Android: Kotlin / Jetpack Compose; native Rust engine in `engine-rs/`; existing torrent playback uses mpv/FFmpeg.
-- Online path (v145 development): pinned NewPipeExtractor `v0.27.1`, separate Media3 HTTPS player. Not a validated stable release.
+- Full uses NewPipeExtractor v0.27.1, Media3 playback and a separate online download service.
 
-## Last confirmed builds
+## Early build history
 
 | Code | Source commit | GitHub Actions | Result |
 | --- | --- | --- | --- |
@@ -29,14 +37,14 @@ Snapshot: 2026-12-14 (IST). Recheck the live branch and Actions before starting 
 
 Documentation changes do not constitute a new app build.
 
-## Editions and release state
+## Historical release state at v145
 
 - Classic v144 source: [37825da](https://github.com/RosendoGaylord/torrent-player/commit/37825da7153a7c32342479deff64f0cb6e3f59b6). Tag `v144` was read successfully and has versionCode 144.
 - Owner reported publishing [Classic v144 release](https://github.com/RosendoGaylord/torrent-player/releases/tag/v144). Release asset not independently verified through the available connector; check assets before claiming permanent APK availability.
 - [Signed CI artifact](https://github.com/RosendoGaylord/torrent-player/actions/runs/49133530049/artifacts/16684459015) was verified available; recorded expiry 2026-12-27 at 16:31 UTC. Do not rely on temporary artifacts for permanent releases.
 - Full v145: initial source pushed; pinned-tag regex corrected in 6214d3a. CI #46 failed at R8; targeted compatibility rules committed in 27a0585. [CI #47](https://github.com/RosendoGaylord/torrent-player/actions/runs/49171378619) — successful; signed APK verified. [Artifact 16699634200](https://github.com/RosendoGaylord/torrent-player/actions/runs/49171378619/artifacts/16699634200), expires 2026-12-27 22:26:43 UTC. Owner reports successful v145 online playback after updating, with screenshots confirming the online search entry and page. Other regression tests remain open.
 
-## Resume here
+## Historical v145 test plan
 
 1. CI #47 compilation, signing and artifact upload are successful. Do not rebuild solely for the resolved configuration/R8 issues.
 2. Test an in-place v144 to v145 update on a device, preserving settings/library data; verify live extraction and playback. CI success does not establish device compatibility.

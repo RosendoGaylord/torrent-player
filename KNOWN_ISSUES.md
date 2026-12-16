@@ -1,6 +1,17 @@
 # CineTor — Known issues and verification backlog
 
-Last checked: 2026-12-14. Recheck the live branch and CI before fixing any item.
+## Full v179 · 16 December 2026
+
+| Area | Current evidence and limits |
+| --- | --- |
+| Resume after reopening | The owner confirmed saved progress after removing CineTor from Recents. A new media URL without matching identity proof can still require a fresh download. Android process death was not instrumented. |
+| Transfer rate | The owner reported full-speed Retry and successful simultaneous downloads. Provider throttling was never established. |
+| Media integrity | Checkpoint SHA-256 and HTTP validation remain. Lightweight final checks can miss late sample loss or same-length corruption. |
+| Updating | The personal CI downloader can ask for a read-only token. The [public v179 APK](https://github.com/RosendoGaylord/torrent-player/releases/download/v179/CineTor-v179.apk) is available without a token. |
+
+## Earlier investigation log
+
+Entries below describe their original builds. Check later results before treating an older issue as open.
 
 ## P0 — v145 initial configuration failure (cleared in CI #46)
 
@@ -179,7 +190,7 @@ Owner supplied fullscreen screenshots showing 3840×2160 VP9, Qualcomm c2.qti.vp
 
 The signed APK links to upstream v2.4.4 notices. GPL interactive notice coverage and complete dependency source access remain unresolved. [Distribution review](docs/V161_SOURCE.md).
 
-## v162 — verification still needed before release
+## v162 — historical pre-release checks (closed)
 
 The signed build corrects v161’s About links and notice. The exact-build dependency audit and local source kit are complete. [Evidence and limitations](docs/v162/README.md). No compatible device was available for installation, layout, tap or playback testing. The rebuilt engine differs in binary hashes despite unchanged source and locked inputs. Do not claim binary reproducibility. Verify durable access to the kit alongside any future public APK. Original v161 remains unsuitable for substitution.
 

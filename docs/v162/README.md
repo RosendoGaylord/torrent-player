@@ -1,4 +1,6 @@
-# CineTor Full 162 distribution record
+# CineTor Full v162 · Archived distribution record
+
+[Full v179](../v179/README.md) updates this same app. The hashes and APK checks below apply only to the historical v162 build. The shared dependency evidence remains relevant to v179.
 
 [CI #65](https://github.com/RosendoGaylord/torrent-player/actions/runs/49401268324) built and signed [38e00a9f2121d42b648c38b544ccd84db826fc08](https://github.com/RosendoGaylord/torrent-player/tree/38e00a9f2121d42b648c38b544ccd84db826fc08). [Full v162](https://github.com/RosendoGaylord/torrent-player/tree/v162) is a historical source tag.
 
