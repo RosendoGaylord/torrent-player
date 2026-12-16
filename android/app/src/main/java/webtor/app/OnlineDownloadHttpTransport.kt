@@ -45,12 +45,19 @@ internal class OnlineDownloadHttpTransport(
             "headersMs=${stats[7]/1000000} bodyReadMs=${stats[8]/1000000} bodyBytes=${received.get()}"
     }
 
+    // Keep each job independent of playback and of a failed previous session.
+    private var pool = okhttp3.ConnectionPool()
+    @Synchronized fun closePool() { pool.evictAll() }
     private var cached: OkHttpClient? = null
     private var revision = -1L
     @Synchronized private fun currentClient(): OkHttpClient {
         val now = AppDns.revision.value
         if (revision == now) cached?.let { return it }
-        return client().newBuilder().eventListenerFactory { Timings() }.build().also { cached = it; revision = now }
+        if (cached != null) {
+            pool.evictAll()
+            pool = okhttp3.ConnectionPool()
+        }
+        return client().newBuilder().connectionPool(pool).eventListenerFactory { Timings() }.build().also { cached = it; revision = now }
     }
 
     private val cancelled = AtomicBoolean(false)
