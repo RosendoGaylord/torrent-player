@@ -118,6 +118,8 @@ internal class OnlineDownloadHttpTransport(
             .header("User-Agent", ONLINE_USER_AGENT)
             .header("Accept", "*/*")
             .header("Accept-Encoding", "identity")
+            // RFC 9530: ask for whole-representation proof, never a slice digest.
+            .header("Want-Repr-Digest", "sha-256=10")
             .apply {
                 if (range != null) {
                     val tag = OnlineDownloadPolicy.storedValidator(etag)
