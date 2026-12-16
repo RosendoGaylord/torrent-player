@@ -10,7 +10,8 @@ import us.shandian.giga.get.CineTorDownloadRunnable
 
 /** NewPipe-derived continuous block workers; validated prefix and sparse blocks are checkpointed. */
 internal class OnlineDownloadParallel(private val transport: DownloadTransport, private val diagnostic: (String) -> Unit = {},
-    private val maxWorkers: Int = OnlineDownloadPolicy.MAX_CONNECTIONS) {
+    private val maxWorkers: Int = OnlineDownloadPolicy.MAX_CONNECTIONS,
+    private val retryBlock: (IOException) -> Boolean = { false }) {
     private fun digest(url: String) = MessageDigest.getInstance("SHA-256")
         .digest(url.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it.toInt() and 255) }
 
@@ -76,7 +77,8 @@ internal class OnlineDownloadParallel(private val transport: DownloadTransport, 
             val available = (parsed.total - expected.last - 1) / OnlineDownloadPolicy.BLOCK_BYTES
             if (response.headerNanos > readNs && expected.length == OnlineDownloadPolicy.BLOCK_BYTES)
                 span = (available / OnlineDownloadPolicy.MAX_CONNECTIONS).coerceIn(1, 4).toInt()
-            if (span > 1 && saved?.blocks.isNullOrEmpty()) {
+            // Keep long validated transfers eligible for ongoing block adaptation.
+            if (span > 1 && saved == null && parsed.total <= 16L * 1024 * 1024) {
                 // Compare one streaming request with waves of grouped requests.
                 // Assume perfect scaling across sockets, so ties keep parallelism.
                 val blocks = (parsed.total - expected.last - 1).toDouble() / OnlineDownloadPolicy.BLOCK_BYTES
@@ -120,6 +122,7 @@ internal class OnlineDownloadParallel(private val transport: DownloadTransport, 
             var lastCheckpoint = System.nanoTime()
             val isTransferActive = active
             val reportProgress = progress
+            val window = RangeWindow(maxWorkers)
             val grouping = DownloadGrouping(span)
             lateinit var mission: CineTorDownloadMission
             mission = CineTorDownloadMission(total, OnlineDownloadPolicy.BLOCK_BYTES.toInt(), firstBytes, remaining.toIntArray(),
@@ -128,16 +131,31 @@ internal class OnlineDownloadParallel(private val transport: DownloadTransport, 
                     override fun fetch(first: Long, last: Long): ByteArray {
                         checkActive()
                         val range = OnlineDownloadPolicy.ByteRange(first, last)
+                        fun request(): ByteArray = window.read(::checkActive) {
+                            if (mission.failures().isNotEmpty()) throw DownloadPaused()
+                            transport.open(url, range, checkpoint.etag).use { response ->
+                                if (response.code != 206) throw DownloadHttpFailure(response.code)
+                                if (!checkpoint.matchesResource(digest(response.resource), response) ||
+                                    OnlineDownloadPolicy.validateResume(range, total, checkpoint.etag, response.code,
+                                        response.contentRange, response.validator, response.length, response.encoding) != OnlineDownloadPolicy.Decision.ACCEPT)
+                                    throw IOException("Range representation changed")
+                                readExact(response, range.length.toInt(), isTransferActive)
+                            }
+                        }
                         val began = System.nanoTime()
-                        return transport.open(url, range, checkpoint.etag).use { response ->
-                            if (response.code != 206) throw DownloadHttpFailure(response.code)
-                            if (!checkpoint.matchesResource(digest(response.resource), response) ||
-                                OnlineDownloadPolicy.validateResume(range, total, checkpoint.etag, response.code,
-                                    response.contentRange, response.validator, response.length, response.encoding) != OnlineDownloadPolicy.Decision.ACCEPT)
-                                throw IOException("Range representation changed")
-                            readExact(response, range.length.toInt(), isTransferActive)
-                        }.also {
-                            mission.setRequestBlocks(grouping.observe(range.length, System.nanoTime() - began))
+                        val payload = try { request() } catch (e: IOException) {
+                            // Never replay a completed write or bypass the validator on retry.
+                            if (mission.failures().isNotEmpty() || !retryBlock(e)) throw e
+                            window.backOff()
+                            diagnostic("rangeRetry workers=" + window.width)
+                            checkActive()
+                            if (mission.failures().isNotEmpty()) throw e
+                            request()
+                        }
+                        return payload.also {
+                            val elapsed = System.nanoTime() - began
+                            mission.setRequestBlocks(grouping.observe(range.length, elapsed))
+                            if (window.success(elapsed)) diagnostic("rangeRecovery workers=" + window.width)
                         }
                     }
                     override fun write(offset: Long, data: ByteArray) {
@@ -226,5 +244,46 @@ internal class OnlineDownloadParallel(private val transport: DownloadTransport, 
         if (!active()) throw DownloadPaused()
         if (response.body.read() != -1) throw IOException("Oversized range")
         return bytes
+    }
+}
+
+/** Bound in-flight requests without cancelling another worker's verified reads. */
+internal class RangeWindow(private val maximum: Int) {
+    private class Permits(n: Int) : java.util.concurrent.Semaphore(n, true) {
+        fun shrink() = reducePermits(1)
+    }
+    private val permits = Permits(maximum)
+    @Volatile var width = maximum
+        private set
+    private var healthy = 0
+    fun <T> read(check: () -> Unit, body: () -> T): T {
+        try {
+            while (!permits.tryAcquire(100, java.util.concurrent.TimeUnit.MILLISECONDS)) check()
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+            throw DownloadPaused()
+        }
+        try {
+            check()
+            return body()
+        } finally { permits.release() }
+    }
+    @Synchronized fun backOff() {
+        healthy = 0
+        if (width > 1) {
+            permits.shrink()
+            width--
+        }
+    }
+    @Synchronized fun success(elapsed: Long): Boolean {
+        if (width == maximum || elapsed > 1_500_000_000L) {
+            healthy = 0
+            return false
+        }
+        if (++healthy < 4) return false
+        healthy = 0
+        width++
+        permits.release()
+        return true
     }
 }
