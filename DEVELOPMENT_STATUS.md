@@ -427,3 +427,9 @@ The owner approved integration. Fast-forwarded the default branch to 01a3d0e2968
 ### v178 signed device build (2026-12-16 IST)
 
 [Build #82](https://github.com/RosendoGaylord/torrent-player/actions/runs/49720995846) for 01a3d0e29683f7682e0b4300a2900285a5c957c4 passed compilation, APK signing and signature verification. GitHub uploaded [android-signed-v178](https://github.com/RosendoGaylord/torrent-player/actions/runs/49720995846/artifacts/16965240666). Device results pending for WebM retry speed, saved offset and completion. No public release.
+
+### v178 device feedback and unresolved resume after task removal (2026-12-16 IST)
+
+Owner reports successful simultaneous downloads, repeated same-video transfers, full-speed retry and correct mid-download pause/resume while the app remains open. One screenshot shows simultaneous 1440p and 2160p WebM transfers at 15.80 and 9.45 MB/s respectively. These are instantaneous observations.
+
+Open issue: pause a download, swipe CineTor out of Recents, reopen and tap Resume. Owner reports it pauses again, then a second Resume starts from zero. Process death, HTTP response, checkpoint validity and cause of the first pause remain unconfirmed. Inspect filtered CineTorDownload logs around both attempts for pause reason, checkpoint, resource match and replacement mode. Preserve SHA-256 and resource identity checks. No signed URL persistence.
