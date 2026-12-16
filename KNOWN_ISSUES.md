@@ -183,7 +183,7 @@ The signed APK links to upstream v2.4.4 notices. GPL interactive notice coverage
 
 The signed build corrects v161’s About links and notice. The exact-build dependency audit and local source kit are complete. [Evidence and limitations](docs/v162/README.md). No compatible device was available for installation, layout, tap or playback testing. The rebuilt engine differs in binary hashes despite unchanged source and locked inputs. Do not claim binary reproducibility. Verify durable access to the kit alongside any future public APK. Original v161 remains unsuitable for substitution.
 
-## [CineTor Full — Torrent + Online](https://github.com/RosendoGaylord/torrent-player/releases/tag/v162) · v162
+## [CineTor Full — Torrent + Online](https://github.com/RosendoGaylord/torrent-player/tree/v162) · v162
 
 Published 2026-12-14T22:26:41Z as stable and latest. Classic v144 remains available unchanged. The prior v162 device and distribution holds are closed. Owner acceptance covers smoke checks on the tested device.
 
@@ -382,4 +382,8 @@ The owner no longer reproduced the restart from zero after removing CineTor from
 
 ### Full v179 stable release
 
-[CineTor Full v179](https://github.com/RosendoGaylord/torrent-player/releases/tag/v179) was published as Latest stable on 2026-12-16 using signed build #83 at `d5b89f59bb1a6e6865278bf602c8aef3eafa35e8`. Classic v144 and Full v162 remain available. [Release verification](https://github.com/RosendoGaylord/torrent-player/actions/runs/49729793139) confirmed public downloads and checksums.
+[CineTor Full v179](https://github.com/RosendoGaylord/torrent-player/releases/tag/v179) was published as Latest stable on 2026-12-16 using signed build #83 at `d5b89f59bb1a6e6865278bf602c8aef3eafa35e8`. Classic v144 remains available. Full v162 is archived as a Git tag. [Release verification](https://github.com/RosendoGaylord/torrent-player/actions/runs/49729793139) confirmed public downloads and checksums.
+
+### Full v162 retirement
+
+On 2026-12-16 the owner retired the Full v162 release and its assets. [Verification](https://github.com/RosendoGaylord/torrent-player/actions/runs/49731254801) confirmed unchanged Git tags, Classic v144 and Latest Full v179. The v162 source kit remains inside the v179 source archive for shared dependencies.
