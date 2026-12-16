@@ -65,6 +65,59 @@ class OnlineDownloadParallelTest {
         assertFalse(window.success(1L))
     }
 
+    @Test fun failedResumeReprobesWithCleanRangesAndNoMixedBytes() = withStore { store ->
+        val b = OnlineDownloadPolicy.BLOCK_BYTES
+        val old = ByteArray(b.toInt()) { 77 }
+        for (mode in listOf("changed", "ignored", "no-validator", "refused", "cancelled")) {
+            store.reset()
+            store.partial.writeBytes(old)
+            val oldTag = if (mode == "no-validator") null else "\"old\""
+            val original = DownloadCheckpoint("a".repeat(64), oldTag, data.size.toLong(), b, false)
+            store.write(original)
+            val fresh = AtomicInteger()
+            val resumed = AtomicInteger()
+            val blocks = AtomicInteger()
+            val worker = OnlineDownloadTransfer(DownloadTransport { _, request, validator ->
+                val r = requireNotNull(request)
+                when {
+                    validator == oldTag && oldTag != null -> {
+                        assertEquals(b, r.first)
+                        resumed.incrementAndGet()
+                        when (mode) {
+                            "ignored" -> response(null)
+                            "refused" -> throw DownloadHttpFailure(429)
+                            else -> response(r)
+                        }
+                    }
+                    validator == null -> {
+                        assertEquals(0L, r.first)
+                        fresh.incrementAndGet()
+                        if (mode == "cancelled") throw DownloadPaused()
+                        response(r)
+                    }
+                    else -> {
+                        assertEquals(tag, validator)
+                        blocks.incrementAndGet()
+                        response(r)
+                    }
+                }
+            }, true)
+            if (mode == "cancelled" || mode == "refused") {
+                val error = runCatching { worker.run(url, store, 3_000_000) }.exceptionOrNull()
+                if (mode == "cancelled") assertTrue(error is DownloadPaused)
+                else assertEquals(429, (error as DownloadHttpFailure).status)
+                assertEquals(original, store.verified { true })
+                assertArrayEquals(old, store.partial.readBytes())
+            } else {
+                assertArrayEquals(data, worker.run(url, store, 3_000_000).readBytes())
+                assertTrue(requireNotNull(store.verified { true }).complete)
+                assertTrue(blocks.get() > 0)
+            }
+            assertEquals(if (oldTag == null) 0 else 1, resumed.get())
+            assertEquals(if (mode == "refused") 0 else 1, fresh.get())
+        }
+    }
+
     @Test fun boundedParallelExactBytes() = withStore { store ->
         val concurrent = AtomicInteger()
         val peak = AtomicInteger()
