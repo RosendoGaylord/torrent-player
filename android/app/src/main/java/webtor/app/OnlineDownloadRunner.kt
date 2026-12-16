@@ -11,6 +11,13 @@ internal fun interface OnlineDownloadAssembler {
     fun assemble(choice: DownloadChoice, inputs: List<File>, output: File, active: () -> Boolean)
 }
 
+internal fun downloadLinkExpired(url: String, nowSeconds: Long = System.currentTimeMillis() / 1000): Boolean {
+    val query = runCatching { java.net.URI(url).rawQuery }.getOrNull() ?: return false
+    val expires = query.split('&').singleOrNull { it.startsWith("expire=") }
+        ?.substringAfter('=')?.toLongOrNull() ?: return false
+    return expires in 1..nowSeconds
+}
+
 /** One claim at a time. All outputs remain private until a separate publisher commits them. */
 internal class OnlineDownloadRunner(private val jobs: OnlineDownloadJobs,
     private val transport: DownloadTransport, private val assembler: OnlineDownloadAssembler,
@@ -70,7 +77,7 @@ internal class OnlineDownloadRunner(private val jobs: OnlineDownloadJobs,
             recent = resolved
             val catalog = resolved.catalog
             if (catalog.page != job.page) throw IOException("Media identity changed")
-            val tracks = catalog.resolve(job.choice) ?: throw IOException("Selected representation unavailable")
+            var tracks = catalog.resolve(job.choice) ?: throw IOException("Selected representation unavailable")
             // Extractor length is display-only. Never use it as a checkpoint or HTTP validator.
             if (tracks.all { it.lengthHint != null }) {
                 val hint = tracks.sumOf { it.lengthHint ?: 0L }
@@ -82,16 +89,42 @@ internal class OnlineDownloadRunner(private val jobs: OnlineDownloadJobs,
                 val trackDir = File(dir, "track-$index")
                 if (trackDir.isDirectory) DownloadCheckpointStore(trackDir).read()?.total?.takeIf { it > 0 } else null
             }.toMutableList()
-            val files = tracks.mapIndexed { index, track ->
+            var refreshed = false
+            suspend fun refresh(index: Int) {
+                checkActive()
+                val fresh = resolve(job.page)
+                checkActive()
+                if (fresh.page != job.page) throw IOException("Refreshed media identity changed")
+                val replacement = fresh.resolve(job.choice) ?: throw IOException("Selected track missing after refresh")
+                if (replacement.map { it.key } != tracks.map { it.key } ||
+                    replacement[index].url == tracks[index].url || downloadLinkExpired(replacement[index].url))
+                    throw IOException("No fresh matching track")
+                tracks = replacement
+                recent = RecentCatalog(fresh, System.nanoTime())
+                refreshed = true
+                diagnostic("transfer", "catalog=renewed track=$index")
+            }
+            val files = tracks.indices.map { index ->
+                val track = tracks[index]
                 checkActive()
                 diagnostic("transfer", "track=$index kind=${track.key.kind} format=${track.key.format} height=${track.key.height}")
                 val store = DownloadCheckpointStore(File(dir, "track-$index"))
                 val available = maxBytes - completed
                 if (available <= 0) throw IOException("Job size limit reached")
-                val file = OnlineDownloadTransfer(transport, parallel) { diagnostic("transfer", it) }.run(track.url, store, available, active) { n, total ->
-                    knownTotals[index] = total.takeIf { it > 0 }
-                    val combined = if (knownTotals.all { it != null }) knownTotals.sumOf { it ?: 0L } else -1L
-                    progress(job.id, completed + n, combined)
+                fun transfer(url: String) = OnlineDownloadTransfer(transport, parallel) { diagnostic("transfer", it) }
+                    .run(url, store, available, active) { n, total ->
+                        knownTotals[index] = total.takeIf { it > 0 }
+                        val combined = if (knownTotals.all { it != null }) knownTotals.sumOf { it ?: 0L } else -1L
+                        progress(job.id, completed + n, combined)
+                    }
+                val file = try {
+                    transfer(track.url)
+                } catch (failure: DownloadHttpFailure) {
+                    diagnostic("transfer", "track=$index http=" + failure.status)
+                    // Only a demonstrably expired link qualifies. Never retry throttling.
+                    if (refreshed || failure.status != 403 || !downloadLinkExpired(track.url)) throw failure
+                    refresh(index)
+                    transfer(tracks[index].url)
                 }
                 completed += file.length()
                 file
