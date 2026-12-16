@@ -1,0 +1,18 @@
+name: Inventory update and extractor checks
+on:
+  push:
+    branches: [cinetor/v179-docs-inventory]
+    paths: [.github/workflows/v180-check-inputs.yml]
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 08e40833e2e5557d9ef6c34af8208cd85f6968a3
+          persist-credentials: false
+      - run: |
+          git ls-files '.github/workflows/*' 'android/app/src/test/*' | grep -Ei 'extract|online|update|newpipe|v179|release|dependabot|search|playback' | sed 's/^/TEST=/'
+          git grep -l 'CineTorUpdater\|cinetor.extractorVersion' -- android | sed 's/^/REF=/'
