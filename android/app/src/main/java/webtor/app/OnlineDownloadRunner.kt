@@ -18,10 +18,30 @@ internal fun downloadLinkExpired(url: String, nowSeconds: Long = System.currentT
     return expires in 1..nowSeconds
 }
 
+// Extractor exceptions may wrap DNS/socket errors. Never retry an HTTP denial,
+// TLS failure, cancellation or an unclassified extractor error.
+internal fun recoverableCatalogConnection(error: Exception): Boolean {
+    var current: Throwable? = error
+    var network = false
+    repeat(8) {
+        val cause = current ?: return network
+        when (cause) {
+            is kotlinx.coroutines.CancellationException, is DownloadPaused,
+            is javax.net.ssl.SSLException, is DownloadHttpFailure, is java.net.ProtocolException,
+            is java.security.GeneralSecurityException -> return false
+            is java.net.UnknownHostException, is java.net.SocketException,
+            is java.net.SocketTimeoutException, is java.io.EOFException -> network = true
+        }
+        current = cause.cause
+    }
+    return current == null && network
+}
+
 /** One claim at a time. All outputs remain private until a separate publisher commits them. */
 internal class OnlineDownloadRunner(private val jobs: OnlineDownloadJobs,
     private val transport: DownloadTransport, private val assembler: OnlineDownloadAssembler,
     private val parallel: Boolean = false, private val diagnostic: (String, String) -> Unit = { _, _ -> }) {
+    var networkReady: () -> Boolean = { true }
     var estimate: (String, Long) -> Unit = { _, _ -> }
     private data class RecentCatalog(val catalog: OnlineDownloadCatalog, val fetchedAt: Long)
     companion object {
@@ -73,7 +93,35 @@ internal class OnlineDownloadRunner(private val jobs: OnlineDownloadJobs,
             cleanup = staged
             checkActive()
             enter("catalog")
-            val resolved = takePausedCatalog(job) ?: RecentCatalog(resolve(job.page), System.nanoTime())
+            val cached = takePausedCatalog(job)
+            val resuming = cached == null && (jobs.savedProgress(job.id)?.bytes ?: 0L) > 0L
+            diagnostic("catalog", "coldResume=$resuming cached=${cached != null}")
+            suspend fun reconnect() {
+                // The user's Resume action may precede Android's network callback.
+                // Bounded, cancellable and subject to the normal Wi-Fi policy.
+                for (tick in 0 until 20) {
+                    checkActive()
+                    if (networkReady()) return
+                    if (tick == 0) diagnostic("catalog", "waitingForNetwork=true")
+                    kotlinx.coroutines.delay(200)
+                }
+                checkActive()
+            }
+            suspend fun initialCatalog(): OnlineDownloadCatalog {
+                if (!resuming) return resolve(job.page)
+                reconnect()
+                return try {
+                    resolve(job.page)
+                } catch (e: Exception) {
+                    if (!recoverableCatalogConnection(e)) throw e
+                    checkActive()
+                    diagnostic("catalog", "retry=1 category=" + e.javaClass.simpleName)
+                    repeat(5) { kotlinx.coroutines.delay(150); checkActive() }
+                    reconnect()
+                    resolve(job.page)
+                }
+            }
+            val resolved = cached ?: RecentCatalog(initialCatalog(), System.nanoTime())
             recent = resolved
             val catalog = resolved.catalog
             if (catalog.page != job.page) throw IOException("Media identity changed")
@@ -153,7 +201,7 @@ internal class OnlineDownloadRunner(private val jobs: OnlineDownloadJobs,
             // Keep the original resource identity available for a quick manual retry.
             // A refusal or identity error must get a new catalog instead.
             val interrupted = stage == "transfer" && (e is java.net.SocketException ||
-                e is java.net.SocketTimeoutException || e is java.io.EOFException)
+                e is java.net.SocketTimeoutException || e is java.net.UnknownHostException || e is java.io.EOFException)
             if ((paused || interrupted) && e !is DownloadHttpFailure) rememberPausedCatalog(job, recent)
             return jobs.change(job.id, if (paused) DownloadJobState.PAUSED else DownloadJobState.FAILED)
                 ?: throw e
