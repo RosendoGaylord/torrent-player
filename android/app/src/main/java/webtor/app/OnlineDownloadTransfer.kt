@@ -265,7 +265,8 @@ internal class OnlineDownloadTransfer(private val transport: DownloadTransport,
         }
     }
 
-    private fun transient(e: IOException) = e is SocketTimeoutException || e is SocketException || e is EOFException
+    private fun transient(e: IOException) = e is SocketTimeoutException || e is SocketException ||
+        e is EOFException || e is java.net.UnknownHostException
 
     private fun runOnce(url: String, store: DownloadCheckpointStore, maxBytes: Long,
         active: () -> Boolean, progress: (Long, Long) -> Unit, retries: Int,
@@ -305,7 +306,7 @@ internal class OnlineDownloadTransfer(private val transport: DownloadTransport,
             tail(prefix) ?: throw IOException("Range representation changed")
         if (saved != null && (parallel || saved.blocks.isNotEmpty()) && saved.savedBytes > 0 && saved.bytes < saved.total &&
             saved.total <= maxBytes && saved.etag != null) {
-            diagnostic("mode=verified-block-resume")
+            diagnostic("mode=verified-block-resume digestAvailable=${saved.representation != null}")
             OnlineDownloadParallel(transport, diagnostic, workers, retryBlock)
                 .tryRun(url, store, maxBytes, active, progress, saved, tail = ::measuredTail,
                     full = if (parallel) null else { response ->
