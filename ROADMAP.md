@@ -141,7 +141,7 @@ Owner approval and APK verification complete. Resolve licensing and source cover
 
 Code 162 is the compliance-only build. The extractor update remains deferred without an assigned code. Keep Classic v144 unchanged and use the [v162 distribution checklist](docs/v162/README.md) for the next release decision.
 
-## [CineTor Full — Torrent + Online](https://github.com/RosendoGaylord/torrent-player/releases/tag/v162) · v162
+## [CineTor Full — Torrent + Online](https://github.com/RosendoGaylord/torrent-player/tree/v162) · v162
 
 Published 2026-12-14T22:26:41Z as stable and latest. Classic v144 remains available unchanged.
 
@@ -332,4 +332,8 @@ Owner confirmed the Recents removal and reopen scenario resumed at the saved pos
 
 ### Full v179 stable release
 
-[CineTor Full v179](https://github.com/RosendoGaylord/torrent-player/releases/tag/v179) was published as Latest stable on 2026-12-16 using signed build #83 at `d5b89f59bb1a6e6865278bf602c8aef3eafa35e8`. Classic v144 and Full v162 remain available. [Release verification](https://github.com/RosendoGaylord/torrent-player/actions/runs/49729793139) confirmed public downloads and checksums.
+[CineTor Full v179](https://github.com/RosendoGaylord/torrent-player/releases/tag/v179) was published as Latest stable on 2026-12-16 using signed build #83 at `d5b89f59bb1a6e6865278bf602c8aef3eafa35e8`. Classic v144 remains available. Full v162 is archived as a Git tag. [Release verification](https://github.com/RosendoGaylord/torrent-player/actions/runs/49729793139) confirmed public downloads and checksums.
+
+### Full v162 retirement
+
+On 2026-12-16 the owner retired the Full v162 release and its assets. [Verification](https://github.com/RosendoGaylord/torrent-player/actions/runs/49731254801) confirmed unchanged Git tags, Classic v144 and Latest Full v179. The v162 source kit remains inside the v179 source archive for shared dependencies.
