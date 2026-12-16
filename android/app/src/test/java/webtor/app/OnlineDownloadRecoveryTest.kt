@@ -53,6 +53,58 @@ class OnlineDownloadRecoveryTest {
         } finally { dir.deleteRecursively() }
     }
 
+    @Test fun coldResumeSurvivesCatalogAndFirstRangeNetworkInterruption() = kotlinx.coroutines.runBlocking {
+        val dir = kotlin.io.path.createTempDirectory().toFile()
+        try {
+            val page = "https://www.youtube.com/watch?v=abc"
+            val key = DownloadTrackKey("140", DownloadTrackKind.AUDIO, DownloadFormat.M4A, "aac")
+            val original = OnlineDownloadJobs(dir)
+            val job = original.add(page, "cold", DownloadChoice(key))
+            requireNotNull(original.claim())
+            val track = File(original.directory(job.id), "track-0")
+            val saved = DownloadCheckpointStore(track)
+            val offset = 700_123L
+            saved.partial.writeBytes(data.copyOf(offset.toInt()))
+            saved.write(DownloadCheckpoint(MessageDigest.getInstance("SHA-256").digest(old.toByteArray()).hex(),
+                tag, data.size.toLong(), offset, false, representation = sha.hex()))
+            requireNotNull(original.change(job.id, DownloadJobState.PAUSED))
+            val reopened = OnlineDownloadJobs(dir)
+            assertEquals(offset, reopened.savedProgress(job.id)?.bytes)
+            requireNotNull(reopened.change(job.id, DownloadJobState.QUEUED))
+            val requests = java.util.concurrent.atomic.AtomicInteger()
+            val worker = OnlineDownloadRunner(reopened, DownloadTransport { url, range, condition ->
+                val r = requireNotNull(range)
+                assertEquals(renewed, url)
+                assertEquals(tag, condition)
+                assertTrue(r.first >= offset)
+                if (requests.getAndIncrement() == 0) throw java.net.UnknownHostException()
+                response(url, r)
+            }, OnlineDownloadAssembler { _, inputs, output, _ -> inputs.single().copyTo(output) }, true)
+            var checks = 0
+            worker.networkReady = { ++checks > 1 }
+            var catalogs = 0
+            val result = worker.runNext(4000000, {
+                if (++catalogs == 1) throw IOException("extractor", java.net.SocketTimeoutException())
+                OnlineDownloadCatalog(page, "cold", listOf(DownloadTrack(key, renewed, data.size.toLong())))
+            }, { true })
+            assertEquals(2, catalogs)
+            assertTrue(checks >= 3)
+            assertEquals(DownloadJobState.READY, result?.state)
+            assertArrayEquals(data, requireNotNull(worker.readyFile(job)).readBytes())
+            assertFalse(File(track, "checkpoint").readBytes().decodeToString().contains("ticket"))
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test fun coldResumeNeverRetriesDeniedOrUnsafeCatalogErrors() {
+        assertTrue(recoverableCatalogConnection(IOException(java.net.UnknownHostException())))
+        assertFalse(recoverableCatalogConnection(DownloadHttpFailure(403)))
+        assertFalse(recoverableCatalogConnection(DownloadHttpFailure(429)))
+        assertFalse(recoverableCatalogConnection(DownloadPaused()))
+        assertFalse(recoverableCatalogConnection(kotlinx.coroutines.CancellationException()))
+        assertFalse(recoverableCatalogConnection(javax.net.ssl.SSLException(java.io.EOFException())))
+        assertFalse(recoverableCatalogConnection(IOException("not network")))
+    }
+
     @Test fun changedUrlNeedsWholeDigestAndConditionalValidator() = paused { dir, saved ->
         val transfer = OnlineDownloadTransfer(DownloadTransport { url, range, conditional ->
             assertEquals(renewed, url)
