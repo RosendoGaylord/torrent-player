@@ -443,3 +443,7 @@ Android compilation, download/DNS regression tests and independent media checks 
 ### v179 integrated for device testing
 
 Integrated `d5b89f59bb1a6e6865278bf602c8aef3eafa35e8` on karmugilen/rust-engine with versionCode 179. Only the version code and documentation changed after verification. [Signed test build #83](https://github.com/RosendoGaylord/torrent-player/actions/runs/49725954066) was queued. Verify signing and artifact after completion. No public release. Retest Pause, remove from Recents, reopen and Resume on the same job.
+
+### v179 device test — 2026-12-16
+
+[Build #83](https://github.com/RosendoGaylord/torrent-player/actions/runs/49725954066) succeeded on `d5b89f59bb1a6e6865278bf602c8aef3eafa35e8`. APK v2/v3 signature checks passed with the existing certificate. Signed artifact `android-signed-v179` (16965778303). The owner confirmed that a paused download resumed from the previous position after closing CineTor or removing it from Recents and reopening. No public release.
