@@ -232,6 +232,11 @@ class OnlineDownloadService : Service() {
                     OnlineDownloadRuntime.change(id) { it.copy(processing = true) }
                 android.util.Log.i("CineTorDownload", "$stage: $detail")
             }
+            runner.networkReady = {
+                val manager = getSystemService(android.net.ConnectivityManager::class.java)
+                val caps = manager?.let { it.getNetworkCapabilities(it.activeNetwork) }
+                caps?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+            }
             runner.estimate = { _, total -> OnlineDownloadRuntime.change(id) { it.copy(estimate = total) } }
             val result = runner.runClaimed(job, limit, NewPipeMediaProvider::downloadCatalog, ::active) { _, bytes, total ->
                 val now = SystemClock.elapsedRealtime()
