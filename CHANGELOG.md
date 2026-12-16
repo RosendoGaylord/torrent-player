@@ -352,3 +352,7 @@ Wait briefly for Android connectivity on uncached saved jobs. Retry one transien
 ### v179 device test — 2026-12-16
 
 Signed test build #83 passed. The owner confirmed Resume continued from saved progress after closing and reopening CineTor, including removal from Recents.
+
+### Full v179 stable release
+
+[CineTor Full v179](https://github.com/RosendoGaylord/torrent-player/releases/tag/v179) was published as Latest stable on 2026-12-16 using signed build #83 at `d5b89f59bb1a6e6865278bf602c8aef3eafa35e8`. Classic v144 and Full v162 remain available. [Release verification](https://github.com/RosendoGaylord/torrent-player/actions/runs/49729793139) confirmed public downloads and checksums.
