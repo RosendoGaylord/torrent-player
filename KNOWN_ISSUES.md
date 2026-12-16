@@ -349,3 +349,9 @@ A changed URL can require restarting a track when resource identity cannot be ve
 ### v177 signed device build (2026-12-16 IST)
 
 Integrated verified recovery changes as versionCode 177 at 2c3c7935d30a28e7c173d49368555d0beba8a686. [Build #81](https://github.com/RosendoGaylord/torrent-player/actions/runs/49716225363) passed build, signing, signature verification and [signed APK upload](https://github.com/RosendoGaylord/torrent-player/actions/runs/49716225363/artifacts/16962853088). Device testing pending. Recheck the same 1072p VP9 WebM transfer past 38.27 MB, sustained speed and retry behavior on the same network. No public release.
+
+### v178 retry recovery candidate (2026-12-16 IST)
+
+Owner tested v177 without flight mode. Fresh WebM downloads often completed at full speed. Failures showed 34.60, 36.18 and 38.27 MB saved. Retry appeared to restart at about 1.3 MB/s. Deleting the job and starting a fresh download restored normal speed. Initial failure and actual network response remain unknown.
+
+On `cinetor/v178-retry-recovery`, retries that cannot reuse saved ranges now probe fresh ranges in a separate generation. A short-lived, unexpired in-memory catalog can also be reused after a transient transport failure. Retain strict resource checks, checkpoint fingerprints and refusal handling. A restart from zero is still possible. [CI 49720286073](https://github.com/RosendoGaylord/torrent-player/actions/runs/49720286073) passed source 85c0d49856be91ed9cd201f140dcbda32a717281 including recovery, replacement interruption and media checks. Await owner approval for integration and signed testing. No measured device speed result for v178.
