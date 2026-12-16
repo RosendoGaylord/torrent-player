@@ -345,3 +345,7 @@ Signed v176 [Build #80](https://github.com/RosendoGaylord/torrent-player/actions
 
 On `cinetor/v177-download-recovery`, [CI 49715507965](https://github.com/RosendoGaylord/torrent-player/actions/runs/49715507965) passed for 3850c6eea7c5feaef55c1a100a6cfe12e4dfc53f including Android compilation, regression tests and independent media checks (report 16962435604). No v177 device timing or signed build at this checkpoint. No public release.
 A changed URL can require restarting a track when resource identity cannot be verified. Recovery cannot guarantee throughput. A generic 403, throttling, or a mismatched representation still fails safely. Do not infer IP throttling from a network reset alone.
+
+### v177 signed device build (2026-12-16 IST)
+
+Integrated verified recovery changes as versionCode 177 at 2c3c7935d30a28e7c173d49368555d0beba8a686. [Build #81](https://github.com/RosendoGaylord/torrent-player/actions/runs/49716225363) passed build, signing, signature verification and [signed APK upload](https://github.com/RosendoGaylord/torrent-player/actions/runs/49716225363/artifacts/16962853088). Device testing pending. Recheck the same 1072p VP9 WebM transfer past 38.27 MB, sustained speed and retry behavior on the same network. No public release.
