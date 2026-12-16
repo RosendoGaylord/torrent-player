@@ -78,14 +78,20 @@ class OnlineDownloadRecoveryTest {
 
     @Test fun interruptedReplacementPreservesLongerOriginal() = paused(null, null) { dir, saved ->
         var active = true
-        val worker = OnlineDownloadTransfer(DownloadTransport { url, range, _ ->
-            assertNull(range)
-            response(url, null, null, null) { active = false }
+        val requests = mutableListOf<Long?>()
+        val worker = OnlineDownloadTransfer(DownloadTransport { url, range, conditional ->
+            assertNull(conditional)
+            requests.add(range?.first)
+            if (range != null) {
+                assertEquals(OnlineDownloadPolicy.BLOCK_BYTES - 1, range.last)
+                response(url, range, null, null)
+            } else response(url, null, null, null) { active = false }
         }, true)
         try {
             worker.run(renewed, DownloadCheckpointStore(dir), 4000000, { active })
             fail("Pause expected")
         } catch (_: DownloadPaused) {}
+        assertEquals(listOf(0L, null), requests)
         assertEquals(saved, DownloadCheckpointStore(dir).verified { true })
     }
 
