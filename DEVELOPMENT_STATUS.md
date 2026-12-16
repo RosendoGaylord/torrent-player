@@ -423,3 +423,7 @@ On `cinetor/v178-retry-recovery`, retries that cannot reuse saved ranges now pro
 ### v178 integration and signed test build (2026-12-16 IST)
 
 The owner approved integration. Fast-forwarded the default branch to 01a3d0e29683f7682e0b4300a2900285a5c957c4. Only documentation and versionCode 178 differ from verified source 85c0d49856be91ed9cd201f140dcbda32a717281. [Build #82](https://github.com/RosendoGaylord/torrent-player/actions/runs/49720995846) was in progress at integration. Verify signing and artifact when the owner reports completion. Device checks should compare retry versus fresh WebM throughput and retained progress. No public release authorized.
+
+### v178 signed device build (2026-12-16 IST)
+
+[Build #82](https://github.com/RosendoGaylord/torrent-player/actions/runs/49720995846) for 01a3d0e29683f7682e0b4300a2900285a5c957c4 passed compilation, APK signing and signature verification. GitHub uploaded [android-signed-v178](https://github.com/RosendoGaylord/torrent-player/actions/runs/49720995846/artifacts/16965240666). Device results pending for WebM retry speed, saved offset and completion. No public release.
