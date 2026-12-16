@@ -56,6 +56,44 @@ class OnlineDownloadJobsTest {
         exercise(1, 429, false, false, 1)
     }
 
+    @Test fun quickRetryReusesCatalogOnlyForTransientFailure() = runBlocking {
+        for (refused in listOf(false, true)) {
+            val dir = kotlin.io.path.createTempDirectory().toFile()
+            try {
+                val q = OnlineDownloadJobs(dir)
+                val job = q.add(page, "retry", DownloadChoice(audio))
+                var resolves = 0
+                var retry = false
+                val runner = OnlineDownloadRunner(q, DownloadTransport { url, _, _ ->
+                    if (!retry) {
+                        if (refused) throw DownloadHttpFailure(403)
+                        throw java.net.SocketTimeoutException()
+                    }
+                    assertEquals("https://cdn.example.org/" + (if (refused) 2 else 1), url)
+                    object : DownloadResponse {
+                        override val code = 200
+                        override val resource = url
+                        override val etag = null
+                        override val contentRange = null
+                        override val length = 1000L
+                        override val encoding = null
+                        override val body = ByteArrayInputStream(ByteArray(1000))
+                        override fun close() { body.close() }
+                    }
+                }, OnlineDownloadAssembler { _, inputs, output, _ -> inputs.single().copyTo(output) }, true)
+                suspend fun attempt() = runner.runNext(2000, {
+                    resolves++
+                    OnlineDownloadCatalog(page, "fixture", listOf(DownloadTrack(audio, "https://cdn.example.org/$resolves", 1000L)))
+                }, { true })?.state
+                assertEquals(DownloadJobState.FAILED, attempt())
+                retry = true
+                assertNotNull(q.change(job.id, DownloadJobState.QUEUED))
+                assertEquals(DownloadJobState.READY, attempt())
+                assertEquals(if (refused) 2 else 1, resolves)
+            } finally { dir.deleteRecursively() }
+        }
+    }
+
     @Test fun overlappingTransfersCanPauseOneAndResumeWithoutMixingFiles() = runBlocking {
         val dir = kotlin.io.path.createTempDirectory().toFile()
         try {
