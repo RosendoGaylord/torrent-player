@@ -210,7 +210,7 @@ Owner approved both licensing corrections and reserved code 162 for an in-place 
 
 Owner reports all is OK following the requested v161-to-v162 update, About links and playback smoke checks. Four screenshots show installed version 2.7.2-search (162), complete visible Full GPL notice including attribution, redistribution/modification rights and warranty disclaimer, opened NOTICE.md and PRIVACY.md and the correct RosendoGaylord/torrent-player fork. Playback/background/torrent smoke-check acceptance is owner-reported in aggregate, not independently measured or individually shown; no broad regression claim. Full v162 is the owner-accepted stable release candidate, superseding v161 for publication. Classic v144 remains unchanged. Next: use Codex's verified v162 APK and exact matching corresponding-source kit, checksum file and release notes; verify permanent public access to both APK and full source kit, tag the exact build commit 38e00a9f2121d42b648c38b544ccd84db826fc08 and confirm release assets/latest status. Owner's earlier release authorization and current acceptance recorded; no public release created by this session. Do not rebuild, re-sign, change app code or publish the old v161 APK.
 
-## [CineTor Full — Torrent + Online](https://github.com/RosendoGaylord/torrent-player/releases/tag/v162) · v162
+## [CineTor Full — Torrent + Online](https://github.com/RosendoGaylord/torrent-player/tree/v162) · v162
 
 Published 2026-12-14T22:26:41Z as stable and latest. Classic v144 remains available unchanged. Owner accepted the Android update, About and playback smoke checks. Tag v162 resolves to build #65 commit `38e00a9f2121d42b648c38b544ccd84db826fc08`. No rebuild or re-signing. Verified unauthenticated release downloads against the original files and both SHA-256 entries. SHA256SUMS itself matched `ae0308bec59e3a969ec3f266ede3c9e74a833f7ff88a2aab30f75e00ac4de5c5`. Keep the complete source ZIP accessible alongside the APK. The kit contains the audit as recorded before publication.
 
@@ -450,4 +450,8 @@ Integrated `d5b89f59bb1a6e6865278bf602c8aef3eafa35e8` on karmugilen/rust-engine 
 
 ### Full v179 stable release
 
-[CineTor Full v179](https://github.com/RosendoGaylord/torrent-player/releases/tag/v179) was published as Latest stable on 2026-12-16 using signed build #83 at `d5b89f59bb1a6e6865278bf602c8aef3eafa35e8`. Classic v144 and Full v162 remain available. [Release verification](https://github.com/RosendoGaylord/torrent-player/actions/runs/49729793139) confirmed public downloads and checksums.
+[CineTor Full v179](https://github.com/RosendoGaylord/torrent-player/releases/tag/v179) was published as Latest stable on 2026-12-16 using signed build #83 at `d5b89f59bb1a6e6865278bf602c8aef3eafa35e8`. Classic v144 remains available. Full v162 is archived as a Git tag. [Release verification](https://github.com/RosendoGaylord/torrent-player/actions/runs/49729793139) confirmed public downloads and checksums.
+
+### Full v162 retirement
+
+On 2026-12-16 the owner retired the Full v162 release and its assets. [Verification](https://github.com/RosendoGaylord/torrent-player/actions/runs/49731254801) confirmed unchanged Git tags, Classic v144 and Latest Full v179. The v162 source kit remains inside the v179 source archive for shared dependencies.
