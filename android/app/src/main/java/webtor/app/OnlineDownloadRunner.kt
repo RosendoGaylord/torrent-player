@@ -25,7 +25,7 @@ internal class OnlineDownloadRunner(private val jobs: OnlineDownloadJobs,
     var estimate: (String, Long) -> Unit = { _, _ -> }
     private data class RecentCatalog(val catalog: OnlineDownloadCatalog, val fetchedAt: Long)
     companion object {
-        // Only paused jobs, process-local, bounded and short-lived. Never persisted.
+        // Pauses and transient network failures only. Process-local and short-lived.
         private val pausedCatalogs = LinkedHashMap<String, RecentCatalog>()
         private const val MAX_PAUSED_CATALOGS = 8
         private const val MAX_CATALOG_AGE_NS = 120_000_000_000L
@@ -33,7 +33,7 @@ internal class OnlineDownloadRunner(private val jobs: OnlineDownloadJobs,
     private fun takePausedCatalog(job: OnlineDownloadJob): RecentCatalog? = synchronized(pausedCatalogs) {
         val saved = pausedCatalogs.remove(job.id)
         saved?.takeIf { System.nanoTime() - it.fetchedAt in 0..MAX_CATALOG_AGE_NS &&
-            it.catalog.page == job.page && it.catalog.resolve(job.choice) != null }
+            it.catalog.page == job.page && it.catalog.resolve(job.choice)?.none { track -> downloadLinkExpired(track.url) } == true }
     }
     private fun rememberPausedCatalog(job: OnlineDownloadJob, catalog: RecentCatalog?) {
         if (catalog == null || System.nanoTime() - catalog.fetchedAt !in 0..MAX_CATALOG_AGE_NS) return
@@ -150,7 +150,11 @@ internal class OnlineDownloadRunner(private val jobs: OnlineDownloadJobs,
         } catch (e: Exception) {
             diagnostic(stage, if (e is DownloadHttpFailure) "HTTP " + e.status else e.javaClass.simpleName)
             val paused = e is DownloadPaused || !active()
-            if (paused && e !is DownloadHttpFailure) rememberPausedCatalog(job, recent)
+            // Keep the original resource identity available for a quick manual retry.
+            // A refusal or identity error must get a new catalog instead.
+            val interrupted = stage == "transfer" && (e is java.net.SocketException ||
+                e is java.net.SocketTimeoutException || e is java.io.EOFException)
+            if ((paused || interrupted) && e !is DownloadHttpFailure) rememberPausedCatalog(job, recent)
             return jobs.change(job.id, if (paused) DownloadJobState.PAUSED else DownloadJobState.FAILED)
                 ?: throw e
         } finally {
