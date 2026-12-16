@@ -1,0 +1,99 @@
+name: Publish verified CineTor Full v179
+on:
+  push:
+    branches: [cinetor/publish-v179-stable]
+    paths: [.github/workflows/publish-v179-stable.yml]
+permissions:
+  actions: read
+  contents: write
+concurrency: publish-cinetor-v179
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Verify build 83 and publish stable v179
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo=RosendoGaylord/torrent-player
+          export GH_REPO="$repo"
+          sha=d5b89f59bb1a6e6865278bf602c8aef3eafa35e8
+          test "$GITHUB_REPOSITORY" = "$repo"
+          gh api repos/$repo/releases/latest --jq .tag_name | tee latest
+          grep -qx v162 latest
+          gh api repos/$repo/releases/tags/v144 --jq .tag_name
+          gh api repos/$repo/actions/runs/49725954066 | jq -e --arg sha "$sha" '.head_sha==$sha and .conclusion=="success" and .run_number==83'
+          mkdir kit out
+          gh api repos/$repo/actions/artifacts/16966528340/zip > 16966528340.zip
+          echo '45ef8b3bf96edb6d81ad7ebb3236e4b0474aa9b8bad68828dd78fdc47c383304  16966528340.zip' | sha256sum -c -
+          unzip -q 16966528340.zip -d kit/evidence
+          gh api repos/$repo/actions/artifacts/16965778303/zip > 16965778303.zip
+          echo '1114853c08c5ac3231aa9b0a336372b4e58a14595a022107a05bd66bc40670f1  16965778303.zip' | sha256sum -c -
+          unzip -q 16965778303.zip -d signed
+          (cd signed && sha256sum -c SHA256SUMS)
+          test "$(cat kit/evidence/commit)" = "$sha"
+          (cd kit/evidence && sha256sum -c SHA256SUMS > /dev/null)
+          cp signed/CineTor-v179.apk out/
+          bt=$(ls -dv "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$bt/apksigner" verify --verbose --print-certs out/CineTor-v179.apk | tee cert
+          grep -q 'Verified using v2 .*: true' cert
+          grep -q 'Verified using v3 .*: true' cert
+          grep -qx 'Signer #1 certificate SHA-256 digest: 0937e8cfe23db56d24e0133d710a53478d057eb4a41a38191a987f13cb8f3eb4' cert
+          "$bt/aapt" dump badging out/CineTor-v179.apk > badging
+          grep "^package: name='webtor.app' versionCode='179' versionName='2.7.2-search'" badging
+          grep "^native-code: .*arm64-v8a" badging
+          git clone --quiet --no-checkout --filter=blob:none https://github.com/$repo.git tree
+          test "$(git -C tree rev-parse v162^{commit})" = 38e00a9f2121d42b648c38b544ccd84db826fc08
+          ! git -C tree show-ref --verify --quiet refs/tags/v179 || exit 1
+          git -C tree archive --format=zip --prefix=CineTor-v179/ -o ../kit/CineTor-v179-project.zip "$sha"
+          git -C tree show "$sha":docs/v162/gradle.tsv > baseline
+          diff -u <(sort baseline) <(sort kit/evidence/gradle.tsv) > gradle.diff || { head -30 gradle.diff; exit 1; }
+          git -C tree show "$sha":engine-rs/Cargo.lock | cmp - kit/evidence/Cargo.lock
+          git -C tree diff --exit-code v162 "$sha" -- android/mpv engine-rs webtor.app.yml android/settings.gradle.kts
+          gh release download v162 -p CineTor-v162-source.zip -D kit
+          echo '26b4ec884dc0bc0bf63f0039603f05ec8cf03a074368266b8ec1630beb0d90e1  kit/CineTor-v162-source.zip' | sha256sum -c -
+          unzip -tq kit/CineTor-v162-source.zip
+          cat > kit/README.txt <<'END'
+          CineTor Full v179, webtor.app 2.7.2-search, ARM64
+          Project commit d5b89f59bb1a6e6865278bf602c8aef3eafa35e8 from build 83.
+          Extract CineTor-v179-project.zip for the complete current project, notices,
+          vendored NewPipe download code and scripts. Use this tree for all app builds.
+          Follow docs/v162/BUILD.md in that tree with the commit above and version 179.
+          The nested v162 kit supplies the shared Gradle, Rust and native dependency
+          sources and licenses. Ignore its older application snapshot for v179.
+          The Gradle dependency graph and artifact hashes match the v162 record.
+          evidence/ contains build 83 native sources, dependency records and checksums.
+          Use evidence/native.tar.gz for the native relink step. See NOTICE.md,
+          third_party/newpipe-download/v0.29.3/CINETOR_PORT.md and the license assets.
+          END
+          (cd kit && zip -q -0 -r ../out/CineTor-v179-source.zip .)
+          (cd out && sha256sum CineTor-v179* | tee SHA256SUMS)
+          cat > notes <<'END'
+          ## CineTor Full v179 · Torrent + Online
+          Install **CineTor-v179.apk** on ARM64 Android 8.0 or newer. Existing CineTor users can install over their current version. The package remains `webtor.app` (2.7.2-search, version code 179).
+          
+          ### Changes since v162
+          - Download online videos and audio, choose formats with size estimates and manage simultaneous downloads in Library.
+          - Resume interrupted downloads from saved progress when the server confirms the same file. If identity cannot be verified, the transfer may restart.
+          - Faster MP4 and WebM processing. Lightweight checks replace full media scans and final byte comparison, so some late or same-size corruption can go undetected.
+          - Continuous online playback with a mini player, search and Up Next download actions, and optional TMDB-specific DNS.
+          
+          ### Verification and source
+          [Signed build #83](https://github.com/RosendoGaylord/torrent-player/actions/runs/49725954066) · [Verification tests](https://github.com/RosendoGaylord/torrent-player/actions/runs/49724572117)
+          Use **SHA256SUMS** to check the downloads. **CineTor-v179-source.zip** includes the project, dependency sources, licensing notices and rebuild instructions. Start with README.txt inside that archive.
+          
+          [Classic v144 (torrent only)](https://github.com/RosendoGaylord/torrent-player/releases/tag/v144) · [Previous Full v162](https://github.com/RosendoGaylord/torrent-player/releases/tag/v162)
+          END
+          gh release create v179 out/* --draft --target "$sha" --title 'CineTor Full v179 — Torrent + Online' --notes-file notes
+          gh release download v179 -D verify
+          (cd verify && cmp SHA256SUMS ../out/SHA256SUMS && sha256sum -c SHA256SUMS)
+          test "$(gh api repos/$repo/releases/latest --jq .tag_name)" = v162
+          gh release edit v179 --draft=false --latest
+          gh api repos/$repo/releases/latest | jq -e '.tag_name=="v179" and (.draft|not) and (.prerelease|not) and (.assets|length==3)'
+          test "$(git -C tree ls-remote origin refs/tags/v179 | cut -f1)" = "$sha"
+          mkdir public
+          (cd public && for name in CineTor-v179.apk CineTor-v179-source.zip SHA256SUMS; do curl -fsSL --retry 3 -o "$name" "https://github.com/$repo/releases/download/v179/$name"; done && cmp SHA256SUMS ../out/SHA256SUMS && sha256sum -c SHA256SUMS)
+          
