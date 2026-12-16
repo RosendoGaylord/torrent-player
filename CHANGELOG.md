@@ -318,3 +318,7 @@ Signed v176 [Build #80](https://github.com/RosendoGaylord/torrent-player/actions
 
 On `cinetor/v177-download-recovery`, [CI 49715507965](https://github.com/RosendoGaylord/torrent-player/actions/runs/49715507965) passed for 3850c6eea7c5feaef55c1a100a6cfe12e4dfc53f including Android compilation, regression tests and independent media checks (report 16962435604). No v177 device timing or signed build at this checkpoint. No public release.
 Added local range retry, adaptive request window and download-specific pools. Long validated downloads above 16 MiB stay eligible for grouped ranges. A 403 with an expired numeric expire parameter permits one catalog refresh per job run with matching page and track keys. Ordinary refusals and 429 do not trigger refresh.
+
+### v177 signed device build (2026-12-16 IST)
+
+Integrated verified recovery changes as versionCode 177 at 2c3c7935d30a28e7c173d49368555d0beba8a686. [Build #81](https://github.com/RosendoGaylord/torrent-player/actions/runs/49716225363) passed build, signing, signature verification and [signed APK upload](https://github.com/RosendoGaylord/torrent-player/actions/runs/49716225363/artifacts/16962853088). Device testing pending. Recheck the same 1072p VP9 WebM transfer past 38.27 MB, sustained speed and retry behavior on the same network. No public release.
