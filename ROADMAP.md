@@ -325,3 +325,7 @@ Open issue: pause a download, swipe CineTor out of Recents, reopen and tap Resum
 After approval, retest a paused WebM after removing CineTor from Recents and reopening. Record first Resume outcome and actual byte offset. Compare with uninterrupted in-app Resume. Collect sanitized diagnostics on failure.
 
 [Verification 49724572117](https://github.com/RosendoGaylord/torrent-player/actions/runs/49724572117) passed on `3e18050876db5db82aae1b4b5c2a2859e8621c19`. Device confirmation pending.
+
+### v179 device test — 2026-12-16
+
+Owner confirmed the Recents removal and reopen scenario resumed at the saved position. Keep this case in regression testing.
