@@ -1,4 +1,8 @@
-# CineTor — Online Playlist, Queue and Up Next implementation plan
+# Online playlists, queue and Up Next
+
+[Full v179](v179/README.md) includes local playlists, Up Next, continuous playback and a mini player. Up Next also offers downloads. The design and approval gates below are historical. Remote playlist import remains deferred.
+
+## Original queue design
 
 Prepared 2026-12-14. **Initial design only; subsequently owner authorized isolated backend drafts in parallel.** Integrate after v148 is signed and owner device testing confirms the watch-page baseline. Review proposed new UI with owner before implementing; existing approval applies to the video-first player direction, not unrelated screens. Version allocations below are provisional.
 

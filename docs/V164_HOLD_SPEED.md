@@ -1,4 +1,6 @@
-# v164 — Online temporary hold-to-2× gesture (draft)
+# v164 · Archived online hold-to-2× design
+
+This note records the original draft and its test plan. [Full v179](v179/README.md) is the current stable release of the same app. The v162 release referenced below has been retired.
 
 Owner requested parity with Torrent's hold-to-fast-play behavior after v163 was already building. Implemented basic temporary 2× on standard platform long-press while playing, both portrait and fullscreen. Release, canceled touch, pointer-input replacement, lifecycle pause and disposal restore the previous selected speed. Existing session changeSpeed path preserves its tunneling safeguard; restoring 1× does not force tunneling back on, consistent with the existing speed-selection policy. No sliding speed adjustment or speed lock requested. No new dependencies, changes to Torrent, single/double tap behavior, drag actions, buffering, player session, or release assets. VersionCode 164 is provisional on this isolated branch. Do not merge/build until v163 CI and owner baseline testing have been reconciled, or owner explicitly changes priority. Static source review only, no compilation or device tests. Verify long press vs drag/double tap, cancellation, paused/buffering behavior, screen lock, 1×/1.5×/2× restore, lifecycle/background/rotation and potential renderer reconfiguration or stalls when speed changes. Existing actual-build source evidence pipeline remains required. No public release approval.
 

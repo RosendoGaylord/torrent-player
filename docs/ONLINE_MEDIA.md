@@ -1,4 +1,8 @@
-# Online media integration (CineTor v145)
+# Online media · CineTor Full
+
+[Full v179](v179/README.md) continues the same Full app introduced in earlier releases. NewPipeExtractor handles discovery and extraction. Media3 plays online tracks. The mini player supports continued playback while browsing. See [playlists](ONLINE_QUEUE_PLAN.md) and [online downloads](ONLINE_DOWNLOAD_PLAN.md). Classic v144 remains torrent-only.
+
+## Initial v145 integration
 
 Optional online search/playback is isolated from the Rust torrent engine, library,
 existing MPV player and torrent performance profiles. v145 uses NewPipeExtractor
