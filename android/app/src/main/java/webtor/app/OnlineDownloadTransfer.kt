@@ -281,12 +281,12 @@ internal class OnlineDownloadTransfer(private val transport: DownloadTransport,
             " validator=" + OnlineDownloadPolicy.validatorKind(saved?.etag) + " parallel=" + parallel)
         // A completed private track belongs to its job's immutable selected identity.
         if (saved?.complete == true && saved.bytes in 1..maxBytes && store.partial.length() == saved.bytes) return store.partial
-        fun tail(prefix: DownloadCheckpoint): File? {
+        fun tail(prefix: DownloadCheckpoint, target: DownloadCheckpointStore = store): File? {
             checkActive()
             require(prefix.blocks.isEmpty())
             val range = OnlineDownloadPolicy.ByteRange(prefix.bytes, prefix.total - 1)
             transport.open(url, range, prefix.etag).use { response ->
-                if (response.code == 200) return receiveFull(response, store, prefix, maxBytes, active, progress)
+                if (response.code == 200) return receiveFull(response, target, prefix, maxBytes, active, progress)
                 val decision = OnlineDownloadPolicy.validateResume(range, prefix.total, prefix.etag, response.code,
                     response.contentRange, response.validator, response.length, response.encoding)
                 val sameResource = prefix.matchesResource(digest(response.resource), response)
@@ -294,7 +294,7 @@ internal class OnlineDownloadTransfer(private val transport: DownloadTransport,
                     " validator=" + OnlineDownloadPolicy.validatorKind(response.validator))
                 if (decision == OnlineDownloadPolicy.Decision.ACCEPT && sameResource) {
                     diagnostic("mode=verified-resume")
-                    return copy(response, store, prefix.copy(resource = digest(response.resource)), maxBytes, active, progress)
+                    return copy(response, target, prefix.copy(resource = digest(response.resource)), maxBytes, active, progress)
                 }
                 if (decision == OnlineDownloadPolicy.Decision.REJECT) throw DownloadHttpFailure(response.code)
                 // A changed resource or a non-resumable response must never be appended.
@@ -307,22 +307,45 @@ internal class OnlineDownloadTransfer(private val transport: DownloadTransport,
             saved.total <= maxBytes && saved.etag != null) {
             diagnostic("mode=verified-block-resume")
             OnlineDownloadParallel(transport, diagnostic, workers, retryBlock)
-                .tryRun(url, store, maxBytes, active, progress, saved, tail = ::measuredTail, full = {
-                receiveFull(it, store, saved, maxBytes, active, progress)
-            })?.let { return it }
+                .tryRun(url, store, maxBytes, active, progress, saved, tail = ::measuredTail,
+                    full = if (parallel) null else { response ->
+                        receiveFull(response, store, saved, maxBytes, active, progress)
+                    })?.let { return it }
             // Changed or unavailable representation: do not reuse sparse blocks.
         }
         else if (saved != null && saved.bytes > 0 && saved.bytes < saved.total && saved.total <= maxBytes && saved.etag != null) {
             tail(saved)?.let { return it }
         }
         checkActive()
-        if (parallel && (saved == null || saved.savedBytes == 0L)) {
-            diagnostic("mode=range-probe")
-            OnlineDownloadParallel(transport, diagnostic, workers, retryBlock).tryRun(url, store, maxBytes, active, progress, tail = ::measuredTail, full = {
-                diagnostic("mode=sequential reason=range-ignored")
-                receiveFull(it, store, null, maxBytes, active, progress)
-            })?.let {
-                return it
+        if (parallel) {
+            // A rejected If-Range says nothing about support for fresh byte ranges.
+            // Probe once in a separate generation so no old bytes can leak into it.
+            val replacing = saved != null && saved.savedBytes > 0
+            val target = if (replacing) store.replacement() else store
+            if (replacing) target.reset()
+            diagnostic("mode=range-probe replacement=$replacing")
+            try {
+                val result = OnlineDownloadParallel(transport, diagnostic, workers, retryBlock)
+                    .tryRun(url, target, maxBytes, active, progress, tail = { prefix ->
+                        tail(prefix, target) ?: throw IOException("Range representation changed")
+                    }, full = { response ->
+                        diagnostic("mode=sequential reason=range-ignored")
+                        receiveFull(response, target, null, maxBytes, active, progress)
+                    })
+                if (result != null) {
+                    if (!replacing) return result
+                    if (target.read()?.complete != true) throw IOException("Incomplete replacement")
+                    verifyRepresentation(target, result, active)
+                    store.adopt(target, requireNotNull(saved))
+                    if (store.read()?.complete != true) throw IOException("Replacement not committed")
+                    return store.partial
+                }
+            } catch (failure: IOException) {
+                if (replacing && target.read()?.complete == false &&
+                    (failure is DownloadPaused || transient(failure) || !active())) {
+                    store.adopt(target, requireNotNull(saved))
+                }
+                throw failure
             }
             diagnostic("mode=range-probe fallback")
         }
