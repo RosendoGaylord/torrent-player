@@ -161,7 +161,7 @@ Verified the signed build #64 APK against the original Classic certificate and p
 
 Settings → About now shows Full’s GPLv3-or-later rights and warranty notice and links to CineTor source and notices. Code 162 allows updates over v161 with the original signing key. CI #65 built and signed the compliance candidate and exported its resolved sources and dependencies. [Verification and distribution record](docs/v162/README.md). No playback or dependency changes. Unpublished.
 
-## [CineTor Full — Torrent + Online](https://github.com/RosendoGaylord/torrent-player/releases/tag/v162) · v162
+## [CineTor Full — Torrent + Online](https://github.com/RosendoGaylord/torrent-player/tree/v162) · v162
 
 Published 2026-12-14T22:26:41Z as stable and latest. Classic v144 remains available unchanged. Full adds online discovery, local playlists and background playback alongside torrents. Build 162 updates GPL notices and source links while preserving v161 playback.
 
@@ -355,4 +355,8 @@ Signed test build #83 passed. The owner confirmed Resume continued from saved pr
 
 ### Full v179 stable release
 
-[CineTor Full v179](https://github.com/RosendoGaylord/torrent-player/releases/tag/v179) was published as Latest stable on 2026-12-16 using signed build #83 at `d5b89f59bb1a6e6865278bf602c8aef3eafa35e8`. Classic v144 and Full v162 remain available. [Release verification](https://github.com/RosendoGaylord/torrent-player/actions/runs/49729793139) confirmed public downloads and checksums.
+[CineTor Full v179](https://github.com/RosendoGaylord/torrent-player/releases/tag/v179) was published as Latest stable on 2026-12-16 using signed build #83 at `d5b89f59bb1a6e6865278bf602c8aef3eafa35e8`. Classic v144 remains available. Full v162 is archived as a Git tag. [Release verification](https://github.com/RosendoGaylord/torrent-player/actions/runs/49729793139) confirmed public downloads and checksums.
+
+### Full v162 retirement
+
+On 2026-12-16 the owner retired the Full v162 release and its assets. [Verification](https://github.com/RosendoGaylord/torrent-player/actions/runs/49731254801) confirmed unchanged Git tags, Classic v144 and Latest Full v179. The v162 source kit remains inside the v179 source archive for shared dependencies.
