@@ -439,3 +439,7 @@ Open issue: pause a download, swipe CineTor out of Recents, reopen and tap Resum
 Android compilation, download/DNS regression tests and independent media checks passed. Report artifact 16966370228 matches the tested commit. Integration and signed device build await owner approval.
 
 [Verification 49724572117](https://github.com/RosendoGaylord/torrent-player/actions/runs/49724572117) passed on `3e18050876db5db82aae1b4b5c2a2859e8621c19`. Device confirmation pending.
+
+### v179 integrated for device testing
+
+Integrated `d5b89f59bb1a6e6865278bf602c8aef3eafa35e8` on karmugilen/rust-engine with versionCode 179. Only the version code and documentation changed after verification. [Signed test build #83](https://github.com/RosendoGaylord/torrent-player/actions/runs/49725954066) was queued. Verify signing and artifact after completion. No public release. Retest Pause, remove from Recents, reopen and Resume on the same job.
