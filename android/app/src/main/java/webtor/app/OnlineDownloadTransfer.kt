@@ -220,24 +220,29 @@ internal class OnlineDownloadTransfer(private val transport: DownloadTransport,
     fun run(url: String, store: DownloadCheckpointStore, maxBytes: Long,
         active: () -> Boolean = { true }, progress: (Long, Long) -> Unit = { _, _ -> }): File {
         require(isOnlineMediaUrl(url) && maxBytes > 0)
-        var attempt = 0
+        // One retry budget per track, shared by all workers and outer recovery.
+        val attempts = java.util.concurrent.atomic.AtomicInteger()
+        fun recover(e: IOException, block: Boolean): Boolean {
+            if (!active()) throw DownloadPaused()
+            if (!transient(e)) return false
+            val attempt = attempts.incrementAndGet()
+            if (attempt > 2) return false
+            diagnostic("retry=$attempt block=$block category=" + e.javaClass.simpleName)
+            repeat(attempt * 5) {
+                if (!active()) throw DownloadPaused()
+                try { Thread.sleep(100) }
+                catch (_: InterruptedException) { Thread.currentThread().interrupt(); throw DownloadPaused() }
+            }
+            return true
+        }
         while (true) {
             try {
-                val result = runOnce(url, store, maxBytes, active, progress)
+                val result = runOnce(url, store, maxBytes, active, progress, attempts.get()) { recover(it, true) }
                 verifyRepresentation(store, result, active)
                 return result
             }
             catch (e: IOException) {
-                if (!active()) throw DownloadPaused()
-                if (!transient(e) || attempt >= 2) throw e
-                attempt++
-                diagnostic("retry=$attempt category=" + e.javaClass.simpleName)
-                // Bounded retry for transport interruption only, never HTTP refusal or TLS failure.
-                repeat(attempt * 5) {
-                    if (!active()) throw DownloadPaused()
-                    try { Thread.sleep(100) }
-                    catch (_: InterruptedException) { Thread.currentThread().interrupt(); throw DownloadPaused() }
-                }
+                if (!recover(e, false)) throw e
             }
         }
     }
@@ -263,7 +268,9 @@ internal class OnlineDownloadTransfer(private val transport: DownloadTransport,
     private fun transient(e: IOException) = e is SocketTimeoutException || e is SocketException || e is EOFException
 
     private fun runOnce(url: String, store: DownloadCheckpointStore, maxBytes: Long,
-        active: () -> Boolean, progress: (Long, Long) -> Unit): File {
+        active: () -> Boolean, progress: (Long, Long) -> Unit, retries: Int,
+        retryBlock: (IOException) -> Boolean): File {
+        val workers = if (parallel) (OnlineDownloadPolicy.MAX_CONNECTIONS - retries).coerceAtLeast(1) else 1
         fun checkActive() { if (!active()) throw DownloadPaused() }
         checkActive()
         val saved = store.verified(active)
@@ -299,7 +306,7 @@ internal class OnlineDownloadTransfer(private val transport: DownloadTransport,
         if (saved != null && (parallel || saved.blocks.isNotEmpty()) && saved.savedBytes > 0 && saved.bytes < saved.total &&
             saved.total <= maxBytes && saved.etag != null) {
             diagnostic("mode=verified-block-resume")
-            OnlineDownloadParallel(transport, diagnostic, if (parallel) OnlineDownloadPolicy.MAX_CONNECTIONS else 1)
+            OnlineDownloadParallel(transport, diagnostic, workers, retryBlock)
                 .tryRun(url, store, maxBytes, active, progress, saved, tail = ::measuredTail, full = {
                 receiveFull(it, store, saved, maxBytes, active, progress)
             })?.let { return it }
@@ -311,7 +318,7 @@ internal class OnlineDownloadTransfer(private val transport: DownloadTransport,
         checkActive()
         if (parallel && (saved == null || saved.savedBytes == 0L)) {
             diagnostic("mode=range-probe")
-            OnlineDownloadParallel(transport, diagnostic).tryRun(url, store, maxBytes, active, progress, tail = ::measuredTail, full = {
+            OnlineDownloadParallel(transport, diagnostic, workers, retryBlock).tryRun(url, store, maxBytes, active, progress, tail = ::measuredTail, full = {
                 diagnostic("mode=sequential reason=range-ignored")
                 receiveFull(it, store, null, maxBytes, active, progress)
             })?.let {
