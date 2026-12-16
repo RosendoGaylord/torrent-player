@@ -225,6 +225,7 @@ class OnlineDownloadService : Service() {
         val id = job.id
         var lastTime = SystemClock.elapsedRealtime()
         var lastBytes = 0L
+        var lastReport = lastTime
         try {
             val runner = OnlineDownloadRunner(q, http, OnlineDownloadMediaAssembler, true) { stage, detail ->
                 if (stage == "transfer" && detail.startsWith("elapsedMs="))
@@ -237,6 +238,10 @@ class OnlineDownloadService : Service() {
                 if (now - lastTime >= 1000 || bytes == total) {
                     val received = http.received.get()
                     val speed = (received - lastBytes) * 1000L / (now - lastTime).coerceAtLeast(1L)
+                    if (now - lastReport >= 5_000L) {
+                        android.util.Log.i("CineTorDownload", "rateBps=$speed capBps=${rate.get()} activeJobs=${lanes.size}")
+                        lastReport = now
+                    }
                     val sample = OnlineDownloadProgress(id, bytes, total, speed)
                     OnlineDownloadRuntime.change(id) {
                         it.copy(sample = sample, graph = (it.graph + speed).takeLast(30))
@@ -272,6 +277,7 @@ class OnlineDownloadService : Service() {
         } finally {
             android.util.Log.i("CineTorDownload", http.summary())
             http.cancel()
+            http.closePool()
             lane.http = null
         }
     }
