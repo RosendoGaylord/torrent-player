@@ -1,8 +1,8 @@
 # CineTor Full 162 distribution record
 
-[CI #65](https://github.com/RosendoGaylord/torrent-player/actions/runs/49401268324) built and signed [38e00a9f2121d42b648c38b544ccd84db826fc08](https://github.com/RosendoGaylord/torrent-player/tree/38e00a9f2121d42b648c38b544ccd84db826fc08). [Full v162](https://github.com/RosendoGaylord/torrent-player/releases/tag/v162) is the stable release.
+[CI #65](https://github.com/RosendoGaylord/torrent-player/actions/runs/49401268324) built and signed [38e00a9f2121d42b648c38b544ccd84db826fc08](https://github.com/RosendoGaylord/torrent-player/tree/38e00a9f2121d42b648c38b544ccd84db826fc08). [Full v162](https://github.com/RosendoGaylord/torrent-player/tree/v162) is a historical source tag.
 
-[Signed APK](https://github.com/RosendoGaylord/torrent-player/releases/download/v162/CineTor-v162.apk) · [Complete corresponding source](https://github.com/RosendoGaylord/torrent-player/releases/download/v162/CineTor-v162-source.zip) · [SHA256SUMS](https://github.com/RosendoGaylord/torrent-player/releases/download/v162/SHA256SUMS)
+On 2026-12-16 the owner retired the Full v162 release and its assets. [Verification](https://github.com/RosendoGaylord/torrent-player/actions/runs/49731254801) confirmed unchanged Git tags, Classic v144 and Latest Full v179. The v162 source kit remains inside the v179 source archive for shared dependencies.
 
 The only Android changes since ccb485b are the About text, two destinations and the versionCode. The signing job is unchanged.
 
@@ -33,6 +33,6 @@ Use [build and relinking instructions](BUILD.md) with the release source kit. GP
 - [Native commits](native-upstream.tsv), [CI submodules](native.txt) and [linked ELF libraries](elf.tsv) cover the source tags and runtime links. All eight upstream Git commits matched. All 15,273 files in the CI native archive matched the upstream blobs, including six libplacebo submodules. The source kit additionally includes the 28 files of the uninitialized FreeType dlg submodule at its pinned commit. The build uses the F-Droid exclusions and linker flags in webtor.app.yml and android/mpv/build.sh. The libplacebo pkg-config edit adds libc++ at link time. System libraries include libc, libm, libdl, libz, libandroid, libmediandk, liblog, libOpenSLES and libEGL.
 - The AndroidX graphics-path ARM64 library matched the 1.0.1 AAR. Its [release history](https://developer.android.com/jetpack/androidx/releases/graphics) identifies [native source](https://android.googlesource.com/platform/frameworks/support/+archive/8a05a22af450d589ef911d772a001a49dcb05b71/graphics/graphics-path.tar.gz). The NDK libc++ ELF identifies LLVM [r530567e](https://android.googlesource.com/toolchain/llvm-project/+/97a699bf4812a18fb657c2779f5296a4ab2694d2/) and [r522817](https://android.googlesource.com/toolchain/llvm-project/+/d8003a456d14a3deb8054cdaa529ffbf02d9b262/). The kit includes libcxx, libcxxabi, libunwind and compiler-rt builtins sources.
 
-## [CineTor Full — Torrent + Online](https://github.com/RosendoGaylord/torrent-player/releases/tag/v162) · v162
+## [CineTor Full — Torrent + Online](https://github.com/RosendoGaylord/torrent-player/tree/v162) · v162
 
 Published 2026-12-14T22:26:41Z as stable and latest. Classic v144 remains available unchanged. Owner accepted the Android update, About and playback smoke checks. Tag v162 resolves to build #65 commit `38e00a9f2121d42b648c38b544ccd84db826fc08`. No rebuild or re-signing. Verified unauthenticated release downloads against the original files and both SHA-256 entries. SHA256SUMS itself matched `ae0308bec59e3a969ec3f266ede3c9e74a833f7ff88a2aab30f75e00ac4de5c5`. Keep the complete source ZIP accessible alongside the APK. The kit contains the audit as recorded before publication.
