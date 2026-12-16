@@ -79,6 +79,7 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$EXPECTED"
           python3 .github/scripts/extractor_update.py
+          test "$(git status --porcelain -- android/gradle.properties)" = ""
           echo "Tested commit $EXPECTED" >> "$GITHUB_STEP_SUMMARY"
       - name: Check official release feed without modifying the candidate
         if: github.event_name == 'push'
@@ -92,7 +93,8 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/releases/latest" | jq -e '
             .tag_name as $tag | [.assets[] | select(.name == ("CineTor-" + $tag + ".apk"))
             | select(.digest | test("^sha256:[a-f0-9]{64}$"))] | length == 1'
-          gh api "repos/$GITHUB_REPOSITORY" --jq '.has_issues'
+          gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq '.sha'
+          gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/comments" --jq 'length'
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -162,8 +164,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
-      issues: write
-      contents: read
+      # GitHub commit comments need contents:write. This job never checks out
+      # candidate code, downloads artifacts or runs any dependency.
+      contents: write
     steps:
       - name: Record result for owner review
         env:
@@ -182,9 +185,6 @@ jobs:
 
           No merge, signing or publication was performed. Only consider a passing commit after reviewing dependency changes. Live search, playback and download checks require device testing."
           echo "$body" >> "$GITHUB_STEP_SUMMARY"
-          number=$(gh issue list --state all --author 'app/github-actions' --limit 100 --json number,title | jq -r --arg title "$title" '[.[] | select(.title==$title)][0].number // empty')
-          if [ -n "$number" ]; then
-            gh issue comment "$number" --body "$body"
-          else
-            gh issue create --title "$title" --body "$body"
-          fi
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$TAG" =~ ^v[0-9]+[.][0-9]+[.][0-9]+$ ]]
+          gh api -X POST "repos/$GH_REPO/commits/$SHA/comments" -f body="$body" --jq .html_url
