@@ -44,6 +44,6 @@ The owner has authorized fixing both distribution blockers before publication. O
 
 The current branch retains versionCode 161 pending a release decision. If updating installed v161 testers via the in-app updater is required, use the next monotonic versionCode (162) for the compliance-only build and reconcile the planned extractor-update milestone. Never replace the original v144 release or overwrite its tag/assets. Do not reuse original v161 APK hashes for a corrected build. No release has been published.
 
-## Historical evidence
+## Superseded for the corrected candidate
 
-The [v162 audit](v162/README.md) records the later licensing corrections. [Full v179](v179/README.md) continues the same app. Use its release-specific checksums and source kit for the current binary.
+The original APK and its findings above are historical. See the [v162 audit](v162/README.md) for the signed compliance candidate, actual resolved graph, source mappings, license checks and remaining device and public access checks. Use only the [v162 checksums](v162/SHA256SUMS) for this candidate.

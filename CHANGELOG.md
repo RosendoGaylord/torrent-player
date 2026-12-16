@@ -1,18 +1,8 @@
 # CineTor — Changelog
 
-## [Full v179](https://github.com/RosendoGaylord/torrent-player/releases/tag/v179) · 16 December 2026
+Last reconciled: 2026-12-14. Build numbers refer to Android versionCode, not versionName. A Git commit records implementation, not necessarily successful compilation or on-device testing.
 
-**Changes since Full v162** · Existing Full users can install the signed update over v162. The app ID, signing certificate and version name are unchanged. Android identifies the newer APK by version code 179.
-
-- Continue playback in the mini player while browsing. Start downloads from search results or Up Next.
-- Compare audio and video sizes, manage simultaneous transfers in Library and resume interrupted downloads after reopening when file identity can be verified.
-- Process MP4 and WebM using buffered reads and lightweight validation. Full sample scans and the final byte comparison were removed in v175. Some late or same-length corruption can escape detection.
-
-[Release evidence](docs/v179/README.md) · [Source tag v162](https://github.com/RosendoGaylord/torrent-player/tree/v162) · [Classic v144](https://github.com/RosendoGaylord/torrent-player/releases/tag/v144)
-
-Earlier entries record the build and test status at each milestone.
-
-## Historical release and build verification
+## Release and build verification
 
 | Build | Verification |
 | --- | --- |

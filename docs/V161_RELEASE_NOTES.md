@@ -1,6 +1,4 @@
-# CineTor Full v161 · Archived release notes
-
-For the current release and download links see [Full v179](v179/README.md).
+# CineTor Full v161 — Stable
 
 CineTor Full brings online search and playback to the same Android app as your torrent library. The existing Rust torrent engine and mpv player continue to handle torrents. Online video and audio use a separate Media3 player.
 

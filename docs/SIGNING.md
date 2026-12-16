@@ -1,10 +1,4 @@
-# CineTor release signing
-
-[Full v179](v179/README.md) uses the same signing certificate as Full v162 and Classic v144. Verify the APK with `apksigner verify --verbose --print-certs` and compare its certificate SHA-256 with the [v179 record](v179/README.md). The APK checksum identifies a specific file and changes between builds.
-
-CineTor uses the [Android release workflow](../.github/workflows/android-release.yml) for signed builds. Public release requires separate owner approval.
-
-## Inherited local signing reference
+# Release signing (GitHub / sideload)
 
 Torrent Player GitHub APKs should be signed with a **dedicated release
 keystore**, not the Android Debug key.

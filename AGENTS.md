@@ -1,11 +1,5 @@
 # CineTor (webtor.app) — Agent instructions
 
-## Release baseline · 16 December 2026
-
-[Full v179](https://github.com/RosendoGaylord/torrent-player/releases/tag/v179) is the latest stable update to the same CineTor Full app released as v162. Both use `webtor.app`, version name `2.7.2-search` and the same signing certificate. [Classic v144](https://github.com/RosendoGaylord/torrent-player/releases/tag/v144) remains the torrent-only edition.
-
-Use the [v179 release record](docs/v179/README.md) for the current APK, source kit and signing evidence. Preserve the v162 source tag and historical audit. Its public release was retired. Earlier milestone instructions below describe past work. Confirm the live branch before choosing the next version and obtain fresh owner approval for each public release.
-
 ## Start every new development session here
 
 This repository is the durable project memory. Before modifying anything, read:
@@ -24,7 +18,7 @@ Reconcile those files with the actual default branch, versionCode, commit histor
 - **Stability and backward compatibility first.** Preserve existing library data, settings, torrent playback, Direct Play, signing and updater behavior.
 - Skip further CPU/thermal optimization, advanced decoding changes and download manager upgrades unless the owner explicitly reopens them. Existing implementations must keep working.
 - Classic v144 is the torrent-only baseline. Preserve its tag and signed release asset; never retag or overwrite it for Full.
-- Full adds online playback and downloads to CineTor. Keep failures in the online path isolated from the torrent engine/player.
+- Full v145+ is separate online-media development. Keep failures in the online path isolated from the torrent engine/player.
 - v145 and v146 CI succeeded and owner has reported playback. v147–148 are the explicitly approved Online Player redesign and video-first portrait refinement only. Isolated backend preparation may run before v148 owner device acceptance; after acceptance and reconciliation, follow [ONLINE_QUEUE_PLAN.md](docs/ONLINE_QUEUE_PLAN.md) for Queue & Up Next / Playlist management (provisionally v149–150). Review new visible UI with owner before implementation. Verified extractor updates are deferred (provisionally v151). Use pinned extractor dependencies and a reviewed, tested, signed APK update pipeline. No remote executable JAR/DEX loading.
 - Never silently change application ID, signing keys, dependency security checks or release compatibility. Never commit tokens, secrets, private logs or credentials.
 - Make the smallest justified changes. Do not add unrelated features. Publish releases only with owner approval and verified assets.
@@ -53,7 +47,7 @@ Perform compliance as part of every feature milestone, not as a last-minute rele
 
 - Before adding/upgrading a dependency, review the exact version, license/SPDX expression, compatibility of the combined distribution, transitive dependencies, source availability, required notices and modifications, security advisories, integrity, and toolchain/API compatibility. Prefer pinned, verifiable, maintainable dependencies. Do not bypass license or integrity checks.
 - Keep in-app legal notices, copyright attribution, source/notice links, component licenses, distribution documentation and rebuild/relink instructions accurate when introducing changes. Preserve existing component license grants, application identity, signing and Classic v144. Obtain owner approval for visible UI/UX changes under the standing rule.
-- Use the [v179 release record](docs/v179/README.md) and its [shared dependency audit](docs/v162/README.md) as the baseline. For each new build, capture the resolved Gradle runtime and relevant build configurations, selected artifacts and checksums, Cargo target graph/lockfile checksums, exact native revisions/submodules, required assets and license notices. Review deltas each milestone; for release candidates verify the full relevant graph against the actual build, not only declarations or a later dependency resolution.
+- Reuse the v162 actual-build evidence pipeline and [distribution audit](docs/v162/README.md) as the baseline; capture the resolved Gradle runtime and relevant build configurations, selected artifacts and checksums, Cargo target graph/lockfile checksums, exact native revisions/submodules, required assets and license notices. Review deltas each milestone; for release candidates verify the full relevant graph against the actual build, not only declarations or a later dependency resolution.
 - Automate deterministic checks where practical; ensure missing source, mismatched hashes or unresolved distribution obligations are reported as blockers, not silently waived. Keep evidence and source-kit generation reproducible; do not add signing credentials, private information or large generated archives to Git.
 - Before public release, provide the exact version's corresponding source kit, notices, build/modification/relink instructions and checksums with equivalent free public access alongside the signed APK. Do not rely solely on expiring CI artifacts or a GitHub auto-generated source snapshot. Verify published downloads, keep source available for the applicable distribution period, and preserve owner release approval and device smoke-test gates.
 - Record the audit, actual commit/build, remaining gaps and next actions in the project logs. Do not claim formal legal clearance, universal compatibility or device-test success from an automated audit or CI alone. If an obligation remains unclear, document it and resolve it before publication.

@@ -1,24 +1,13 @@
 # CineTor — Development roadmap
 
-## Shipped through v179 · 16 December 2026
-
-[Full v179](https://github.com/RosendoGaylord/torrent-player/releases/tag/v179) is the latest stable update to the same CineTor Full app released as v162. Both use `webtor.app`, version name `2.7.2-search` and the same signing certificate. [Classic v144](https://github.com/RosendoGaylord/torrent-player/releases/tag/v144) remains the torrent-only edition.
-
-| Full builds | Milestone |
-| --- | --- |
-| 162–165 | Full distribution audit, online player controls and playback refinements |
-| 166–170 | Online downloads, transfer recovery and Library integration |
-| 171–175 | Continuous playback, mini player, format sizes and faster media processing |
-| 176–179 | Concurrent transfers, retry handling and resume after reopening |
-
-Future work needs separate review. In-place muxing, a verification selector, online picture-in-picture and advanced decoding remain deferred. See [current limitations](KNOWN_ISSUES.md) before planning changes.
+Last reconciled: 2026-12-14. This is the durable project roadmap, not a promise that every implemented feature has passed device testing.
 
 ## Project direction
 
 CineTor is an Android-first fork of Torrent Player with a native Rust torrent engine, Kotlin/Compose UI and mpv/FFmpeg playback. Preserve the stable torrent experience while developing a separate online media path.
 
 - **Classic:** build 144, torrent only (no NewPipe online extraction). Preserve tag `v144` and its signed APK.
-- **Full:** build 179, torrents plus optional online playback and downloads.
+- **Full:** build 145 onward, torrent plus optional online streaming. Do not advertise as stable until verified.
 
 ## Recovered milestones
 
@@ -53,14 +42,14 @@ CineTor is an Android-first fork of Torrent Player with a native Rust torrent en
 | Online Picture-in-Picture | Skipped by owner | Preserve existing Torrent PiP; no online PiP work |
 | 159: Online Home UI refinement | CI #62 signed | Compact header, shared loading shimmer and skeletons |
 | 160: Online RAM allocation & playback efficiency | CI #63 signed; device regression pending | Track-based RAM, background audio-only selection, lifecycle-aware UI |
-| 162: Full distribution compliance | Historical tag | [Source audit](docs/v162/README.md), owner accepted |
+| 162: Full distribution compliance | Stable and latest | [Source audit](docs/v162/README.md), owner accepted |
 | Unassigned: Verified extractor updates | Deferred | Safe signed APK update pipeline; no remote executable loading |
 | 161: Intelligent Online Playback | CI #64 signed; owner confirms smooth playback and diagnostics; background slowdown no longer noticed; broader tests pending | Native surface, optional tunneling, decoder fallback, guarded audio resolver and efficient UI |
 | F-Droid publishing | Planned; no version assigned | Audit metadata, license/dependencies, reproducibility and disclosures before submitting |
 
 The earlier roadmap was described as 13 milestones. Its full original wording/order is not recoverable from the available chat excerpts; the table reconstructs known work and decisions using Git history and owner instructions, rather than inventing missing milestones.
 
-## Historical execution order for early Full builds
+## Execution order
 
 1. CI #47 completed successfully, including original-certificate signing. Preserve this build; proceed with in-place update and playback tests.
 2. Verify signed CI APK, then device-test the existing torrent paths and the separate online search/playback paths.

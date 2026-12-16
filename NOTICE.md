@@ -33,18 +33,14 @@ License texts: [LGPL-2.1](https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt
 [FreeType License](https://gitlab.freedesktop.org/freetype/freetype/-/blob/master/docs/FTL.TXT),
 [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0.txt).
 
-## CineTor Full v179
-
-CineTor Full v179 continues the Full v162 application under [GNU GPL version 3 or later](licenses/NewPipeExtractor-GPL-3.0.txt). The [v179 source record](docs/v179/README.md) links the complete source kit, build instructions and verification evidence for this release. The earlier notices below document the origins of the combined work. Individual component licenses remain in force.
-
 ## CineTor Full v161
 
 The MIT grant above covers original app code. Full integrates NewPipeExtractor v0.27.1 (© Team NewPipe contributors, GPL-3.0-or-later) in the Android app and AndroidX Media3 1.6.1 (Apache-2.0). Distribution of the combined Full work must account for the [GNU GPL version 3 or later](licenses/NewPipeExtractor-GPL-3.0.txt), including redistribution and modification rights, notices, absence of warranty and corresponding source. See the [source and distribution review](docs/V161_SOURCE.md). Individual component licenses and Classic v144 remain unchanged.
 
-## CineTor Full v162 · Original compliance update
+## CineTor Full v162
 
 Copyright © 2026 karmugilen and respective CineTor and third-party contributors. The 15 December 2026 compliance update corrects the notice and links. You may modify and redistribute Full under [GNU GPL version 3 or later](licenses/NewPipeExtractor-GPL-3.0.txt). There is no warranty to the extent permitted by law. Component terms remain in force. See the [exact build and source manifest](docs/v162/README.md) and [instructions for modification and relinking](docs/v162/BUILD.md).
 
-CineTor v168 development: NewPipe v0.29.3 (Team NewPipe/Giga contributors, GPLv3), pinned commit 8e15d04efea1285839c9e1f9fcd0792d8476770b. Original media stream parsers/writers and SharpStream are reused; CineTor's NewPipeDownloadMuxer adapter supplies bounded private storage and cancellation. Source, GPL text, upstream blob manifest and changes: https://github.com/RosendoGaylord/torrent-player/tree/v179/third_party/newpipe-download/v0.29.3 ; upstream: https://github.com/TeamNewPipe/NewPipe/tree/8e15d04efea1285839c9e1f9fcd0792d8476770b . No warranty; full corresponding source required for distribution.
+CineTor v168 development: NewPipe v0.29.3 (Team NewPipe/Giga contributors, GPLv3), pinned commit 8e15d04efea1285839c9e1f9fcd0792d8476770b. Original media stream parsers/writers and SharpStream are reused; CineTor's NewPipeDownloadMuxer adapter supplies bounded private storage and cancellation. Source, GPL text, upstream blob manifest and changes: https://github.com/RosendoGaylord/torrent-player/tree/cinetor/v168-newpipe-download-port/third_party/newpipe-download/v0.29.3 ; upstream: https://github.com/TeamNewPipe/NewPipe/tree/8e15d04efea1285839c9e1f9fcd0792d8476770b . No warranty; full corresponding source required for distribution.
 
 The [download audit](docs/DOWNLOAD_AUDIT.md) records further GPLv3 modifications on 15 December 2026 to the NewPipe/Giga mission and MP4 writer, copyright Team NewPipe/Giga and CineTor contributors. See the [source manifest and changes](third_party/newpipe-download/v0.29.3/CINETOR_PORT.md) and [license](third_party/newpipe-download/v0.29.3/LICENSE). Host benchmark peers are separate from the Android application.

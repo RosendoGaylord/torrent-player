@@ -1,10 +1,4 @@
-# Online downloads · Full v179
-
-Online video and audio downloads are part of [Full v179](v179/README.md). Users can choose formats, compare estimated sizes and manage concurrent transfers in Library. The service uses private staging, validated checkpoints and separate audio/video muxing. After reopening, it can refresh a link and resume when identity checks pass. A fresh transfer is possible when proof is missing.
-
-See [current limitations](../KNOWN_ISSUES.md) and the [transfer audit](DOWNLOAD_AUDIT.md). Earlier single-worker designs and publication gates below describe development history.
-
-## Original v166 plan
+# v166 — Online downloads (isolated development)
 
 Owner approved integrated NewPipe-inspired video/audio downloads and GPL compliance. No DRM or access-control circumvention; authorized downloads only. Baseline v165 dabdb734e8df09f193b753a94e6ea96607ec2ea9, CI #68 still compiling when checked. Do not advance default branch or publish until v165 and v166 gates pass.
 

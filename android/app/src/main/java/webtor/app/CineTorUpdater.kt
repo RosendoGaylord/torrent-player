@@ -40,18 +40,20 @@ import java.util.zip.ZipFile
 class CineTorUpdateFileProvider : FileProvider()
 
 internal object CineTorUpdater {
-    private const val REPO = "RosendoGaylord/torrent-player"
+    private const val REPO = StableUpdate.REPO
     private const val BRANCH = "karmugilen/rust-engine"
     private const val API = "https://api.github.com/repos/$REPO"
     const val TOKEN_PAGE = "https://github.com/settings/personal-access-tokens/new"
     const val ACTIONS_PAGE = "https://github.com/$REPO/actions"
     private const val CERT = "0937e8cfe23db56d24e0133d710a53478d057eb4a41a38191a987f13cb8f3eb4"
-    private const val MAX_APK = 128L * 1024 * 1024
+    private const val MAX_APK = StableUpdate.MAX_BYTES
+    const val DEVELOPER = "developer_channel"
+    fun lastCheck(developer: Boolean) = if (developer) "last_check" else "last_stable_check"
     private val artifactName = Regex("android-signed-v([0-9]+)")
 
     data class Candidate(val version: Long, val artifactId: Long, val runId: Long,
-        val bytes: Long, val digest: String, val commit: String) {
-        val browserUrl get() = "https://github.com/$REPO/actions/runs/$runId/artifacts/$artifactId"
+        val bytes: Long, val digest: String, val commit: String, val stable: Boolean = false) {
+        val browserUrl get() = if (stable) "https://github.com/$REPO/releases/tag/v$version" else "https://github.com/$REPO/actions/runs/$runId/artifacts/$artifactId"
     }
     data class Ready(val file: File, val version: Long)
     fun prefs(context: Context) = context.getSharedPreferences("cinetor_updates", Context.MODE_PRIVATE)
@@ -129,7 +131,25 @@ internal object CineTorUpdater {
     private fun readBounded(input: InputStream, max: Long): String =
         ByteArrayOutputStream().use { out -> copyBounded(input, out, max); out.toString("UTF-8") }
 
-    suspend fun latest(): Candidate? = withContext(Dispatchers.IO) {
+    private fun stableRelease(): Candidate? {
+        val conn = connection(URL("$API/releases/latest"))
+        try {
+            if (conn.responseCode != 200) throw IOException("GitHub release check failed (HTTP ${conn.responseCode}).")
+            val release = JSONObject(conn.inputStream.use { readBounded(it, 1024L * 1024) })
+            val version = StableUpdate.newer(release.getString("tag_name"), installedVersion(),
+                release.getBoolean("draft"), release.getBoolean("prerelease")) ?: return null
+            val assets = release.getJSONArray("assets")
+            val apk = StableUpdate.select(version, (0 until assets.length()).map { i ->
+                val item = assets.getJSONObject(i)
+                StableUpdate.Asset(item.optString("name"), item.optLong("size"),
+                    item.optString("digest"), item.optString("browser_download_url"))
+            }) ?: throw IOException("GitHub release is missing a unique APK with a SHA-256 digest.")
+            return Candidate(version, 0, 0, apk.bytes, apk.digest, "", stable = true)
+        } finally { conn.disconnect() }
+    }
+
+    suspend fun latest(developer: Boolean): Candidate? = withContext(Dispatchers.IO) {
+        if (!developer) return@withContext stableRelease()
         val conn = connection(URL("$API/actions/artifacts?per_page=100"))
         try {
             if (conn.responseCode != 200) throw IOException("GitHub update check failed (HTTP ${conn.responseCode}).")
@@ -177,7 +197,13 @@ internal object CineTorUpdater {
             if (code != 302) throw IOException("GitHub download failed (HTTP $code). Check token access or artifact expiration.")
             location = URL(api.getHeaderField("Location") ?: throw IOException("Missing download redirect."))
         } finally { api.disconnect() }
+        copyDownload(location, file, progress)
+    }
+
+    private fun copyDownload(start: URL, file: File, progress: (Long, Long) -> Unit, stable: Boolean = false) {
+        var location = start
         repeat(4) {
+            if (stable) require(StableUpdate.allowed(location)) { "Unexpected release host." }
             val conn = connection(location)
             try {
                 when (val code = conn.responseCode) {
@@ -205,7 +231,11 @@ internal object CineTorUpdater {
     }
 
     private fun prepare(context: Context, archive: File, candidate: Candidate?): Ready {
-        if (candidate != null && candidate.digest.startsWith("sha256:")) {
+        if (candidate?.stable == true) {
+            require(archive.length() == candidate.bytes && "sha256:" + hash(archive) == candidate.digest) {
+                "Release APK size or SHA-256 mismatch."
+            }
+        } else if (candidate != null && candidate.digest.startsWith("sha256:")) {
             require(hash(archive).equals(candidate.digest.removePrefix("sha256:"), true)) { "Artifact SHA-256 mismatch." }
         }
         val temp = File.createTempFile("apk-", ".apk", directory(context))
@@ -213,9 +243,10 @@ internal object CineTorUpdater {
             ZipFile(archive).use { zip ->
                 // A raw APK is already a ZIP. A GitHub artifact contains the APK and checksum.
                 if (zip.getEntry("AndroidManifest.xml") != null) {
-                    require(candidate == null) { "Expected a GitHub artifact archive." }
+                    require(candidate == null || candidate.stable) { "Expected a GitHub artifact archive." }
                     archive.inputStream().use { input -> temp.outputStream().use { copyBounded(input, it, MAX_APK) } }
                 } else {
+                    require(candidate?.stable != true) { "Expected a release APK." }
                     val entries = zip.entries().asSequence().filter { !it.isDirectory && Regex("CineTor-v[0-9]+[.]apk").matches(it.name) }.toList()
                     require(entries.size == 1) { "Expected one CineTor APK in the artifact." }
                     val entry = entries.single()
@@ -239,7 +270,9 @@ internal object CineTorUpdater {
     suspend fun download(context: Context, candidate: Candidate, token: String, progress: (Long, Long) -> Unit = { _, _ -> }): Ready = withContext(Dispatchers.IO) {
         val archive = File.createTempFile("download-", ".zip", directory(context))
         try {
-            downloadArchive(candidate, token, archive, progress)
+            if (candidate.stable) {
+                copyDownload(URL(StableUpdate.url(candidate.version)), archive, progress, stable = true)
+            } else downloadArchive(candidate, token, archive, progress)
             prepare(context, archive, candidate)
         } finally { archive.delete() }
     }
@@ -277,7 +310,8 @@ internal fun CineTorUpdatePanel(modifier: Modifier = Modifier, initial: CineTorU
     val scope = rememberCoroutineScope()
     val supported = remember { CineTorUpdater.supported(context) }
     var auto by remember { mutableStateOf(prefs.getBoolean("auto_check", true)) }
-    var candidate by remember(initial) { mutableStateOf(initial) }
+    var developer by remember { mutableStateOf(prefs.getBoolean(CineTorUpdater.DEVELOPER, false)) }
+    var candidate by remember(initial) { mutableStateOf(initial?.takeIf { it.stable != developer }) }
     var ready by remember { mutableStateOf<CineTorUpdater.Ready?>(null) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("Check for a newer signed build.") }
@@ -320,12 +354,21 @@ internal fun CineTorUpdatePanel(modifier: Modifier = Modifier, initial: CineTorU
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("CineTor v${CineTorUpdater.installedVersion()}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text("Personal CI update channel · signed builds only", style = MaterialTheme.typography.bodySmall,
+        Text(if (developer) "Developer · signed CI builds" else "Stable · public releases · no token needed", style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (!supported) {
             Text("This build is not signed with the CineTor personal release key. In-app installation is disabled.", color = MaterialTheme.colorScheme.error)
             return@Column
         }
+        SettingsOutlinedButton(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
+            developer = !developer
+            prefs.edit().putBoolean(CineTorUpdater.DEVELOPER, developer).apply()
+            candidate = null
+            ready = null
+            showToken = false
+            token = ""
+            message = "Check for updates on the selected channel."
+        }) { Text(if (developer) "Switch to Stable" else "Switch to Developer") }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Automatic update check")
@@ -336,9 +379,9 @@ internal fun CineTorUpdatePanel(modifier: Modifier = Modifier, initial: CineTorU
         SettingsOutlinedButton(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
             runTask {
                 message = "Checking GitHub…"
-                candidate = CineTorUpdater.latest()
-                prefs.edit().putLong("last_check", System.currentTimeMillis()).apply()
-                message = if (candidate == null) "No newer signed build found among recent artifacts." else "New signed build available."
+                candidate = CineTorUpdater.latest(developer)
+                prefs.edit().putLong(CineTorUpdater.lastCheck(developer), System.currentTimeMillis()).apply()
+                message = if (candidate == null) "No newer build on this channel." else "New signed build available."
             }
         }) { Text("Check for updates") }
         if (savedToken) {
@@ -355,16 +398,21 @@ internal fun CineTorUpdatePanel(modifier: Modifier = Modifier, initial: CineTorU
         }
         candidate?.let { next ->
             Text("CineTor v${next.version}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Text("${String.format(java.util.Locale.US, "%.1f", next.bytes / 1048576.0)} MiB artifact · commit ${next.commit.take(7)}",
+            Text(String.format(java.util.Locale.US, "%.1f MiB", next.bytes / 1048576.0) +
+                if (next.stable) " · Stable APK" else " · CI artifact · ${next.commit.take(7)}",
                 style = MaterialTheme.typography.bodySmall)
             SettingsButton(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
                 runTask {
+                    if (next.stable) {
+                        fetchUpdate(next, "", false)
+                        return@runTask
+                    }
                     val access = withContext(Dispatchers.IO) { UpdateTokenStore.read(context) }
                     if (access.isNullOrBlank()) { rememberToken = false; showToken = true }
                     else fetchUpdate(next, access, false)
                 }
             }) { Text("Download verified update") }
-            SettingsTextButton(enabled = !busy, onClick = { uri.openUri(next.browserUrl) }) { Text("Open artifact on GitHub instead") }
+            SettingsTextButton(enabled = !busy, onClick = { uri.openUri(next.browserUrl) }) { Text(if (next.stable) "Open release on GitHub" else "Open artifact on GitHub instead") }
         }
         SettingsOutlinedButton(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
             picker.launch(arrayOf("application/zip", "application/vnd.android.package-archive", "application/octet-stream"))
@@ -391,7 +439,8 @@ internal fun CineTorUpdatePanel(modifier: Modifier = Modifier, initial: CineTorU
             }
         }
         Text(message, style = MaterialTheme.typography.bodySmall)
-        Text("Updates never uninstall the app. Android asks you to approve installation. CI artifacts expire after 14 days.",
+        Text(if (developer) "CI artifacts expire after 14 days. Android asks you to approve installation."
+            else "Android asks you to approve installation. Switching channels never downgrades the app.",
             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (showToken) {
             AlertDialog(onDismissRequest = { showToken = false; token = "" },
@@ -428,17 +477,30 @@ internal fun CineTorUpdateNotice(enabled: Boolean) {
     val prefs = remember { CineTorUpdater.prefs(context) }
     var candidate by remember { mutableStateOf<CineTorUpdater.Candidate?>(null) }
     var open by remember { mutableStateOf(false) }
-    LaunchedEffect(enabled) {
+    var developer by remember { mutableStateOf(prefs.getBoolean(CineTorUpdater.DEVELOPER, false)) }
+    DisposableEffect(prefs) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { p, key ->
+            if (key == CineTorUpdater.DEVELOPER) {
+                candidate = null
+                developer = p.getBoolean(CineTorUpdater.DEVELOPER, false)
+            }
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    LaunchedEffect(enabled, developer, open) {
+        if (open) return@LaunchedEffect
+        val developer = prefs.getBoolean(CineTorUpdater.DEVELOPER, false)
         if (!enabled || !prefs.getBoolean("auto_check", true) || !CineTorUpdater.supported(context)) return@LaunchedEffect
-        val age = System.currentTimeMillis() - prefs.getLong("last_check", 0)
+        val age = System.currentTimeMillis() - prefs.getLong(CineTorUpdater.lastCheck(developer), 0)
         if (age in 0 until 86_400_000L) return@LaunchedEffect
         try {
-            candidate = CineTorUpdater.latest()
-            prefs.edit().putLong("last_check", System.currentTimeMillis()).apply()
+            candidate = CineTorUpdater.latest(developer)
+            prefs.edit().putLong(CineTorUpdater.lastCheck(developer), System.currentTimeMillis()).apply()
         } catch (e: CancellationException) { throw e }
         catch (_: Exception) { /* Manual checks show failures; startup stays quiet. */ }
     }
-    if (enabled && candidate != null) {
+    if (enabled && (open || candidate != null)) {
         if (!open) AlertDialog(
             onDismissRequest = { candidate = null },
             title = { Text("CineTor update available") },

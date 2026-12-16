@@ -1,6 +1,6 @@
 # Privacy policy: CineTor
 
-Last updated 16 December 2026 · [Full v179](docs/v179/README.md) and Classic v144
+Last updated: 2026-12-14
 
 CineTor (`webtor.app`) is an Android BitTorrent client fork of Torrent Player.
 This policy describes the CineTor fork. Its source is at
@@ -44,8 +44,7 @@ app (DB-IP Lite); no lookups are sent.
 
 - **Catalog and artwork:** TMDB receives your configured API key or bearer token and catalog requests. TMDB image servers, Jikan and Apple iTunes receive artwork or catalog requests. These services can see your IP address and request metadata.
 - **Torrent search:** Emberglow and ApiBay receive your search terms when selected. Requests reveal your IP address and search terms to the provider.
-- **Online media (optional):** CineTor Full uses NewPipeExtractor to contact the selected media service, and a separate Media3 player to contact its media/CDN hosts. Search terms, video URLs, IP addresses and HTTP request metadata are visible to those services. No account login is provided. Resolved media URLs are held only in memory; they are refreshed from the source page as needed. Custom Entire App DNS is used for these HTTPS requests when configured. Online media is not BitTorrent and is not seeded.
-- **Online downloads (Full)** — Checking format sizes and resuming transfers can send additional requests to media servers. CineTor keeps the source page, format choices, partial files and resume checkpoints on the device. It requests fresh media links when needed. Signed media links stay in memory. Online downloads are not shared with BitTorrent peers.
+- **Online media (optional):** Online videos uses NewPipeExtractor to contact the selected media service, and a separate Media3 player to contact its media/CDN hosts. Search terms, video URLs, IP addresses and HTTP request metadata are visible to those services. No account login is provided. Resolved media URLs are held only in memory; they are refreshed from the source page as needed. Custom Entire App DNS is used for these HTTPS requests when configured. Online media is not BitTorrent and is not seeded.
 - **Updates:** GitHub receives update checks and artifact requests. An optional read-only token is sent only to the GitHub API and, if remembered, is encrypted on-device using Android Keystore. Signed APK checks are local.
 - **DNS:** System DNS is the default. If you select custom DNS or DoH, the resolver receives queried hostnames. Entire App extends custom resolution to supported app HTTP requests, including TMDB and artwork, not all engine traffic or external apps. DoH encrypts DNS queries, not torrent traffic.
 - **Torrent links:** Opening a remote torrent file sends a request to that host.
