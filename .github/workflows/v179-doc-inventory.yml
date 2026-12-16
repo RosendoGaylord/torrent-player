@@ -1,0 +1,18 @@
+name: Inspect CineTor documentation
+on:
+  push:
+    branches: [cinetor/v179-docs-inventory]
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c332517c04b261e884d9533542219f7d851a30a3
+          persist-credentials: false
+      - run: |
+          echo "BASE_TREE=$(git rev-parse HEAD^{tree})"
+          git ls-files '*.md' '*.MD' | sed 's/^/DOCFILE=/'
+          git grep -il '162' -- '*.md' | sed 's/^/MATCH=/'
