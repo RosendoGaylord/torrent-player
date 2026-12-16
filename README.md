@@ -166,7 +166,6 @@ Use the releases in this repository, not the upstream Torrent Player download li
 | **144** | **Classic release** — timed adaptive buffering and delivery-pressure recovery |
 | **145** | **Full development** — isolated NewPipe online search and HTTPS playback foundation |
 | **179** | **Latest Full stable release** — online downloads, simultaneous transfers and resume after reopening |
-| **162** | **[Previous Full stable release](https://github.com/RosendoGaylord/torrent-player/releases/tag/v162)** — online discovery, playlists, background playback and updated GPL notices |
 
 See [commit history](https://github.com/RosendoGaylord/torrent-player/commits/karmugilen/rust-engine/) and [releases](https://github.com/RosendoGaylord/torrent-player/releases) for updates.
 
