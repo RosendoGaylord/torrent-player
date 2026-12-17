@@ -408,3 +408,7 @@ Fast-forwarded the verified candidate via `cinetor/v180-integration` to default 
 ### Automatic extractor test APKs · 16 December 2026
 
 Owner authorized automatic signing of **test artifacts only** after extractor checks pass. [CI #4](https://github.com/RosendoGaylord/torrent-player/actions/runs/49814795209) verified `9a056ed985e2c694a22217d0058bdebbe0327cfb` on push. The stable feed had no release newer than v0.27.1. Branch simulation, Android regression tests and media checks passed. Push verification skips the live candidate, unsigned build, signing and report jobs. The first scheduled run with a real update remains the end-to-end check. No change to app version 180, public Full v179 or Classic v144. See [extractor test build policy](docs/SIGNING.md).
+
+### Full v181 · Progressive torrent search · 18 December 2026
+
+First-result latency depends on network, buffering and indexer availability. No device timings yet. Owner to check immediate Play, source changes, cache expiry, delayed magnets and interrupted streams. Existing Liquid Glass layout and filters retained.

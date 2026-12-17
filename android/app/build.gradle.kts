@@ -151,7 +151,7 @@ android {
         applicationId = providers.gradleProperty("webtor.applicationId").getOrElse("webtor.app")
         minSdk = 26
         targetSdk = 36
-        versionCode = 180
+        versionCode = 181
         buildConfigField("String", "EXTRACTOR_VERSION", "\"$extractorVersion\"")
         versionName = "2.7.2-search"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

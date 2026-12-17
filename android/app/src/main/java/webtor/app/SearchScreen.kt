@@ -66,6 +66,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.rememberScrollState
@@ -138,8 +141,10 @@ data class TorrentSearchResult(
     val leechers: Int,
     val tracker: String = "",
     val magnet: String = "",
+    val download: String = "",
 ) {
     fun toMagnet(): String {
+        check(download.isEmpty())
         if (magnet.startsWith("magnet:")) return magnet
         val encodedName = URLEncoder.encode(name, "UTF-8")
         val trackers = listOf(
@@ -334,25 +339,62 @@ fun SearchTabContent(
         prefs.edit().putString("recent", updated.joinToString("|")).apply()
     }
 
+    var searchJob by remember { mutableStateOf<Job?>(null) }
+    var magnetJob by remember { mutableStateOf<Job?>(null) }
+    val cache = remember(dnsRevision) {
+        android.util.LruCache<Pair<SearchSource, String>, Pair<Long, List<TorrentSearchResult>>>(6)
+    }
+
+    fun clearSearch() {
+        searchJob?.cancel()
+        magnetJob?.cancel()
+        loading = false
+        searchedOnce = false
+        results = emptyList()
+        error = null
+    }
+
+    fun choose(item: TorrentSearchResult) {
+        magnetJob?.cancel()
+        magnetJob = scope.launch {
+            val magnet = try {
+                resolveSearchMagnet(item)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                android.widget.Toast.makeText(context, "Magnet unavailable. Try another result.", android.widget.Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            onSelectMagnet(magnet)
+        }
+    }
+
     fun runSearch(searchTerm: String = query, activeSource: SearchSource = source) {
         val q = searchTerm.trim()
         if (q.isEmpty()) return
         query = q
         saveRecent(q)
-        scope.launch {
-            loading = true
-            error = null
-            searchedOnce = true
+        clearSearch()
+        searchedOnce = true
+        val key = activeSource to q
+        val cached = cache.get(key)
+        if (cached != null && android.os.SystemClock.elapsedRealtime() - cached.first < 120_000L) {
+            results = cached.second
+            return
+        }
+        loading = true
+        searchJob = scope.launch {
             try {
-                results = when (activeSource) {
-                    SearchSource.EMBERGLOW -> fetchEmberglow(q)
-                    SearchSource.TPB -> fetchApiBay(q)
+                torrentResults(q, activeSource == SearchSource.TPB).collect { batch ->
+                    results = batch
                 }
-            } catch (e: Exception) {
-                error = e.message ?: "Search failed. Check your connection or switch source."
-                results = emptyList()
+                if (results.isNotEmpty()) cache.put(key, android.os.SystemClock.elapsedRealtime() to results)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                if (results.isEmpty()) error = "Search failed. Check your connection or switch source."
             } finally {
-                loading = false
+                if (kotlin.coroutines.coroutineContext[Job]?.isActive == true) loading = false
             }
         }
     }
@@ -454,9 +496,7 @@ fun SearchTabContent(
                             IconButton(
                                 onClick = {
                                     query = ""
-                                    searchedOnce = false
-                                    results = emptyList()
-                                    error = null
+                                    clearSearch()
                                 },
                             ) {
                                 Icon(
@@ -634,7 +674,7 @@ fun SearchTabContent(
                             onClick = {
                                 if (source != item) {
                                     source = item
-                                    if (query.isNotBlank()) runSearch(activeSource = item)
+                                    if (query.isNotBlank()) runSearch(activeSource = item) else clearSearch()
                                 }
                             },
                         )
@@ -665,7 +705,7 @@ fun SearchTabContent(
                 Spacer(Modifier.height(8.dp))
 
                 when {
-                    loading -> {
+                    loading && displayedResults.isEmpty() -> {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             CircularProgressIndicator(color = AccentPurple)
                         }
@@ -689,7 +729,7 @@ fun SearchTabContent(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                             contentPadding = PaddingValues(bottom = bottomContentPadding),
                         ) {
-                            items(displayedResults, key = { it.infoHash.lowercase() }) { item ->
+                            items(displayedResults, key = { it.download.ifEmpty { it.infoHash.lowercase() } }) { item ->
                                 val healthColor = when {
                                     item.seeders >= 50 -> HealthGreen
                                     item.seeders >= 10 -> HealthYellow
@@ -737,7 +777,7 @@ fun SearchTabContent(
                                         .clickable(
                                             interactionSource = interaction,
                                             indication = null,
-                                            onClick = { onSelectMagnet(item.toMagnet()) },
+                                            onClick = { choose(item) },
                                         ),
                                 ) {
                                     Row(
@@ -793,7 +833,7 @@ fun SearchTabContent(
                                         Spacer(Modifier.width(10.dp))
 
                                         IconButton(
-                                            onClick = { onSelectMagnet(item.toMagnet()) },
+                                            onClick = { choose(item) },
                                             modifier = Modifier
                                                 .size(48.dp)
                                                 .padding(3.dp)
@@ -1406,80 +1446,6 @@ private suspend fun fetchItunesRss(url: String): List<DiscoverItem> = withContex
                 }
             }
         }
-    } finally {
-        conn.disconnect()
-    }
-}
-
-private suspend fun fetchEmberglow(query: String): List<TorrentSearchResult> = withContext(Dispatchers.IO) {
-    val encoded = URLEncoder.encode(query, "UTF-8")
-    val conn = AppDns.open(URL("https://search.emberglow.tech/search?q=$encoded&limit=100")).apply {
-        connectTimeout = 15_000
-        readTimeout = 20_000
-        setRequestProperty("User-Agent", "TorrentPlayer/1.0")
-    }
-    try {
-        if (conn.responseCode !in 200..299) {
-            throw RuntimeException("HTTP ${conn.responseCode}")
-        }
-        val body = conn.inputStream.bufferedReader().use { it.readText() }
-        val root = JSONObject(body)
-        val arr = root.optJSONArray("results") ?: JSONArray()
-        buildList {
-            for (i in 0 until arr.length()) {
-                val obj = arr.getJSONObject(i)
-                val hash = if (obj.isNull("infohash")) "" else obj.optString("infohash", "")
-                val magnet = if (obj.isNull("magnet")) "" else obj.optString("magnet", "")
-                if (hash.length != 40 && !magnet.startsWith("magnet:")) continue
-                val keyHash = hash.ifBlank { magnet }
-                add(
-                    TorrentSearchResult(
-                        name = if (obj.isNull("title")) "Unknown" else obj.optString("title", "Unknown"),
-                        infoHash = keyHash,
-                        sizeBytes = obj.optLong("size", 0L),
-                        seeders = obj.optInt("seeders", 0),
-                        leechers = obj.optInt("peers", 0),
-                        tracker = if (obj.isNull("tracker")) "" else obj.optString("tracker", ""),
-                        magnet = magnet,
-                    ),
-                )
-            }
-        }.distinctBy { it.infoHash.lowercase() }.sortedByDescending { it.seeders }
-    } finally {
-        conn.disconnect()
-    }
-}
-
-private suspend fun fetchApiBay(query: String): List<TorrentSearchResult> = withContext(Dispatchers.IO) {
-    val encoded = URLEncoder.encode(query, "UTF-8")
-    val conn = AppDns.open(URL("https://apibay.org/q.php?q=$encoded")).apply {
-        connectTimeout = 10_000
-        readTimeout = 10_000
-        setRequestProperty("User-Agent", "TorrentPlayer/1.0")
-    }
-    try {
-        if (conn.responseCode !in 200..299) {
-            throw RuntimeException("HTTP ${conn.responseCode}")
-        }
-        val body = conn.inputStream.bufferedReader().use { it.readText() }
-        val arr = JSONArray(body)
-        buildList {
-            for (i in 0 until arr.length()) {
-                val obj = arr.getJSONObject(i)
-                val hash = obj.optString("info_hash", "")
-                if (hash.length != 40 || hash.all { it == '0' }) continue
-                add(
-                    TorrentSearchResult(
-                        name = obj.optString("name", "Unknown"),
-                        infoHash = hash,
-                        sizeBytes = obj.optString("size", "0").toLongOrNull() ?: 0L,
-                        seeders = obj.optString("seeders", "0").toIntOrNull() ?: 0,
-                        leechers = obj.optString("leechers", "0").toIntOrNull() ?: 0,
-                        tracker = "TPB",
-                    ),
-                )
-            }
-        }.distinctBy { it.infoHash.lowercase() }.sortedByDescending { it.seeders }
     } finally {
         conn.disconnect()
     }
