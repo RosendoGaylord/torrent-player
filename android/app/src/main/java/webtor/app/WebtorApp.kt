@@ -17,8 +17,8 @@ class WebtorApp : Application() {
         private set
     lateinit var session: LibrarySession
         private set
-    lateinit var thumbnails: ThumbnailRepository
-        private set
+    private val thumbnailStore = lazy { ThumbnailRepository(this, engine) }
+    val thumbnails by thumbnailStore
 
     @Volatile private var activityRef: WeakReference<Activity>? = null
 
@@ -32,6 +32,18 @@ class WebtorApp : Application() {
 
     fun currentActivity(): Activity? = activityRef?.get()
 
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN ||
+            level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
+            level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) {
+            // Keep active bitmaps valid. Only remove the extra cache references.
+            CineArtworkCache.releaseMemory()
+            OnlineThumbnailCache.releaseMemory()
+            if (thumbnailStore.isInitialized()) thumbnails.releaseMemory()
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         engine = EngineHost(this)
@@ -40,7 +52,6 @@ class WebtorApp : Application() {
         AppDns.configure(engineClient, TrackerDnsMode.parse(dnsPrefs.getString("trackerDnsMode", null)),
             dnsPrefs.getString("trackerDnsCustom", "").orEmpty(), DnsScope.parse(dnsPrefs.getString("dnsScope", null)), ready = false)
         session = LibrarySession(this, engineClient, engine)
-        thumbnails = ThumbnailRepository(this, engine)
         engine.start()
         session.start()
         val cm = getSystemService(ConnectivityManager::class.java)

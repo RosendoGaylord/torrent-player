@@ -285,6 +285,28 @@ class EngineClient(
         return NormalizedTorrentId(json.getString("id"), json.nullableString("infoHash"))
     }
 
+    /** Keep order and per-ID errors (especially lifecycle 404s) across JNI. */
+    fun torrentBatch(ids: List<String>): List<Result<TorrentStatus>> {
+        require(ids.size in 1..8)
+        fun singles() = ids.map { id -> runCatching { torrent(id) } }
+        if (ids.size == 1) return singles()
+        return try {
+            val items = execute("POST", "/torrent-statuses", JSONArray(ids).toString()).getJSONArray("items")
+            if (items.length() != ids.size) return singles()
+            ids.indices.map { index ->
+                runCatching {
+                    val item = items.getJSONObject(index)
+                    val code = item.getInt("code")
+                    val body = item.getJSONObject("body")
+                    if (code != 200) throw EngineException("Engine $code: " + body.optString("error"), code)
+                    parseTorrent(body)
+                }
+            }
+        } catch (e: EngineException) {
+            if (e.statusCode == 404 || e.statusCode == 413) singles() else throw e
+        }
+    }
+
     fun torrent(id: String): TorrentStatus {
         val json = get("/torrent/$id")
         return parseTorrent(json)

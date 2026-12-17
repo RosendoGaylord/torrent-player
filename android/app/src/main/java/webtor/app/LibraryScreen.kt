@@ -153,7 +153,8 @@ fun LibraryScreen(
     }
 
     // Keep selection valid against disappearing/deleted items
-    LaunchedEffect(state.library) {
+    LaunchedEffect(state.library, inSelectionMode) {
+        if (!inSelectionMode) return@LaunchedEffect
         val currentKeys = state.library.map { it.key }.toSet()
         if (selectedKeys.any { it !in currentKeys }) {
             selectedKeys = selectedKeys.filter { it in currentKeys }.toSet()
@@ -161,17 +162,25 @@ fun LibraryScreen(
     }
 
     val colors = MaterialTheme.colorScheme
-    val filterCounts = remember(state.library, query) {
-        val searched = state.library.filterLibrary(query)
-        LibraryFilter.entries.associateWith { kind -> searched.count { it.matchesFilter(kind) } }
-    }
-    val visible by produceState(state.library, state.library, sort, filter, query) {
+    // Progress-only updates keep the existing row order for Recent and Name.
+    val library = state.library
+    val order = remember { LibraryOrder() }
+    val snapshot by produceState(LibraryRows(library), library, sort, filter, query) {
+        val selectedSort = sort
+        val selectedFilter = filter
+        val term = query
         value = withContext(Dispatchers.Default) {
-            state.library.stableLibrarySort(sort).applyFilter(filter).filterLibrary(query)
+            val searched = library.filterLibrary(term)
+            val counts = LibraryFilter.entries.associateWith { kind ->
+                if (kind == LibraryFilter.ALL) searched.size else searched.count { it.matchesFilter(kind) }
+            }
+            LibraryRows(order.sorted(searched.applyFilter(selectedFilter), selectedSort),
+                counts, libraryActivityLine(library))
         }
     }
-    val activityLine = libraryActivityLine(state.library)
-
+    val filterCounts = snapshot.counts
+    val visible = snapshot.entries
+    val activityLine = snapshot.activity
     val hazeState = remember { HazeState() }
     val liveBackdrop = rememberLiveGlassBackdrop()
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
@@ -1376,8 +1385,9 @@ fun VideoPreviewPager(
             }
         }
         val context = LocalContext.current
-        val artworkUrl = remember(entry.title, slowPreview) {
-            if (slowPreview) cachedMovieArtwork(context, entry.title).orEmpty() else ""
+        val artworkUrl by produceState("", entry.title, slowPreview) {
+            value = ""
+            if (slowPreview) value = cachedMovieArtwork(context, entry.title).orEmpty()
         }
         val artwork = rememberCineArtwork(artworkUrl)
         val reduced = LocalReducedEffects.current
@@ -1565,5 +1575,30 @@ private fun DownloadLibraryTabs(selected: Int, onSelect: (Int) -> Unit) {
                 }
             }
         }
+    }
+}
+
+private data class LibraryRows(
+    val entries: List<DownloadEntry>,
+    val counts: Map<LibraryFilter, Int> = emptyMap(),
+    val activity: String? = null,
+)
+
+// Cache indices only, so an older row never replaces a current progress value.
+private class LibraryOrder {
+    private data class Key(val id: String, val added: Long, val name: String?)
+    private var keys = emptyList<Key>()
+    private var indices = emptyList<Int>()
+
+    @Synchronized
+    fun sorted(rows: List<DownloadEntry>, sort: LibrarySort): List<DownloadEntry> {
+        if (sort == LibrarySort.PROGRESS || sort == LibrarySort.STATUS) return rows.stableLibrarySort(sort)
+        val next = rows.map { Key(it.key, it.addedAt, if (sort == LibrarySort.NAME) it.title else null) }
+        if (keys != next) {
+            val byId = rows.indices.associateBy { rows[it].key }
+            indices = rows.stableLibrarySort(sort).map { byId.getValue(it.key) }
+            keys = next
+        }
+        return indices.map { rows[it] }
     }
 }

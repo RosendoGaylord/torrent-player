@@ -481,3 +481,7 @@ Owner authorized automatic signing of **test artifacts only** after extractor ch
 ### Full v181 · Progressive torrent search · 18 December 2026
 
 Base 68cc49f. Full v181 adds incremental All Sites search via Emberglow SSE and falls back to JSON on a stream failure. Reuses pinned OkHttp 4.12.0, app DNS, existing coroutines and Android JSON. No dependency, SDK, signing, playback or license changes. Compiled the isolated search transport with the result model and a DNS stand-in. Signed build #85 passed. The owner tested search and approved publication. Release verification succeeded.
+
+### Full v182 · Performance test build · 18 December 2026
+
+Combined UI, image, playback, native and startup work on base c50fe7e. Version code 182, no change to app identity, signing, Gradle dependencies, Cargo lock, SDK, native versions or license notices. Uses existing OkHttp, coroutines, bytes and Android profile tooling. Core JVM compile and Kotlin syntax review completed. Owner handles device testing. No public release approved. Keep Full v181 stable and Classic v144 unchanged.

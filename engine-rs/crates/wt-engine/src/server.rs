@@ -896,6 +896,7 @@ impl EngineServer {
                 }
             }
             ("GET", ["torrent", id]) => self.handle_get_torrent(id),
+            ("POST", ["torrent-statuses"]) => self.handle_status_batch(body_str),
             ("POST", ["play"]) => self.handle_play(body_str),
             ("POST", ["file-only"]) => self.handle_file_only(body_str),
             ("POST", ["focus"]) => self.handle_focus(body_str),
@@ -1307,6 +1308,30 @@ impl EngineServer {
             })
             .unwrap(),
         )
+    }
+
+    // Bound the JNI payload. Each status acquires and releases the existing
+    // single-torrent locks independently, preserving the reader lock order.
+    fn handle_status_batch(&self, body: &str) -> (u16, Vec<u8>) {
+        let ids = match serde_json::from_str::<Vec<String>>(body) {
+            Ok(ids) if (1..=8).contains(&ids.len()) => ids,
+            _ => return (400, br#"{"error":"invalid batch"}"#.to_vec()),
+        };
+        let mut out = br#"{"items":["#.to_vec();
+        for (i, id) in ids.iter().enumerate() {
+            let (code, status) = self.handle_get_torrent(id);
+            if out.len() + status.len() > 2 * 1024 * 1024 {
+                return (413, br#"{"error":"batch too large"}"#.to_vec());
+            }
+            if i != 0 {
+                out.push(b',');
+            }
+            out.extend_from_slice(format!(r#"{{"code":{code},"body":"#).as_bytes());
+            out.extend_from_slice(&status);
+            out.push(b'}');
+        }
+        out.extend_from_slice(b"]}");
+        (200, out)
     }
 
     fn handle_get_torrent(&self, id: &str) -> (u16, Vec<u8>) {

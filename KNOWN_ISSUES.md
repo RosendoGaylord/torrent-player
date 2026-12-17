@@ -416,3 +416,7 @@ Owner authorized automatic signing of **test artifacts only** after extractor ch
 ### Full v181 · Progressive torrent search · 18 December 2026
 
 First-result latency depends on network, buffering and indexer availability. Owner reported 1–2 seconds for first results. Owner to check immediate Play, source changes, cache expiry, delayed magnets and interrupted streams. Existing Liquid Glass layout and filters retained.
+
+### Full v182 · Performance test build · 18 December 2026
+
+No measured speedups yet. Device checks belong to the owner. Verify large multi-file torrents, mixed active and removed items, progress sorting, background audio, instant Next/Previous, long seeks, poster scrolling, low-memory return and first launch. Profiles are hand-authored, not recorded traces. Batches are capped at eight statuses with individual fallback on oversized responses. A slow foreground extraction can still serialize later requests.

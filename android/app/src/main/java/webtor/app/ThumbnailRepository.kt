@@ -58,7 +58,11 @@ class ThumbnailRepository(
     private val context: Context,
     private val engineHost: EngineHost? = null,
 ) {
-    private val cache = File(context.cacheDir, "video-previews").apply { mkdirs() }
+    private val cache by lazy { File(context.cacheDir, "video-previews").apply { mkdirs() } }
+
+    fun releaseMemory() {
+        synchronized(memory) { memory.clear() }
+    }
     private val memory = object : LinkedHashMap<String, CachedPreview>(24, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CachedPreview>?) = size > 24
     }

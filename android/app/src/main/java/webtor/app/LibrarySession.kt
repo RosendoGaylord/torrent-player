@@ -66,6 +66,9 @@ class LibrarySession(
     private var debounceJob: Job? = null
     private var prefetchJob: Job? = null
     private var storageStatsJob: Job? = null
+    private var storageScan: Job? = null
+    private var lastScanAt = -10_000L
+    private var lastQuickStatsAt = -2_000L
     private var eventJob: Job? = null
     private var externalPlaybackJob: Job? = null
     private var lastServiceUpdate = 0L
@@ -245,15 +248,17 @@ class LibrarySession(
                             applyTrackerDns()
                             applySwarmMode()
                             applyPerformancePolicy()
-                            withContext(io) { client.setGhostMode(_ui.value.ghostMode) }
-                            withContext(io) { client.setGhostProMode(_ui.value.ghostProMode) }
-                            withContext(io) { client.setClaudeSeekMode(_ui.value.claudeSeekMode) }
-                            withContext(io) { client.setHedgeRequests(_ui.value.hedgeRequests) }
-                            withContext(io) { client.setSlowPeerYield(_ui.value.slowPeerYield) }
-                            withContext(io) { client.setDropChokers(_ui.value.dropChokers) }
-                            // Always the released seek method; the A/B toggle was removed.
-                            withContext(io) { client.setDeadlineSeek(Policy.engine.deadlineSeek) }
-                            withContext(io) { client.setIdleDropMinutes(_ui.value.idleDropMinutes) }
+                            withContext(io) {
+                                client.setGhostMode(_ui.value.ghostMode)
+                                client.setGhostProMode(_ui.value.ghostProMode)
+                                client.setClaudeSeekMode(_ui.value.claudeSeekMode)
+                                client.setHedgeRequests(_ui.value.hedgeRequests)
+                                client.setSlowPeerYield(_ui.value.slowPeerYield)
+                                client.setDropChokers(_ui.value.dropChokers)
+                                // Always the released seek method; the A/B toggle was removed.
+                                client.setDeadlineSeek(Policy.engine.deadlineSeek)
+                                client.setIdleDropMinutes(_ui.value.idleDropMinutes)
+                            }
                         }
                     }
                     runCatching {
@@ -320,8 +325,8 @@ class LibrarySession(
     suspend fun awaitInitialization() { initialized.await() }
 
     fun openSettings() {
-        refreshStorageStats()
         _ui.update { it.copy(screen = Screen.Settings, error = null) }
+        refreshStorageStats()
     }
 
     fun setDarkTheme(dark: Boolean) {
@@ -2260,12 +2265,23 @@ class LibrarySession(
         }
     }
 
-    fun refreshStorageStats() {
+    fun refreshStorageStats(periodic: Boolean = false) {
+        // Only Settings displays recursive directory totals. Keep free space and
+        // destination current for the add sheet even if Settings is never opened.
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (_ui.value.screen == Screen.Settings && (!periodic || now - lastScanAt >= 10_000L)
+            && storageScan?.isActive != true) {
+            lastScanAt = now
+            storageScan = scope.launch {
+                val (cache, engine) = withContext(io) { storage.cacheBytes to storage.engineBytes }
+                _ui.update { it.copy(cacheBytes = cache, engineBytes = engine) }
+            }
+        }
+        if (periodic && now - lastQuickStatsAt < 2_000L) return
         if (storageStatsJob?.isActive == true) return
+        lastQuickStatsAt = now
         storageStatsJob = scope.launch {
             val free = withContext(io) { storage.freeBytes }
-            val cache = withContext(io) { storage.cacheBytes }
-            val engine = withContext(io) { storage.engineBytes }
             val folderName = withContext(io) { if (storage.folder == null) "Downloads/Webtor" else storage.folderName }
             val hasCustom = withContext(io) { storage.folder != null }
             val warning = withContext(io) { storage.storageAccessWarning() }
@@ -2273,8 +2289,6 @@ class LibrarySession(
                 it.copy(
                     freeBytes = free,
                     managedBytes = storage.managedBytes(it.library),
-                    cacheBytes = cache,
-                    engineBytes = engine,
                     storageFolderName = folderName,
                     hasCustomFolder = hasCustom,
                     storageAccessWarning = warning,
@@ -2908,14 +2922,22 @@ class LibrarySession(
 
             var changed = false
             var completed = false
-            for (target in targets) {
+            var statuses = emptyList<Result<TorrentStatus>>()
+            var needsReconcile = false
+            for ((index, target) in targets.withIndex()) {
                 if (isShuttingDown.get()) break
                 try {
-                    val t = withContext(io) { client.torrent(target.engineId) }
+                    if (index % 8 == 0) {
+                        statuses = emptyList()
+                        val ids = targets.subList(index, minOf(index + 8, targets.size)).map { it.engineId }
+                        statuses = withContext(io) { client.torrentBatch(ids) }
+                    }
+                    val t = statuses.getOrNull(index % 8)?.getOrThrow() ?: continue
                     val current = _ui.value.library.find { it.key == target.key }
                     if (current != null && current.engineId == target.engineId && current.generation == target.generation && !current.isDeleting) {
                         val beforeDownloaded = current.downloaded
-                        applyStatus(t, target.key, target.generation)
+                        applyStatus(t, target.key, target.generation, reconcile = false)
+                        needsReconcile = true
                         val after = _ui.value.library.find { it.key == target.key }
                         if (after != null && shouldDropIdleDirectPlay(after, t, _ui.value.idleDropMinutes)) drop(after, idle = true)
                         if (after != null && !after.metadataReady && t.ready && t.files.isNotEmpty()) {
@@ -2941,9 +2963,13 @@ class LibrarySession(
                     } else if (is404 && !state.restoring && current != null && current.generation == target.generation && !current.isDeleting) {
                         markMissingEngine(target.engineId, e)
                     }
-                } catch (_: Throwable) {
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    // Transient read failure. Keep the current generation until the next event.
                 }
             }
+            if (needsReconcile) scope.launch { mutex.withLock { reconcileTransferState() } }
             if (prepareTarget != null && !isShuttingDown.get()) {
                 try {
                     val t = withContext(io) { client.torrent(prepareTarget) }
@@ -2955,7 +2981,7 @@ class LibrarySession(
                 persist()
                 lastPersistAt = now
             }
-            if (state.screen == Screen.Settings) refreshStorageStats()
+            if (state.screen == Screen.Settings) refreshStorageStats(periodic = true)
             scheduleAutoRamRefresh()
             if (!serviceSuppressed && !isShuttingDown.get()) {
                 syncService()
@@ -2963,31 +2989,34 @@ class LibrarySession(
         }
     }
 
-    private fun applyStatus(t: TorrentStatus, key: String, generation: Long) {
+    private fun applyStatus(t: TorrentStatus, key: String, generation: Long, reconcile: Boolean = true) {
         var completed: DownloadEntry? = null
         _ui.update { state ->
             val idx = state.library.indexOfFirst { it.key == key }
             if (idx < 0) return@update state
             val entry = state.library[idx]
             if (entry.generation != generation || entry.isDeleting) return@update state
-            val files = entry.files.map { f ->
-                val tf = t.files.find { it.index == f.index }
-                // Keep the saved progress visible while rechecking. Only the
-                // final verified result may correct it (e.g. after corruption).
-                if (tf != null && !t.checking) {
-                    f.copy(
-                        progress = tf.progress,
-                        verifiedBytes = tf.verifiedBytes.coerceIn(0L, f.length.coerceAtLeast(0L)),
-                    )
-                } else {
-                    f
+            var updated: MutableList<SavedFile>? = null
+            if (!t.checking && t.files.isNotEmpty()) {
+                // Most lists are index-aligned. Index sparse lists only on the first mismatch.
+                var byIndex: Map<Int, webtor.core.TorrentFile>? = null
+                entry.files.forEachIndexed { i, f ->
+                    val tf = t.files.getOrNull(f.index)?.takeIf { it.index == f.index }
+                        ?: (byIndex ?: t.files.associateBy { it.index }.also { byIndex = it })[f.index]
+                        ?: return@forEachIndexed
+                    val verified = tf.verifiedBytes.coerceIn(0L, f.length.coerceAtLeast(0L))
+                    if (f.progress != tf.progress || f.verifiedBytes != verified) {
+                        val copy = updated ?: entry.files.toMutableList().also { updated = it }
+                        copy[i] = f.copy(progress = tf.progress, verifiedBytes = verified)
+                    }
                 }
             }
+            val files = updated ?: entry.files
             val lifecycleState = when {
                 t.error != null -> EntryLifecycleState.ERROR
                 !entry.metadataReady -> if (t.paused) EntryLifecycleState.PAUSED else EntryLifecycleState.DOWNLOADING
                 entry.selected.isEmpty() -> EntryLifecycleState.STOPPED
-                !entry.directPlay && !t.checking && files.filter { it.index in entry.selected }.all { it.isVerifiedComplete } -> EntryLifecycleState.COMPLETED
+                !entry.directPlay && !t.checking && files.all { it.index !in entry.selected || it.isVerifiedComplete } -> EntryLifecycleState.COMPLETED
                 t.paused -> EntryLifecycleState.PAUSED
                 else -> EntryLifecycleState.DOWNLOADING
             }
@@ -3000,13 +3029,14 @@ class LibrarySession(
                 title = t.name?.takeIf { it.isNotBlank() } ?: entry.title,
             )
             if (shouldNotifyCompletion(entry, next)) completed = next.copy(completionAck = next.generation)
+            if (next == entry) return@update state
             state.copy(library = state.library.toMutableList().also { it[idx] = next })
         }
         completed?.let { done ->
             patch(key) { if (it.generation == done.generation) done else it }
             scope.launch { persist(); PlayService.notifyCompleted(app, done) }
         }
-        scope.launch { mutex.withLock { reconcileTransferState() } }
+        if (reconcile) scope.launch { mutex.withLock { reconcileTransferState() } }
     }
 
     private fun savedNetworkPolicy(): TransferNetworkPolicy = settings
@@ -3029,7 +3059,8 @@ class LibrarySession(
             current.copy(
                 library = current.library.map { entry ->
                     val decision = decideTransfer(entry.asTransferInput(current))
-                    entry.copy(
+                    if (entry.transferStage == decision.stage && entry.transferReason == decision.visibleReason) entry
+                    else entry.copy(
                         transferStage = decision.stage,
                         transferReason = decision.visibleReason,
                     )

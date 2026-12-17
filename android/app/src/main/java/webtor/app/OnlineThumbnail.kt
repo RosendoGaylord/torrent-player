@@ -7,20 +7,26 @@ import androidx.compose.runtime.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.Request
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.TimeUnit
 
 /** Isolated memory cache, fixed public host, no redirects or arbitrary extractor image URLs. */
-private object OnlineThumbnailCache {
+internal object OnlineThumbnailCache {
+    private val loads = Array(64) { kotlinx.coroutines.sync.Mutex() }
+    fun releaseMemory() = memory.evictAll()
     private const val MAX_BYTES = 1024 * 1024
     private val permits = Semaphore(3)
     private val memory = object : LruCache<String, Bitmap>(12 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.allocationByteCount
     }
     fun cached(url: String) = memory.get(url)
-    suspend fun load(url: String): Bitmap? = withContext(Dispatchers.IO) {
+    suspend fun load(url: String): Bitmap? = loads[url.hashCode() and 63].withLock {
+        memory.get(url) ?: fetch(url)
+    }
+    private suspend fun fetch(url: String): Bitmap? = withContext(Dispatchers.IO) {
         permits.withPermit {
             memory.get(url)?.let { return@withPermit it }
             try {

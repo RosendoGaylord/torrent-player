@@ -260,7 +260,7 @@ fun SearchTabContent(
             }
         }
         when (sortBy) {
-            SearchSort.SEEDERS -> filtered.sortedByDescending { it.seeders }
+            SearchSort.SEEDERS -> filtered // Both sources already emit in seeder order.
             SearchSort.SIZE -> filtered.sortedBy { if (it.sizeBytes > 0L) it.sizeBytes else Long.MAX_VALUE }
         }
     }
@@ -302,7 +302,7 @@ fun SearchTabContent(
             cacheAgeMs in 0L..(if (tmdbKey.isNotBlank()) 15L * 60L * 1000L else 12L * 60L * 60L * 1000L)
 
         if (canUseCache) {
-            val cached = readDiscoverCache(prefs.getString("discover_cache_json", null))
+            val cached = withContext(Dispatchers.Default) { readDiscoverCache(prefs.getString("discover_cache_json", null)) }
             if (cached.isNotEmpty()) {
                 sections = cached
                 loadingDiscover = false
@@ -320,8 +320,9 @@ fun SearchTabContent(
             if (loaded.isEmpty()) {
                 discoverError = "Could not load catalog. Check connection or TMDB key."
             } else if (tmdbKey.isBlank() || loaded.any { it.tmdbPath != null }) {
+                val serialized = withContext(Dispatchers.Default) { writeDiscoverCache(loaded) }
                 prefs.edit()
-                    .putString("discover_cache_json", writeDiscoverCache(loaded))
+                    .putString("discover_cache_json", serialized)
                     .putString("discover_cache_sig", cacheSig)
                     .putLong("discover_cache_ts", System.currentTimeMillis())
                     .apply()
@@ -1139,16 +1140,32 @@ private fun MovieDetailsDialog(movie: DiscoverItem, onDismiss: () -> Unit, onSea
 
 // Only use existing catalog metadata with an exact title + year match.
 // Never query TMDB with arbitrary torrent filenames.
-internal fun cachedMovieArtwork(context: Context, title: String): String? {
-    val match = Regex("""^(.+?)[ ._\-]+(19\d{2}|20\d{2})(?:[ ._\-\[(]|$)""").find(title) ?: return null
-    fun normalized(value: String) = value.lowercase(java.util.Locale.ROOT).replace(Regex("""[^\p{L}\p{N}]+"""), " ").trim()
-    val name = normalized(match.groupValues[1])
-    val year = match.groupValues[2]
+private val movieYear = Regex("""^(.+?)[ ._\-]+(19\d{2}|20\d{2})(?:[ ._\-\[(]|$)""")
+private val movieSeparators = Regex("""[^\p{L}\p{N}]+""")
+private fun normalizedTitle(value: String) = value.lowercase(java.util.Locale.ROOT).replace(movieSeparators, " ").trim()
+
+private object MovieBackdropIndex {
+    private var source: String? = null
+    private var urls: Map<Pair<String, String>, String?> = emptyMap()
+
+    @Synchronized
+    fun find(raw: String?, key: Pair<String, String>): String? {
+        if (raw != source) {
+            urls = readDiscoverCache(raw).asSequence().flatMap { it.items.asSequence() }
+                .filter { it.backdropUrl.isNotBlank() }
+                .groupBy({ normalizedTitle(it.title) to it.year }, { it.backdropUrl })
+                .mapValues { (_, values) -> values.distinct().singleOrNull() }
+            source = raw
+        }
+        return urls[key]
+    }
+}
+
+internal suspend fun cachedMovieArtwork(context: Context, title: String): String? = withContext(Dispatchers.Default) {
+    val match = movieYear.find(title) ?: return@withContext null
     val prefs = context.getSharedPreferences("torrent_search_prefs", Context.MODE_PRIVATE)
-    val matches = readDiscoverCache(prefs.getString("discover_cache_json", null))
-        .flatMap { it.items }.filter { it.year == year && normalized(it.title) == name && it.backdropUrl.isNotBlank() }
-        .map { it.backdropUrl }.distinct()
-    return matches.singleOrNull()
+    MovieBackdropIndex.find(prefs.getString("discover_cache_json", null),
+        normalizedTitle(match.groupValues[1]) to match.groupValues[2])
 }
 
 @Composable

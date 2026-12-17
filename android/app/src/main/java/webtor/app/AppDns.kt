@@ -59,6 +59,7 @@ internal object AppDns {
             .followSslRedirects(false)
             .build() else null
         config = Config(sig, client, pending)
+        online = null
         previous.customClient?.connectionPool?.evictAll()
         updates.value += 1
     }
@@ -69,7 +70,16 @@ internal object AppDns {
 
     /** Online extraction and media use HTTPS with normal certificate validation.
      * A pending custom resolver fails closed, like the existing GET adapter. */
+    @Volatile private var online: Pair<Config, OkHttpClient>? = null
+
     fun onlineClient(): OkHttpClient {
+        val current = config
+        return online?.takeIf { it.first === current }?.second ?: buildOnlineClient()
+    }
+
+    @Synchronized
+    private fun buildOnlineClient(): OkHttpClient {
+        online?.takeIf { it.first === config }?.let { return it.second }
         val current = config
         if (current.pending) throw IOException("Custom DNS is waiting for the engine")
         val parent = current.customClient ?: onlineSystemClient
@@ -95,7 +105,7 @@ internal object AppDns {
             .connectTimeout(12, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
             .writeTimeout(15, TimeUnit.SECONDS)
-            .build()
+            .build().also { online = current to it }
     }
 
     fun open(url: URL): HttpURLConnection {

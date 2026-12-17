@@ -223,6 +223,30 @@ fn text_body(msg: &'static str) -> BoxBody<Bytes, io::Error> {
         .boxed()
 }
 
+// Bytes may be retained by Hyper after the sender has moved on. Only
+// return the allocation after the last cloned frame has been dropped.
+type ChunkPool = Arc<Mutex<Vec<Vec<u8>>>>;
+
+struct StreamChunk {
+    data: Vec<u8>,
+    pool: ChunkPool,
+}
+
+impl AsRef<[u8]> for StreamChunk {
+    fn as_ref(&self) -> &[u8] {
+        &self.data
+    }
+}
+
+impl Drop for StreamChunk {
+    fn drop(&mut self) {
+        let mut idle = self.pool.lock();
+        if idle.len() < 5 {
+            idle.push(std::mem::take(&mut self.data));
+        }
+    }
+}
+
 async fn handle_stream_request(
     req: Request<hyper::body::Incoming>,
     source: Arc<dyn StreamSource>,
@@ -297,6 +321,7 @@ async fn handle_stream_request(
     if req.method() != Method::HEAD && content_length > 0 {
         let reader_clone = reader.clone();
         tokio::spawn(async move {
+            let pool = ChunkPool::default();
             let mut off = start;
             while off <= end {
                 if reader_clone.is_closed() {
@@ -305,8 +330,10 @@ async fn handle_stream_request(
                 let want = ((end - off + 1) as usize).min(STREAM_CHUNK_BYTES);
                 let reader_ref = reader_clone.clone();
                 let (head_source, head_id) = (source.clone(), id.clone());
+                let buffers = pool.clone();
                 let pending_read = tokio::task::spawn_blocking(move || {
-                    let mut buf = vec![0u8; want];
+                    let mut buf = buffers.lock().pop().unwrap_or_default();
+                    buf.resize(want, 0);
                     match reader_ref.read_some(&mut buf, off) {
                         Ok(n) if n > 0 => {
                             buf.truncate(n);
@@ -326,7 +353,11 @@ async fn handle_stream_request(
                 match result {
                     Ok(Ok(Some(buf))) => {
                         let n = buf.len() as i64;
-                        if tx.send(Ok(Frame::data(Bytes::from(buf)))).await.is_err() {
+                        let frame = Bytes::from_owner(StreamChunk {
+                            data: buf,
+                            pool: pool.clone(),
+                        });
+                        if tx.send(Ok(Frame::data(frame))).await.is_err() {
                             break;
                         }
                         off += n;

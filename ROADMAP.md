@@ -359,3 +359,7 @@ Fast-forwarded the verified candidate via `cinetor/v180-integration` to default 
 ### Automatic extractor test APKs · 16 December 2026
 
 Owner authorized automatic signing of **test artifacts only** after extractor checks pass. [CI #4](https://github.com/RosendoGaylord/torrent-player/actions/runs/49814795209) verified `9a056ed985e2c694a22217d0058bdebbe0327cfb` on push. The stable feed had no release newer than v0.27.1. Branch simulation, Android regression tests and media checks passed. Push verification skips the live candidate, unsigned build, signing and report jobs. The first scheduled run with a real update remains the end-to-end check. No change to app version 180, public Full v179 or Classic v144. See [extractor test build policy](docs/SIGNING.md).
+
+### Full v182 · Performance test build · 18 December 2026
+
+Combined performance candidate covers Library, artwork, playback, torrent status and startup. Download and battery work from proposed milestone v186 is excluded. Device validation remains with the owner. Public releases require separate approval.

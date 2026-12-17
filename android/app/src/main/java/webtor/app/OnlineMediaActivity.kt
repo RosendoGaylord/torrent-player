@@ -56,7 +56,7 @@ class OnlineMediaActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            val state by (application as WebtorApp).session.ui.collectAsState()
+            val state by rememberOnlineAppearance((application as WebtorApp).session)
             var optionsOpen by remember { mutableStateOf(false) }
             GaleTheme(dark = state.darkTheme, theme = state.appTheme,
                 reducedEffects = state.reducedEffects, dynamicColors = state.dynamicColors,

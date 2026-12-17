@@ -74,6 +74,9 @@ internal class OnlinePlaybackSession(private val context: Context) {
     private var generation = 0
     private var activeQueueGeneration = -1L
     private var resolved: OnlineResolved? = null
+    private data class RecentSource(val at: Long, val dns: Long, val result: OnlineResolved)
+    // In-memory only, session-local. Only next/previous transitions may reuse a URL.
+    private val recent = android.util.LruCache<Pair<String, Int>, RecentSource>(2)
     private var queue = emptyList<OnlineCandidate>()
     private var candidateIndex = 0
     private var refreshed = false
@@ -224,6 +227,7 @@ internal class OnlinePlaybackSession(private val context: Context) {
     }
 
     fun onMemoryPressure() {
+        recent.evictAll()
         if (closed || visible) return
         if (serviceReady) {
             val memory = ActivityManager.MemoryInfo()
@@ -240,6 +244,7 @@ internal class OnlinePlaybackSession(private val context: Context) {
 
     fun evictRetained() {
         if (closed || visible || serviceReady) return
+        recent.evictAll()
         resumeAt = currentPosition.coerceAtLeast(0L)
         persistQueue()
         generation++
@@ -374,6 +379,7 @@ internal class OnlinePlaybackSession(private val context: Context) {
         rememberPlayback()
         persistQueue()
         closed = true
+        recent.evictAll()
         foreground = false
         visible = false
         viewToken = null
@@ -402,7 +408,7 @@ internal class OnlinePlaybackSession(private val context: Context) {
         manuallySelectedAudio = false
         desiredPlay = true
         updateQueue()
-        resolve(0L)
+        resolve(0L, reuseRecent = true)
     }
 
     fun rememberPlayback() {
@@ -413,7 +419,7 @@ internal class OnlinePlaybackSession(private val context: Context) {
         }
     }
 
-    fun resolve(position: Long) {
+    fun resolve(position: Long, reuseRecent: Boolean = false) {
         if (closed || !foreground) return
         val token = ++generation
         job?.cancel()
@@ -424,8 +430,17 @@ internal class OnlinePlaybackSession(private val context: Context) {
         loading = true
         job = scope.launch {
             try {
-                val result = NewPipeMediaProvider.resolve(page, maxHeight)
+                val key = page to maxHeight
+                val dns = AppDns.revision.value
+                val cached = if (reuseRecent) recent.get(key)?.takeIf {
+                    it.dns == dns && SystemClock.elapsedRealtime() - it.at < 45_000L
+                } else null
+                if (cached == null) recent.remove(key)
+                val result = cached?.result ?: NewPipeMediaProvider.resolve(key.first, key.second)
                 if (token != generation || closed || !foreground) return@launch
+                if (!result.live && cached == null && AppDns.revision.value == dns) {
+                    recent.put(key, RecentSource(SystemClock.elapsedRealtime(), dns, result))
+                }
                 resolved = result
                 title = result.title
                 val previous = mediaQueue.item()

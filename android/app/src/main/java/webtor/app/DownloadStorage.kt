@@ -68,17 +68,21 @@ data class DownloadEntry(
     val transferReason: String? = null,
     val directPlay: Boolean = false,
 ) {
-    val total get() = files.filter { it.index in selected }.sumOf { it.length }
-    val downloaded get() = files.filter { it.index in selected }.sumOf { (it.length * it.progress.coerceIn(0.0, 1.0)).toLong() }
+    val total get() = files.sumOf { if (it.index in selected) it.length else 0L }
+    val downloaded get() = files.sumOf {
+        if (it.index in selected) (it.length * it.progress.coerceIn(0.0, 1.0)).toLong() else 0L
+    }
     // An empty selection is an intentional stopped state, never a completed one.
     // A metadata-pending entry also has an unknown total and must not show 100%.
-    val progress get() = if (!metadataReady || selected.isEmpty()) 0f else if (total == 0L) 1f else (downloaded.toDouble() / total).toFloat().coerceIn(0f, 1f)
+    val progress get() = if (!metadataReady || selected.isEmpty()) 0f else total.let { bytes ->
+        if (bytes == 0L) 1f else (downloaded.toDouble() / bytes).toFloat().coerceIn(0f, 1f)
+    }
     val checking get() = status?.checking == true
     val checkPercent get() = status?.let {
         if (it.checkTotal > 0) (100L * it.checkedPieces / it.checkTotal).toInt().coerceIn(0, 100) else 0
     } ?: 0
     val complete get() = !directPlay && metadataReady && selected.isNotEmpty() && !checking &&
-        files.filter { it.index in selected }.all { it.isVerifiedComplete }
+        files.all { it.index !in selected || it.isVerifiedComplete }
 
     fun controlsBusy(): Boolean = isDeleting || lifecycleState == EntryLifecycleState.PREPARING ||
         lifecycleState == EntryLifecycleState.PAUSING || lifecycleState == EntryLifecycleState.STOPPING ||

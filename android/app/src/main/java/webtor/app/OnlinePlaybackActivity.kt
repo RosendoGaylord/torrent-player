@@ -33,7 +33,7 @@ class OnlinePlaybackActivity : ComponentActivity() {
         if (fullscreen) setFullscreenMode(true)
         setContent {
             with(controller) {
-                val state by (application as WebtorApp).session.ui.collectAsState()
+                val state by rememberOnlineAppearance((application as WebtorApp).session)
             // Follow the app's live light/dark setting; the video overlay uses its own white-on-black colors.
             GaleTheme(dark = state.darkTheme, theme = AppTheme.LIQUID_GLASS, reducedEffects = state.reducedEffects,
                 dynamicColors = false, glassRendering = state.glassRendering,

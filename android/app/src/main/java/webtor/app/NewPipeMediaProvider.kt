@@ -26,6 +26,14 @@ internal interface OnlineMediaProvider {
 }
 
 /** Exactly one versioned adapter; no downloaded executable or reflection API. */
+// Only background discovery may be preempted. NewPipe itself remains serialized.
+// This token is bound to the synchronous search thread, never to playback/downloads.
+private object DiscoveryTraffic {
+    val waiting = java.util.concurrent.atomic.AtomicInteger()
+    val active = java.util.concurrent.atomic.AtomicReference<okhttp3.Call?>()
+    val background = ThreadLocal<Boolean>()
+}
+
 internal object NewPipeMediaProvider : OnlineMediaProvider {
     override val version = BuildConfig.EXTRACTOR_VERSION
     private val mutex = Mutex()
@@ -55,13 +63,29 @@ internal object NewPipeMediaProvider : OnlineMediaProvider {
             item.duration, item.thumbnails.orEmpty().firstOrNull { isOnlineMediaUrl(it.url) }?.url) } catch (_: Exception) { null }
     }
 
-    override suspend fun search(service: OnlineService, query: String): List<OnlineResult> = withContext(Dispatchers.IO) {
+    private fun searchLocked(service: OnlineService, query: String): List<OnlineResult> {
+        initializedExtractor
+        val source = NewPipe.getService(service.serviceId)
+        val result = SearchInfo.getInfo(source, source.searchQHFactory.fromQuery(query.trim().take(300)))
+        return result.relatedItems.filterIsInstance<StreamInfoItem>().mapNotNull { resultItem(service, it) }
+            .distinctBy { it.page }.take(80)
+    }
+
+    override suspend fun search(service: OnlineService, query: String): List<OnlineResult> =
+        withContext(Dispatchers.IO) { mutex.withLock { searchLocked(service, query) } }
+
+    suspend fun discovery(query: String): List<OnlineResult>? = withContext(Dispatchers.IO) {
         mutex.withLock {
-            initializedExtractor
-            val source = NewPipe.getService(service.serviceId)
-            val result = SearchInfo.getInfo(source, source.searchQHFactory.fromQuery(query.trim().take(300)))
-            result.relatedItems.filterIsInstance<StreamInfoItem>().mapNotNull { resultItem(service, it) }
-                .distinctBy { it.page }.take(80)
+            if (DiscoveryTraffic.waiting.get() > 0) return@withLock null
+            DiscoveryTraffic.background.set(true)
+            try {
+                searchLocked(OnlineService.YouTube, query)
+            } catch (e: Exception) {
+                if (DiscoveryTraffic.waiting.get() > 0 && e !is kotlinx.coroutines.CancellationException) null
+                else throw e
+            } finally {
+                DiscoveryTraffic.background.remove()
+            }
         }
     }
 
@@ -110,7 +134,17 @@ internal object NewPipeMediaProvider : OnlineMediaProvider {
         }
     }
 
-    override suspend fun resolve(page: String, maxHeight: Int): OnlineResolved = withContext(Dispatchers.IO) {
+    override suspend fun resolve(page: String, maxHeight: Int): OnlineResolved {
+        DiscoveryTraffic.waiting.incrementAndGet()
+        try {
+            DiscoveryTraffic.active.get()?.cancel()
+            return resolvePlayback(page, maxHeight)
+        } finally {
+            DiscoveryTraffic.waiting.decrementAndGet()
+        }
+    }
+
+    private suspend fun resolvePlayback(page: String, maxHeight: Int): OnlineResolved = withContext(Dispatchers.IO) {
         mutex.withLock {
             val service = OnlineService.fromPage(page) ?: throw IOException("Unsupported online media page")
             initializedExtractor
@@ -206,13 +240,21 @@ private class ExtractorDownloader : Downloader() {
                 header("User-Agent", ONLINE_USER_AGENT)
         }.method(method, body).build()
         val client = AppDns.onlineClient().newBuilder().callTimeout(30, TimeUnit.SECONDS).build()
-        client.newCall(req).execute().use { result ->
-            if (result.code == 429) throw ReCaptchaException("Service rate limit", url)
-            val source = result.body?.source()
-            val cap = 16L * 1024 * 1024
-            if (source?.request(cap + 1) == true) throw IOException("Extraction response too large")
-            return Response(result.code, result.message, result.headers.toMultimap(),
-                source?.readUtf8().orEmpty(), result.request.url.toString())
+        val call = client.newCall(req)
+        val background = DiscoveryTraffic.background.get() == true
+        if (background) DiscoveryTraffic.active.set(call)
+        try {
+            if (background && DiscoveryTraffic.waiting.get() > 0) throw IOException("Playback pending")
+            call.execute().use { result ->
+                if (result.code == 429) throw ReCaptchaException("Service rate limit", url)
+                val source = result.body?.source()
+                val cap = 16L * 1024 * 1024
+                if (source?.request(cap + 1) == true) throw IOException("Extraction response too large")
+                return Response(result.code, result.message, result.headers.toMultimap(),
+                    source?.readUtf8().orEmpty(), result.request.url.toString())
+            }
+        } finally {
+            if (background) DiscoveryTraffic.active.compareAndSet(call, null)
         }
     }
 }

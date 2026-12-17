@@ -95,7 +95,8 @@ internal fun OnlineDiscoveryHome(
                     if (!force && old != null && now - old.attemptedAt < ttl) continue
                     loading = true
                     try {
-                        val found = OnlineDiscoveryPolicy.row(NewPipeMediaProvider.search(OnlineService.YouTube, category.searchTerm()))
+                        val items = NewPipeMediaProvider.discovery(category.searchTerm()) ?: break
+                        val found = OnlineDiscoveryPolicy.row(items)
                         DiscoveryCache.rows[category] = DiscoveryCache.Entry(
                             if (found.isNotEmpty()) found else old?.items.orEmpty(),
                             SystemClock.elapsedRealtime(), found.isEmpty())

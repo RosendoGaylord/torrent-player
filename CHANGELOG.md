@@ -388,3 +388,7 @@ Owner authorized automatic signing of **test artifacts only** after extractor ch
 ### Full v181 · Progressive torrent search · 18 December 2026
 
 All Sites displays incoming batches, merges duplicate hashes and accepts up to 500 final results. Search now cancels superseded calls, caches six completed nonempty queries per screen for two minutes and resolves missing magnets on selection. Pirate Bay remains a separate source.
+
+### Full v182 · Performance test build · 18 December 2026
+
+Library reuses row ordering and unchanged file progress, with batched native status requests. Artwork loads share work and disk trimming is amortized. Online playback can interrupt background discovery and reuse recent non-live sources during queue navigation. Scoped HTTP clients are reused until DNS settings change. Stream frames recycle buffers after release. Startup defers preview setup and directory totals and includes hand-authored startup and baseline rules. The online download scheduler, checkpoint policy and notification cadence are unchanged.

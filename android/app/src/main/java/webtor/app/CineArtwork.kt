@@ -13,6 +13,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.core.*
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.ByteArrayOutputStream
@@ -22,7 +24,13 @@ import java.security.MessageDigest
 
 internal data class CineArtwork(val bitmap: Bitmap? = null, val loading: Boolean = false)
 
-private object CineArtworkCache {
+internal object CineArtworkCache {
+    private val loads = Array(64) { kotlinx.coroutines.sync.Mutex() }
+    private val slots = kotlinx.coroutines.sync.Semaphore(4)
+    fun releaseMemory() = memory.evictAll()
+
+    // Guarded by lock. Rescan only at the high-water mark, then reserve headroom.
+    private var diskBytes = -1L
     private const val MAX_DISK = 64L * 1024 * 1024
     private const val MAX_IMAGE = 5 * 1024 * 1024
     private val lock = Any()
@@ -41,7 +49,15 @@ private object CineArtworkCache {
         return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
     }
 
-    suspend fun load(context: Context, url: String): Bitmap? = withContext(Dispatchers.IO) {
+    suspend fun load(context: Context, url: String): Bitmap? {
+        if (url.isBlank()) return null
+        memory.get(url)?.let { return it }
+        return loads[url.hashCode() and 63].withLock {
+            memory.get(url) ?: slots.withPermit { fetch(context, url) }
+        }
+    }
+
+    private suspend fun fetch(context: Context, url: String): Bitmap? = withContext(Dispatchers.IO) {
         if (url.isBlank()) return@withContext null
         memory.get(url)?.let { return@withContext it }
         try {
@@ -49,16 +65,17 @@ private object CineArtworkCache {
             val key = MessageDigest.getInstance("SHA-256").digest(url.toByteArray(Charsets.UTF_8))
                 .joinToString("") { "%02x".format(it.toInt() and 255) }
             val file = File(dir, "$key.img")
-            val disk = synchronized(lock) {
-                if (file.isFile && file.length() in 1L..MAX_IMAGE.toLong()) {
-                    val bitmap = decode(file.readBytes())
-                    if (bitmap != null) file.setLastModified(System.currentTimeMillis()) else file.delete()
-                    bitmap
-                } else null
+            val cachedBytes = synchronized(lock) {
+                if (file.isFile && file.length() in 1L..MAX_IMAGE.toLong()) file.readBytes() else null
             }
-            if (disk != null) {
-                memory.put(url, disk)
-                return@withContext disk
+            if (cachedBytes != null) {
+                val bitmap = decode(cachedBytes)
+                if (bitmap != null) {
+                    file.setLastModified(System.currentTimeMillis())
+                    memory.put(url, bitmap)
+                    return@withContext bitmap
+                }
+                synchronized(lock) { file.delete() }
             }
             val uri = URL(url)
             if (uri.protocol != "https") return@withContext null
@@ -91,16 +108,22 @@ private object CineArtworkCache {
                         val temp = File.createTempFile("art", ".tmp", dir)
                         try {
                             temp.writeBytes(bytes)
-                            temp.renameTo(file)
+                            if (temp.renameTo(file)) {
+                                if (diskBytes >= 0L) diskBytes += bytes.size
+                                if (diskBytes < 0L || diskBytes > MAX_DISK) {
+                                    val entries = dir.listFiles { f -> f.extension == "img" }
+                                    diskBytes = entries?.sumOf { it.length() } ?: -1L
+                                    if (entries != null && diskBytes > MAX_DISK) {
+                                        for (entry in entries.sortedBy { it.lastModified() }) {
+                                            if (diskBytes <= MAX_DISK * 7 / 8) break
+                                            val size = entry.length()
+                                            if (entry.delete()) diskBytes -= size
+                                        }
+                                    }
+                                }
+                            }
                         } finally {
                             temp.delete()
-                        }
-                        val entries = dir.listFiles { f -> f.extension == "img" }.orEmpty().sortedBy { it.lastModified() }
-                        var total = entries.sumOf { it.length() }
-                        for (entry in entries) {
-                            if (total <= MAX_DISK) break
-                            val size = entry.length()
-                            if (entry.delete()) total -= size
                         }
                     }
                 }
@@ -119,7 +142,8 @@ internal fun rememberCineArtwork(url: String): CineArtwork {
     val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val dnsRevision by AppDns.revision.collectAsState()
     val tmdbRevision by TmdbDns.revision.collectAsState()
-    val scopedRevision = if (runCatching { TmdbDns.allows(URL(url)) }.getOrDefault(false)) tmdbRevision else 0L
+    val tmdb = remember(url) { runCatching { TmdbDns.allows(URL(url)) }.getOrDefault(false) }
+    val scopedRevision = if (tmdb) tmdbRevision else 0L
     var state by remember(url, dnsRevision, scopedRevision) {
         val cached = CineArtworkCache.cached(url)
         mutableStateOf(CineArtwork(cached, cached == null && url.isNotBlank()))
