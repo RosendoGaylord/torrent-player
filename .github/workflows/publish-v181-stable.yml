@@ -1,0 +1,113 @@
+name: Publish verified CineTor Full v181
+on:
+  push:
+    branches: [cinetor/publish-v181-stable]
+    paths: [.github/workflows/publish-v181-stable.yml]
+permissions:
+  actions: read
+  contents: write
+concurrency: publish-cinetor-v181
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Verify build 85 and publish stable v181
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo=RosendoGaylord/torrent-player
+          export GH_REPO="$repo"
+          sha=8f155af733615e12d871329f4723ced9c1fae885
+          test "$GITHUB_REPOSITORY" = "$repo"
+          gh api repos/$repo/releases/latest --jq .tag_name | tee latest
+          grep -qx v179 latest
+          gh api repos/$repo/releases/tags/v144 --jq .tag_name
+          gh api repos/$repo/actions/runs/50172149582 | jq -e --arg sha "$sha" '.head_sha==$sha and .conclusion=="success" and .run_number==85'
+          mkdir kit out
+          gh api repos/$repo/actions/artifacts/17170098632/zip > 17170098632.zip
+          echo '46320aa9270d47bc52e28d7c8fa3053437e7e50d20145344f92eaaf31b537bb8  17170098632.zip' | sha256sum -c -
+          unzip -q 17170098632.zip -d kit/evidence
+          gh api repos/$repo/actions/artifacts/17170193607/zip > 17170193607.zip
+          echo '4b35920ffcd90643aedd4e2c130f5c451ad093cccbe697b7df216e5e89b8d572  17170193607.zip' | sha256sum -c -
+          unzip -q 17170193607.zip -d signed
+          (cd signed && sha256sum -c SHA256SUMS)
+          test "$(cat kit/evidence/commit)" = "$sha"
+          (cd kit/evidence && sha256sum -c SHA256SUMS > /dev/null)
+          cp signed/CineTor-v181.apk out/
+          bt=$(ls -dv "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$bt/apksigner" verify --verbose --print-certs out/CineTor-v181.apk | tee cert
+          grep -q 'Verified using v2 .*: true' cert
+          grep -q 'Verified using v3 .*: true' cert
+          grep -qx 'Number of signers: 1' cert
+          grep -Ex '(Signer #1|V3[.]0 Signer:) certificate SHA-256 digest: 0937e8cfe23db56d24e0133d710a53478d057eb4a41a38191a987f13cb8f3eb4' cert
+          "$bt/aapt" dump badging out/CineTor-v181.apk > badging
+          grep "^package: name='webtor.app' versionCode='181' versionName='2.7.2-search'" badging
+          grep "^native-code: .*arm64-v8a" badging
+          git init -q tree
+          git -C tree remote add origin https://github.com/$repo.git
+          git -C tree fetch -q --depth=1 origin "$sha" refs/tags/v162:refs/tags/v162
+          test -z "$(git -C tree ls-remote origin refs/tags/v181)"
+          test "$(git -C tree rev-parse v162^{commit})" = 38e00a9f2121d42b648c38b544ccd84db826fc08
+          ! git -C tree show-ref --verify --quiet refs/tags/v181 || exit 1
+          git -C tree archive --format=zip --prefix=CineTor-v181/ -o ../kit/CineTor-v181-project.zip "$sha"
+          git -C tree show "$sha":docs/v162/gradle.tsv > baseline
+          diff -u <(sort baseline) <(sort kit/evidence/gradle.tsv) > gradle.diff || { head -30 gradle.diff; exit 1; }
+          git -C tree show "$sha":engine-rs/Cargo.lock | cmp - kit/evidence/Cargo.lock
+          git -C tree diff --exit-code v162 "$sha" -- android/mpv engine-rs webtor.app.yml android/settings.gradle.kts
+          gh release download v179 -p CineTor-v179-source.zip
+          echo 'd16d9c1cea8686a6feb673da4d71bd53e7e770f30b06cfb53ecc95fe04ab4ab1  CineTor-v179-source.zip' | sha256sum -c -
+          unzip -p CineTor-v179-source.zip CineTor-v162-source.zip > kit/CineTor-v162-source.zip
+          echo '26b4ec884dc0bc0bf63f0039603f05ec8cf03a074368266b8ec1630beb0d90e1  kit/CineTor-v162-source.zip' | sha256sum -c -
+          unzip -tq kit/CineTor-v162-source.zip
+          cat > kit/README.txt <<'END'
+          CineTor Full v181, webtor.app 2.7.2-search, ARM64
+          Project commit 8f155af733615e12d871329f4723ced9c1fae885 from build 85.
+          Extract CineTor-v181-project.zip for the complete current project, notices,
+          vendored NewPipe download code and scripts. Use this tree for all app builds.
+          Follow docs/v162/BUILD.md in that tree with the commit above and version 181.
+          The nested v162 kit supplies the shared Gradle, Rust and native dependency
+          sources and licenses. Ignore its older application snapshot for v181.
+          The Gradle dependency graph and artifact hashes match the v162 record.
+          evidence/ contains build 85 native sources, dependency records and checksums.
+          Use evidence/native.tar.gz for the native relink step. See NOTICE.md,
+          third_party/newpipe-download/v0.29.3/CINETOR_PORT.md and the license assets.
+          END
+          (cd kit && zip -q -0 -r ../out/CineTor-v181-source.zip .)
+          (cd out && sha256sum CineTor-v181* | tee SHA256SUMS)
+          cat > notes <<'END'
+          ## CineTor Full v181 · Torrent + Online
+          Install **CineTor-v181.apk** on ARM64 Android 8.0 or newer. Existing CineTor users can install over their current version. The package remains `webtor.app` (2.7.2-search, version code 181).
+          
+          ### Changes since v179
+          - All Sites displays torrent results as they arrive. Select a playable result while other sources are still searching.
+          - Browse up to 500 results with duplicate hashes merged. Repeat searches use a two-minute in-memory cache.
+          - Starting a new search cancels the previous request. If streaming fails, CineTor tries a standard search.
+          - CineTor can look up missing magnets on selection. Availability and response times depend on the source.
+          - Full includes the v180 stable update checker. Users on older builds can install the signed APK directly.
+          
+          ### Verification and source
+          [Signed build #85](https://github.com/RosendoGaylord/torrent-player/actions/runs/50172149582)
+          Use **SHA256SUMS** to check the downloads. **CineTor-v181-source.zip** includes the project, dependency sources, licensing notices and rebuild instructions. Start with README.txt inside that archive.
+          
+          [Classic v144 (torrent only)](https://github.com/RosendoGaylord/torrent-player/releases/tag/v144) · [Previous Full v179](https://github.com/RosendoGaylord/torrent-player/releases/tag/v179)
+          END
+          gh release create v181 out/* --draft --target "$sha" --title 'CineTor Full v181 — Torrent + Online' --notes-file notes
+          mkdir verify
+          rid=$(gh api repos/$repo/releases --jq '.[]|select(.tag_name=="v181" and .draft)|.id')
+          test -n "$rid"
+          gh api repos/$repo/releases/$rid/assets --jq '.[]|[.id,.name]|@tsv' > assets
+          while read -r id name; do
+            test -f "out/$name"
+            gh api -H 'Accept: application/octet-stream' repos/$repo/releases/assets/$id > "verify/$name"
+          done < assets
+          (cd verify && cmp SHA256SUMS ../out/SHA256SUMS && sha256sum -c SHA256SUMS)
+          test "$(gh api repos/$repo/releases/latest --jq .tag_name)" = v179
+          gh release edit v181 --draft=false --latest
+          gh api repos/$repo/releases/latest | jq -e '.tag_name=="v181" and (.draft|not) and (.prerelease|not) and (.assets|length==3)'
+          test "$(git -C tree ls-remote origin refs/tags/v181 | cut -f1)" = "$sha"
+          mkdir public
+          (cd public && for name in CineTor-v181.apk CineTor-v181-source.zip SHA256SUMS; do curl -fsSL --retry 3 -o "$name" "https://github.com/$repo/releases/download/v181/$name"; done && cmp SHA256SUMS ../out/SHA256SUMS && sha256sum -c SHA256SUMS)
+          
