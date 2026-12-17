@@ -3,7 +3,7 @@
 <img src="docs/images/cinetor-banner.svg" alt="CineTor — Stream smarter. Watch sooner." width="960">
 
 <p>
-  <a href="https://github.com/RosendoGaylord/torrent-player/releases/tag/v179"><img src="docs/images/cinetor-download-full.svg" width="304" alt="Download Full v179 — Torrent + Online"></a>&nbsp;
+  <a href="https://github.com/RosendoGaylord/torrent-player/releases/tag/v181"><img src="docs/images/cinetor-download-full.svg" width="304" alt="Download Full v181 — Torrent + Online"></a>&nbsp;
   <a href="https://github.com/RosendoGaylord/torrent-player/releases/tag/v144"><img src="docs/images/cinetor-download.svg" width="304" alt="Download Classic v144 — Torrent only"></a>
 </p>
 
@@ -19,7 +19,7 @@
 
 ## Editions
 
-| Feature | [Full v179](https://github.com/RosendoGaylord/torrent-player/releases/tag/v179) | [Classic v144](https://github.com/RosendoGaylord/torrent-player/releases/tag/v144) |
+| Feature | [Full v181](https://github.com/RosendoGaylord/torrent-player/releases/tag/v181) | [Classic v144](https://github.com/RosendoGaylord/torrent-player/releases/tag/v144) |
 | :--- | :---: | :---: |
 | Release | **Latest stable** | Stable |
 | Torrent streaming and downloads | ✓ | ✓ |
@@ -29,9 +29,9 @@
 | Online playlists and mini player | ✓ | — |
 | Simultaneous online downloads | ✓ | — |
 
-Already using Full v162? Install the signed v179 APK over it to update the same app. Keep your existing installation and data. [See what changed](CHANGELOG.md).
+Already using an earlier Full version? Install the signed v181 APK over it to update the same app. Keep your existing installation and data. [See what changed](CHANGELOG.md).
 
-**Full v179** &nbsp; [Direct APK](https://github.com/RosendoGaylord/torrent-player/releases/download/v179/CineTor-v179.apk) · [Checksums](https://github.com/RosendoGaylord/torrent-player/releases/download/v179/SHA256SUMS) · [Source kit](https://github.com/RosendoGaylord/torrent-player/releases/download/v179/CineTor-v179-source.zip)
+**Full v181** &nbsp; [Direct APK](https://github.com/RosendoGaylord/torrent-player/releases/download/v181/CineTor-v181.apk) · [Checksums](https://github.com/RosendoGaylord/torrent-player/releases/download/v181/SHA256SUMS) · [Source kit](https://github.com/RosendoGaylord/torrent-player/releases/download/v181/CineTor-v181-source.zip)
 
 **Classic v144** &nbsp; [APK under Assets](https://github.com/RosendoGaylord/torrent-player/releases/tag/v144) · [Source snapshot](https://github.com/RosendoGaylord/torrent-player/tree/37825da7153a7c32342479deff64f0cb6e3f59b6) · [Build record](https://github.com/RosendoGaylord/torrent-player/actions/runs/49133530049)
 
@@ -117,7 +117,8 @@ Use this repository’s [signed releases](https://github.com/RosendoGaylord/torr
 | 143 | Bounded latest-target predictive seek prefetch |
 | **144** | **Classic release** — timed adaptive buffering and delivery-pressure recovery |
 | **145** | **Full development** — isolated NewPipe online search and HTTPS playback foundation |
-| **179** | **Latest Full stable release** — online downloads, simultaneous transfers and resume after reopening |
+| **181** | **Latest Full stable release** — progressive torrent search, up to 500 results and a two-minute cache |
+| **179** | Online downloads, simultaneous transfers and resume after reopening |
 
 See [commit history](https://github.com/RosendoGaylord/torrent-player/commits/karmugilen/rust-engine/) and [releases](https://github.com/RosendoGaylord/torrent-player/releases) for updates.
 
@@ -143,7 +144,7 @@ Technical documentation: [Direct Play](docs/DIRECT_PLAY.md) · [Signing](docs/SI
 <details>
 <summary><strong>Developer setup, build commands and tests</strong></summary>
 
-For Classic, use the [v144 source snapshot](https://github.com/RosendoGaylord/torrent-player/tree/37825da7153a7c32342479deff64f0cb6e3f59b6). For Full, follow the [v179 build and relinking guide](docs/v179/README.md). Start with README.txt in the source kit. Use the v179 app project and the nested v162 archive for shared dependency sources.
+For Classic, use the [v144 source snapshot](https://github.com/RosendoGaylord/torrent-player/tree/37825da7153a7c32342479deff64f0cb6e3f59b6). For Full, follow the [v181 build and relinking guide](docs/v181/README.md). Start with README.txt in the source kit. Use the v181 app project and the nested v162 archive for shared dependency sources.
 
 The inherited Android build setup requires Linux, Git, Rust (with the Android ARM64 target), Java 21, Android SDK platforms 34 and 36, NDK 28.2.13676358, and native build tools (meson, ninja, pkg-config, autoconf, automake and libtool). Follow the repository's pinned versions and build scripts.
 
@@ -182,7 +183,7 @@ CineTor is an independent Android fork of [Torrent Player by karmugilen](https:/
 - Original app code: [MIT License](LICENSE).
 - Native torrent engine: [Mozilla Public License 2.0](engine-rs/LICENSE), derived from [anacrolix/torrent](https://github.com/anacrolix/torrent); see [engine-rs/NOTICE.md](engine-rs/NOTICE.md).
 - mpv, FFmpeg and other bundled dependencies: see [NOTICE.md](NOTICE.md) for versions and license information.
-- Full v179 integrates [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor) under GPL-3.0-or-later. See the [release and corresponding source record](docs/v179/README.md).
+- Full v181 integrates [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor) under GPL-3.0-or-later. See the [release and corresponding source record](docs/v181/README.md).
 
 CineTor does not host media or torrent catalogs. Only download, stream or share content that you have the right to access and distribute.
 

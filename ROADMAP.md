@@ -1,11 +1,12 @@
 # CineTor — Development roadmap
 
-## Shipped through v179 · 16 December 2026
+## Shipped through v181 · 18 December 2026
 
-[Full v179](https://github.com/RosendoGaylord/torrent-player/releases/tag/v179) is the latest stable update to the same CineTor Full app released as v162. Both use `webtor.app`, version name `2.7.2-search` and the same signing certificate. [Classic v144](https://github.com/RosendoGaylord/torrent-player/releases/tag/v144) remains the torrent-only edition.
+[Full v181](https://github.com/RosendoGaylord/torrent-player/releases/tag/v181) is the latest stable update to the same CineTor Full app released as v162. Both use `webtor.app`, version name `2.7.2-search` and the same signing certificate. [Classic v144](https://github.com/RosendoGaylord/torrent-player/releases/tag/v144) remains the torrent-only edition.
 
 | Full builds | Milestone |
 | --- | --- |
+| 180–181 | Stable update checks and progressive torrent search |
 | 162–165 | Full distribution audit, online player controls and playback refinements |
 | 166–170 | Online downloads, transfer recovery and Library integration |
 | 171–175 | Continuous playback, mini player, format sizes and faster media processing |

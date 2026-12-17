@@ -1,10 +1,10 @@
 # CineTor (webtor.app) — Agent instructions
 
-## Release baseline · 16 December 2026
+## Release baseline · 18 December 2026
 
-[Full v179](https://github.com/RosendoGaylord/torrent-player/releases/tag/v179) is the latest stable update to the same CineTor Full app released as v162. Both use `webtor.app`, version name `2.7.2-search` and the same signing certificate. [Classic v144](https://github.com/RosendoGaylord/torrent-player/releases/tag/v144) remains the torrent-only edition.
+[Full v181](https://github.com/RosendoGaylord/torrent-player/releases/tag/v181) is the latest stable update to the same CineTor Full app released as v162. Both use `webtor.app`, version name `2.7.2-search` and the same signing certificate. [Classic v144](https://github.com/RosendoGaylord/torrent-player/releases/tag/v144) remains the torrent-only edition.
 
-Use the [v179 release record](docs/v179/README.md) for the current APK, source kit and signing evidence. Preserve the v162 source tag and historical audit. Its public release was retired. Earlier milestone instructions below describe past work. Confirm the live branch before choosing the next version and obtain fresh owner approval for each public release.
+Use the [v181 release record](docs/v181/README.md) for the current APK, source kit and signing evidence. Preserve the v162 source tag and historical audit. Its public release was retired. Earlier milestone instructions below describe past work. Confirm the live branch before choosing the next version and obtain fresh owner approval for each public release.
 
 ## Start every new development session here
 

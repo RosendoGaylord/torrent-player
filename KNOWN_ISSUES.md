@@ -1,5 +1,9 @@
 # CineTor — Known issues and verification backlog
 
+## [Full v181](docs/v181/README.md) · 18 December 2026
+
+First results took 1–2 seconds in the owner's test, down from 5–6 seconds. Latency varies by source. Interrupted streams, cache expiry and delayed magnets still need wider device coverage.
+
 ## Full v179 · 16 December 2026
 
 | Area | Current evidence and limits |
@@ -411,4 +415,4 @@ Owner authorized automatic signing of **test artifacts only** after extractor ch
 
 ### Full v181 · Progressive torrent search · 18 December 2026
 
-First-result latency depends on network, buffering and indexer availability. No device timings yet. Owner to check immediate Play, source changes, cache expiry, delayed magnets and interrupted streams. Existing Liquid Glass layout and filters retained.
+First-result latency depends on network, buffering and indexer availability. Owner reported 1–2 seconds for first results. Owner to check immediate Play, source changes, cache expiry, delayed magnets and interrupted streams. Existing Liquid Glass layout and filters retained.

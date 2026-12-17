@@ -1,10 +1,14 @@
 # CineTor — Development status and handoff
 
-## Current handoff · 16 December 2026
+## [Full v181](docs/v181/README.md) · 18 December 2026
 
-[Full v179](https://github.com/RosendoGaylord/torrent-player/releases/tag/v179) is the latest stable update to the same CineTor Full app released as v162. Both use `webtor.app`, version name `2.7.2-search` and the same signing certificate. [Classic v144](https://github.com/RosendoGaylord/torrent-player/releases/tag/v144) remains the torrent-only edition.
+Published as Latest with owner approval. Signed build #85 and its source package passed release verification. Classic v144 and the v179 release remain available.
 
-- **Published build** · [Signed #83](https://github.com/RosendoGaylord/torrent-player/actions/runs/49725954066) at [d5b89f5](https://github.com/RosendoGaylord/torrent-player/commit/d5b89f59bb1a6e6865278bf602c8aef3eafa35e8). The owner tested this APK before publication. See the [v179 release record](docs/v179/README.md) for checksums and source.
+## Current handoff · 18 December 2026
+
+[Full v181](https://github.com/RosendoGaylord/torrent-player/releases/tag/v181) is the latest stable update to the same CineTor Full app released as v162. Both use `webtor.app`, version name `2.7.2-search` and the same signing certificate. [Classic v144](https://github.com/RosendoGaylord/torrent-player/releases/tag/v144) remains the torrent-only edition.
+
+- **Published build** · [Signed #85](https://github.com/RosendoGaylord/torrent-player/actions/runs/50172149582) at [8f155af](https://github.com/RosendoGaylord/torrent-player/commit/8f155af733615e12d871329f4723ced9c1fae885). The owner observed first results in 1–2 seconds compared with 5–6 seconds before. See the [v181 release record](docs/v181/README.md) for checksums and source.
 - **Device feedback** · Concurrent transfers, repeated downloads, Retry and resuming after removal from Recents worked in the owner's tests. Reopening does not guarantee a range resume on a different server resource.
 - **Next session** · Recheck the default branch, active CI and [open verification items](KNOWN_ISSUES.md). No follow-up release is authorized by this handoff.
 
@@ -476,4 +480,4 @@ Owner authorized automatic signing of **test artifacts only** after extractor ch
 
 ### Full v181 · Progressive torrent search · 18 December 2026
 
-Base 68cc49f. Full v181 adds incremental All Sites search via Emberglow SSE and falls back to JSON on a stream failure. Reuses pinned OkHttp 4.12.0, app DNS, existing coroutines and Android JSON. No dependency, SDK, signing, playback or license changes. Compiled the isolated search transport with the result model and a DNS stand-in. Android CI and artifact verification pending. Owner handles runtime testing. No public release authorized.
+Base 68cc49f. Full v181 adds incremental All Sites search via Emberglow SSE and falls back to JSON on a stream failure. Reuses pinned OkHttp 4.12.0, app DNS, existing coroutines and Android JSON. No dependency, SDK, signing, playback or license changes. Compiled the isolated search transport with the result model and a DNS stand-in. Signed build #85 passed. The owner tested search and approved publication. Release verification succeeded.

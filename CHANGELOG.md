@@ -1,5 +1,9 @@
 # CineTor — Changelog
 
+## [Full v181](docs/v181/README.md) · 18 December 2026
+
+All Sites shows results as sources respond, merges matching hashes and displays up to 500 results. A two-minute cache speeds repeat searches. New requests cancel earlier ones. Missing magnets can resolve on selection. Includes the stable updater from v180.
+
 ## [Full v179](https://github.com/RosendoGaylord/torrent-player/releases/tag/v179) · 16 December 2026
 
 **Changes since Full v162** · Existing Full users can install the signed update over v162. The app ID, signing certificate and version name are unchanged. Android identifies the newer APK by version code 179.
